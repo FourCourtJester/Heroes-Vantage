@@ -2,7 +2,7 @@
 
 Watch a Heroes of the Storm replay from above, in the browser, without the game.
 
-Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and level 10 and 20 talents, in any of the game's 12 languages. The replay is read on your own computer and is never uploaded.
+Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages. The replay is read on your own computer and is never uploaded.
 
 ## Run it
 
@@ -94,7 +94,7 @@ The words in `text/` are built from the game's own strings, so new heroes and ma
 node tools/build_text.mjs path/to/heroesofthestorm_gamedata
 ```
 
-It stops with a list if the game no longer has a string it needs. The few phrases the game doesn't have, such as the front page and the error messages, are in `tools/own_words.mjs`. They have not been checked by native speakers.
+It lists any string it needs that the game no longer has. The few phrases the game doesn't have, such as the front page and the error messages, are in `tools/own_words.mjs`. They have not been checked by native speakers.
 
 ## Credits
 
