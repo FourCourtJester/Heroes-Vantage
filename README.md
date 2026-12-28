@@ -32,7 +32,8 @@ On the timeline, marks above the line went blue's way and marks below it went re
 
 ## What is recorded and what is worked out
 
-- **Hero positions.** A replay stores a hero's position about every 15 seconds, and also when they are targeted, die or revive. Between those points, the viewer walks the hero along the player's own move orders and corrects the drift, so it always passes through each recorded position. In between, positions are estimates.
+- **Hero positions.** A replay stores a hero's position about every 15 seconds, and also when they are targeted, die or revive. Between those points, the viewer carries out the player's own clicks: heroes walk where they were sent, go round walls, stop to use abilities and speed up on a mount. It then corrects the drift, so a hero always passes through each recorded position. In between, positions are estimates.
+- **Mounts.** A horseshoe badge marks a mounted hero. Mounting up is recorded, but getting off is not. The viewer ends a ride when the hero attacks, uses an ability, is targeted by an enemy, dies or stands still for five seconds.
 - **Deaths, levels, buildings, camps and objectives** come straight from the replay's events.
 - **The ground** is not Blizzard's map art. It is drawn from where units walked during the match, so rarely visited corners can be missing.
 - **Fog of war** is not shown yet. Replays don't record vision.

@@ -4,6 +4,8 @@ import { tableFor } from '../js/decode/replay.js';
 import { STEP } from '../js/model/constants.js';
 import { buildTrack } from '../js/model/movement.js';
 import { clockText, deathAt, heroesAt, pathAt, trackAt } from '../js/model/moment.js';
+import { nameLinks } from '../js/model/orders.js';
+import { makeRouter } from '../js/model/router.js';
 import { Camera } from '../js/view/camera.js';
 import { monograms } from '../js/view/monogram.js';
 
@@ -20,8 +22,8 @@ test('a build uses the newest table that is not newer than it', () => {
 
 test('a hero follows move orders and still meets every recorded position', () => {
   const anchors = [{ loop: 0, x: 0, y: 0, spawn: true }, { loop: 160, x: 20, y: 20 }];
-  const orders = [{ loop: 0, x: 20, y: 0 }, { loop: 74, x: 20, y: 40 }];
-  const track = buildTrack({ anchors, orders }, 160);
+  const commands = [{ loop: 0, kind: 'go', x: 20, y: 0 }, { loop: 74, kind: 'go', x: 20, y: 40 }];
+  const { track } = buildTrack({ anchors, commands }, 160);
   near(at(track, 0), 0, 0);
   near(at(track, 160), 20, 20);
   // Round the corner, not across the diagonal.
@@ -36,8 +38,8 @@ test('a hero lies where they fell and comes back where they were next seen', () 
     { loop: 300, x: 5, y: 5, spawn: true },
     { loop: 400, x: 8, y: 5 },
   ];
-  const track = buildTrack({ anchors, deaths }, 400);
-  const body = { label: '', deaths, track };
+  const { track, rides } = buildTrack({ anchors, deaths }, 400);
+  const body = { label: '', deaths, track, rides };
   const model = { step: STEP, players: [{ bodies: [body] }] };
   const [falling] = heroesAt(model, 110);
   near(falling, 50, 50);
@@ -46,6 +48,46 @@ test('a hero lies where they fell and comes back where they were next seen', () 
   assert.ok(deathAt(deaths, 299));
   assert.equal(deathAt(deaths, 300), null);
   near(heroesAt(model, 304)[0], 5, 5);
+});
+
+test('a mounted hero covers more ground, until an ability throws them off', () => {
+  const anchors = [{ loop: 0, x: 0, y: 0, spawn: true }];
+  const go = { loop: 0, kind: 'go', x: 500, y: 0 };
+  const walk = buildTrack({ anchors, commands: [go] }, 320);
+  const commands = [go, { loop: 16, kind: 'mount' }, { loop: 160, kind: 'cast' }];
+  const ride = buildTrack({ anchors, commands }, 320);
+  assert.deepEqual(walk.rides, []);
+  assert.deepEqual(ride.rides, [[34, 160]]);
+  const speed = ({ track }, from, to) => (at(track, to).x - at(track, from).x) / (to - from);
+  assert.ok(Math.abs(speed(ride, 60, 120) / speed(walk, 60, 120) - 1.3) < 0.01);
+  assert.ok(Math.abs(speed(ride, 200, 300) / speed(walk, 200, 300) - 1) < 0.01);
+  const body = { label: '', deaths: [], ...ride };
+  const riding = (loop) => heroesAt({ step: STEP, players: [{ bodies: [body] }] }, loop)[0].riding;
+  assert.deepEqual([33, 34, 159, 160].map(riding), [false, true, true, false]);
+});
+
+test('a hero walks round a wall', () => {
+  const [w, h] = [60, 60];
+  // Open ground, but for a block in the middle of the way.
+  const cells = Float32Array.from({ length: w * h }, (_, i) => (i % w >= 24 && i % w < 36 && i / w < 20 ? 0 : 1));
+  const route = makeRouter({ w, h, cells });
+  assert.equal(route(5, 5, 20, 20), null);
+  const { track } = buildTrack(
+    { anchors: [{ loop: 0, x: 10, y: 10 }], commands: [{ loop: 0, kind: 'go', x: 50, y: 10 }], route },
+    640
+  );
+  near(at(track, 640), 50, 10);
+  for (let loop = 0; loop <= 640; loop += STEP) {
+    const p = at(track, loop);
+    assert.ok(p.x < 24 || p.x > 36 || p.y >= 19, `inside the wall at (${p.x}, ${p.y})`);
+  }
+});
+
+test('mounting up is found again after a patch renumbers the abilities', () => {
+  const cast = (link) => ({ loop: 0, kind: 'cast', link });
+  const inputs = Array.from({ length: 10 }, (_, i) => [cast(131), cast(135), cast(200 + i)]);
+  nameLinks(inputs, 99999);
+  for (const commands of inputs) assert.deepEqual(commands.map((c) => c.kind), ['mount', 'hearth', 'cast']);
 });
 
 test('a teleport is never drawn as a slide', () => {

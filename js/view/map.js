@@ -307,6 +307,27 @@ export class MapView {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(h.body.label ? h.body.label.slice(0, 3) : this.names[h.player.index], h.sx, h.sy + r * 0.06, r * 1.7);
+    if (h.riding) this.saddle(h.sx + r * 0.82, h.sy + r * 0.78, Math.max(6.5, r * 0.48), c);
+  }
+
+  /** A horseshoe badge: this hero is mounted. */
+  saddle(x, y, r, c) {
+    const { ctx } = this;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fillStyle = '#120d24';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.2, r * 0.16);
+    ctx.strokeStyle = c;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.34, y + r * 0.5);
+    ctx.bezierCurveTo(x - r * 0.85, y - r * 0.75, x + r * 0.85, y - r * 0.75, x + r * 0.34, y + r * 0.5);
+    ctx.lineWidth = Math.max(1.8, r * 0.3);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = GOLD;
+    ctx.stroke();
+    ctx.lineCap = 'butt';
   }
 
   fallen(h, r) {

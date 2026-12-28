@@ -34,6 +34,18 @@ export function trackAt(track, step, loop) {
   return { x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f };
 }
 
+/** Whether `loop` falls in one of the spans [[from, to], ...], sorted by time. */
+export function ridingAt(rides, loop) {
+  let lo = 0;
+  let hi = rides.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (rides[mid][0] <= loop) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && loop < rides[lo - 1][1];
+}
+
 export function pathAt(path, loop) {
   let lo = 0;
   let hi = path.length / 3;
@@ -61,7 +73,7 @@ export function heroesAt(model, loop) {
       const gone = death ? (loop - death.loop) / FADE : 0;
       if (gone >= 1) continue;
       const at = death ?? trackAt(body.track, model.step, loop);
-      if (at) out.push({ player, body, x: at.x, y: at.y, gone });
+      if (at) out.push({ player, body, x: at.x, y: at.y, gone, riding: !death && ridingAt(body.rides, loop) });
     }
   }
   return out;

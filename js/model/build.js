@@ -1,15 +1,16 @@
 // Reads a whole replay into one plain object the viewer can look up by time.
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
-import { BLUE, FIXED, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
+import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
 import { followLanes, learnLanes } from './lanes.js';
-import { buildTrack } from './movement.js';
+import { buildTrack, paceOf } from './movement.js';
 import { SUMMONS, objectiveLine, stats } from './objectives.js';
+import { readOrders } from './orders.js';
+import { makeRouter } from './router.js';
+import { inferTerrain } from './terrain.js';
 import { VIKINGS, classifyUnit, isHero, structureKind } from './units.js';
 import { announce } from './story.js';
 
-const MOVE = 24; // the ability behind a plain right click
-const ATTACK_MOVE = 26;
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 
 export function buildModel(replay, onProgress = () => {}) {
@@ -191,45 +192,6 @@ function gameStat(ctx, e) {
   }
 }
 
-/** The player's own input: where they told their hero to go, and who they aimed at. */
-export function readOrders(replay, ctx) {
-  const input = new Map(ctx.players.map((p) => [p, { orders: [], casts: [] }]));
-  const sighted = (target, loop) => {
-    // Aiming at a unit records where that unit was, whoever it belongs to.
-    const at = target?.m_snapshotPoint;
-    const unit = at && ctx.units.get(target.m_tag);
-    if (unit && unit.born <= loop) (unit.sightings ||= []).push({ loop, x: at.x / FIXED, y: at.y / FIXED });
-  };
-  try {
-    for (const e of replay.gameEvents()) {
-      const player = ctx.byUser.get(e.userId);
-      if (!player) continue;
-      const mine = input.get(player);
-      if (e.name === 'SCmdUpdateTargetPointEvent') {
-        mine.orders.push({ loop: e.loop, x: e.m_target.x / FIXED, y: e.m_target.y / FIXED });
-      } else if (e.name === 'SCmdUpdateTargetUnitEvent') {
-        sighted(e.m_target, e.loop);
-      } else if (e.name === 'SCmdEvent') {
-        const { TargetPoint: point, TargetUnit: unit } = e.m_data || {};
-        const link = e.m_abil?.m_abilLink;
-        if (point && (link === undefined || link === MOVE || link === ATTACK_MOVE)) {
-          mine.orders.push({ loop: e.loop, x: point.x / FIXED, y: point.y / FIXED });
-        } else if (unit) {
-          sighted(unit, e.loop);
-        } else if (link !== undefined && !point) {
-          mine.casts.push({ loop: e.loop });
-        }
-      }
-    }
-  } catch (error) {
-    // A patch can change the order format. Recorded positions still make a watchable
-    // match, so carry on with the orders read so far.
-    console.warn('Player orders could not be read to the end:', error.message);
-    ctx.ordersLost = true;
-  }
-  return input;
-}
-
 /** Which of a player's hero units is the one on the map, and when. */
 export function bodiesOf(player) {
   const vikings = player.heroes.filter((u) => u.type in VIKINGS);
@@ -293,6 +255,7 @@ export function anchorsOf(body, deaths) {
 function assemble(replay, ctx, input) {
   const loops = ctx.lastLoop;
   const all = [...ctx.units.values()];
+  const walkers = [];
   const playersOut = ctx.players.map((p, index) => {
     const bodies = bodiesOf(p);
     // A death ends when any of the player's heroes revives or a new one is born.
@@ -302,8 +265,8 @@ function assemble(replay, ctx, input) {
       const unit = p.heroes.find((u) => u.kills.has(d.loop));
       d.killer = lastHit(ctx, unit, d);
     }
-    const single = bodies.length === 1;
-    const { orders, casts } = input.get(p);
+    // Who a command was for is not worked out when a player has several heroes.
+    const commands = bodies.length === 1 ? input.get(p) : [];
     return {
       index,
       name: p.name,
@@ -312,17 +275,17 @@ function assemble(replay, ctx, input) {
       ai: p.ai,
       deaths: p.deaths,
       bodies: bodies.map((body) => {
-        const deaths = single ? p.deaths : vikingDeaths(body, ctx);
+        const deaths = bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx);
         const anchors = anchorsOf(body, deaths);
-        return {
+        const out = {
           label: body.label,
           deaths,
           fixes: Float32Array.from(anchors.flatMap((a) => [a.loop, a.x, a.y])),
-          track: buildTrack(
-            { anchors, deaths, hall: ctx.halls[p.team], orders: single ? orders : [], casts: single ? casts : [] },
-            loops
-          ),
+          track: new Float32Array(0), // these two are filled in once the ground is known
+          rides: [],
         };
+        walkers.push({ out, anchors, commands, deaths, hall: ctx.halls[p.team] });
+        return out;
       }),
     };
   });
@@ -374,6 +337,11 @@ function assemble(replay, ctx, input) {
     camps,
     lanes: lanes.map((l) => l.points),
   };
+  // Recorded positions alone show most of the ground, enough to walk round the rest of it.
+  const route = makeRouter(inferTerrain(model));
+  for (const { out, ...hero } of walkers) {
+    Object.assign(out, buildTrack({ ...hero, pace: paceOf(hero), route }, loops));
+  }
   model.events = announce(model, ctx.lines);
   return model;
 }
