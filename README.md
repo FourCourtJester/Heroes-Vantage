@@ -2,7 +2,7 @@
 
 Watch a Heroes of the Storm replay from above, in the browser, without the game.
 
-Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. The replay is read on your own computer and is never uploaded.
+Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and level 10 and 20 talents, in any of the game's 12 languages. The replay is read on your own computer and is never uploaded.
 
 ## Run it
 
@@ -28,8 +28,11 @@ To host it on GitHub Pages, open the repository's **Settings → Pages** and pub
 | Zoom and pan | Wheel or pinch, and drag | |
 | Show the whole map | Map button | 0 |
 | Full screen | Full-screen button | F |
+| Change language | Globe button | |
 
-On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills.
+On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
+
+The viewer starts in your browser's language if the game has it, and remembers the one you choose.
 
 ## What is recorded and what is worked out
 
@@ -42,6 +45,7 @@ On the timeline, marks above the line went blue's way and marks below it went re
 - **Deaths to come.** Heroes, bosses and buildings beat orange for a few seconds before they fall, because the replay already knows the moment. The hero's portrait beats too, then its rim fills up until they return. Minions and mercenaries turn orange just before they die.
 - **Crowds.** Markers that would overlap are moved apart, with a thread back to the hero's real place.
 - **Deaths, levels, buildings, camps and objectives** come straight from the replay's events.
+- **Objective banners.** Banners slide in on the side of the team that gained something. The line under the clock shows the objective that is coming, open or won, with a countdown where the replay gives the moment. Each battleground records its objective differently. Cursed Hollow, Tomb of the Spider Queen, Sky Temple, Garden of Terror, Haunted Mines, Alterac Pass and recent versions of Towers of Doom have only been checked with made-up records, not a full match.
 - **The ground** is not Blizzard's map art. It is drawn from where units walked during the match, so rarely visited corners can be missing.
 - **Fog of war** is not shown yet. Replays don't record vision.
 
@@ -55,7 +59,9 @@ Replays from a newer game version than the viewer has been checked with still op
 | `js/decode/` | Opens the replay archive and decodes its events |
 | `js/model/` | Turns events into a timeline that can be read at any moment |
 | `js/view/` | Camera, map drawing and the panels around it |
+| `js/text.js` | The words on screen, in the chosen language |
 | `js/app.js` | The clock and the controls |
+| `text/` | Words, map names and hero names for each language, as JSON |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
 
 Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
@@ -82,10 +88,19 @@ python3 tools/build_protocols.py path/to/heroprotocol protocols
 
 Once a replay from the new version plays correctly, raise `CHECKED_BUILD` in `js/decode/replay.js` to remove the notice.
 
+The words in `text/` are built from the game's own strings, so new heroes and maps get their official names in every language. Clone [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata) and run:
+
+```bash
+node tools/build_text.mjs path/to/heroesofthestorm_gamedata
+```
+
+It stops with a list if the game no longer has a string it needs. The few phrases the game doesn't have, such as the front page and the error messages, are in `tools/own_words.mjs`. They have not been checked by native speakers.
+
 ## Credits
 
 - The archive and event decoders in `js/decode/vendor/` are from [HotSixors](https://github.com/k-jboon/hotsixors) by Klaas-Jan Boon, under the [MIT licence](licenses/hotsixors-MIT.txt). `mpq.js` derives from mpyq by Aku Kotkavuo, and its licence is in the file.
 - The event layouts are from [heroprotocol](https://github.com/Blizzard/heroprotocol) by Blizzard Entertainment, under the [MIT licence](licenses/heroprotocol-MIT.txt).
+- Hero, map and objective names, and most banner text, are Blizzard Entertainment's own wording from the game, by way of [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata).
 - The typeface is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](licenses/saira-OFL.txt).
 
 This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. It contains no game art.

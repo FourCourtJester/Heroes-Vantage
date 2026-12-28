@@ -7,7 +7,13 @@ const HEADER_BUILD = 96477; // the header layout is the same in every build
 /** Newest build watched all the way through. Raise it after checking a newer replay. */
 const CHECKED_BUILD = 98348;
 
-export class ReplayError extends Error {}
+export class ReplayError extends Error {
+  /** @param key what to tell the viewer, as a key into the text tables */
+  constructor(message, key = 'error.replay') {
+    super(message);
+    this.key = key;
+  }
+}
 
 /** Newest table that is not newer than the replay's build. */
 export function tableFor(index, build) {
@@ -24,7 +30,7 @@ export async function openReplay(buffer, loadJson) {
   try {
     archive = new MPQArchive(buffer);
   } catch {
-    throw new ReplayError('This file is not a complete Heroes of the Storm replay. Choose one that ends in .StormReplay.');
+    throw new ReplayError('Not a complete replay archive.');
   }
   const index = await loadJson('index.json');
   const headerTable = await loadJson(`${tableFor(index, HEADER_BUILD)}.json`);
@@ -74,7 +80,7 @@ function* events(decoder, table, eventIdType, eventTypes, hasUser) {
     const user = hasUser ? decoder.instance(table.replay_userid_typeid) : null;
     const id = decoder.instance(eventIdType);
     const type = eventTypes[id];
-    if (!type) throw new ReplayError(`Unknown event ${id} at game loop ${loop}.`);
+    if (!type) throw new ReplayError(`Unknown event ${id} at game loop ${loop}.`, 'error.read');
     const event = decoder.instance(type[0]);
     decoder.byteAlign();
     event.name = type[1].slice(type[1].lastIndexOf('.') + 1);

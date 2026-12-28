@@ -11,61 +11,70 @@
   <link rel="stylesheet" href="css/style.css">
   <script type="module" src="js/app.js"></script>
 </head>
-<body>
+<body class="wordless">
   <canvas id="map" hidden></canvas>
 
   <div id="hud" hidden>
     <header id="top">
-      <ol class="roster blue" aria-label="Blue team"></ol>
+      <ol class="roster blue" data-label="team.0"></ol>
       <div id="score">
-        <div class="side blue"><span class="level" title="Team level"></span><span class="kills" title="Kills"></span></div>
+        <div class="side blue"><span class="level" data-label="teamLevel"></span><span class="fallen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l9 9-2 2-9-9zM21 3l-9 9 2 2 9-9zM7 14l3 3-4 4-3-3zM17 14l-3 3 4 4 3-3z"/></svg><span class="kills" data-label="kills"></span></span></div>
         <div class="middle"><time id="clock"></time><span id="map-name"></span></div>
-        <div class="side red"><span class="level" title="Team level"></span><span class="kills" title="Kills"></span></div>
+        <div class="side red"><span class="level" data-label="teamLevel"></span><span class="fallen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l9 9-2 2-9-9zM21 3l-9 9 2 2 9-9zM7 14l3 3-4 4-3-3zM17 14l-3 3 4 4 3-3z"/></svg><span class="kills" data-label="kills"></span></span></div>
       </div>
-      <ol class="roster red" aria-label="Red team"></ol>
+      <ol class="roster red" data-label="team.1"></ol>
     </header>
-    <div id="toasts"></div>
-    <ol id="feed" aria-label="Recent kills"></ol>
+    <div id="alerts">
+      <div id="news-blue" class="news blue"></div>
+      <div id="objective"></div>
+      <div id="news-red" class="news red"></div>
+      <div id="won"></div>
+    </div>
+    <ol id="feed" data-label="kills"></ol>
 
-    <section id="replay-box" aria-label="Replay controls">
+    <section id="replay-box" data-label="controls">
       <div id="timeline">
         <canvas id="marks" aria-hidden="true"></canvas>
-        <input id="seek" type="range" min="0" step="1" aria-label="Match time">
+        <input id="seek" type="range" min="0" step="1" data-label="time">
         <div id="hint" aria-hidden="true" hidden></div>
       </div>
       <div class="controls">
         <div class="left"><span id="elapsed"></span><span id="total"></span></div>
         <div class="centre">
-          <button id="slower" type="button" aria-label="Slower" title="Slower (-)"><svg viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg></button>
-          <button id="play" type="button" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-          <button id="faster" type="button" aria-label="Faster" title="Faster (+)"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg></button>
+          <button id="slower" type="button" data-label="slower" data-key="-"><svg viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg></button>
+          <button id="play" type="button" data-label="play" data-key="Space"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+          <button id="faster" type="button" data-label="faster" data-key="+"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg></button>
           <output id="rate" for="slower faster"></output>
         </div>
         <div class="right">
-          <button id="open" type="button" aria-label="Open another replay" title="Open another replay"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v11H3zM5 10v7h14v-7z"/></svg></button>
-          <button id="home" type="button" aria-label="Show the whole map" title="Show the whole map (0)"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5zM9 9h6v6H9z"/></svg></button>
-          <button id="full" type="button" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4l4 4L10 11.4l-4-4V10H4zM20 20h-6v-2h2.6l-4-4 1.4-1.4 4 4V14h2z"/></svg></button>
+          <label class="language" data-label="language"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 100 20 10 10 0 000-20zM9 4.600C8 6 7.500 8 7.300 11H4.100A8 8 0 019 4.600zM4.100 13h3.200c.2 3 .7 5 1.700 6.400A8 8 0 014.100 13zM12 20c-1.300 0-2.500-2.700-2.700-7h5.400c-.2 4.300-1.400 7-2.700 7zM9.300 11C9.500 6.700 10.700 4 12 4s2.500 2.700 2.700 7zM15 19.400c1-1.400 1.500-3.400 1.700-6.400h3.200a8 8 0 01-4.900 6.400zM16.700 11c-.2-3-.7-5-1.700-6.400A8 8 0 0119.900 11z"/></svg><select data-label="language"></select></label>
+          <button id="open" type="button" data-label="another"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v11H3zM5 10v7h14v-7z"/></svg></button>
+          <button id="home" type="button" data-label="wholeMap" data-key="0"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5zM9 9h6v6H9z"/></svg></button>
+          <button id="full" type="button" data-label="fullscreen" data-key="F"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4l4 4L10 11.4l-4-4V10H4zM20 20h-6v-2h2.6l-4-4 1.4-1.4 4 4V14h2z"/></svg></button>
         </div>
       </div>
     </section>
-    <div id="notice" role="status" hidden><span></span><button type="button" aria-label="Dismiss">×</button></div>
+    <div id="notice" role="status" hidden><span></span><button type="button" data-label="close">×</button></div>
   </div>
 
   <main id="landing">
     <div class="panel">
       <h1>Heroes Vantage</h1>
-      <p class="lead">Watch any Heroes of the Storm replay from above, without the game.</p>
+      <p class="lead" data-text="lead"></p>
       <label id="drop" for="file">
-        <span class="action">Choose a replay</span>
-        <span class="or">or drop a .StormReplay file anywhere on this page</span>
+        <span class="action" data-text="choose"></span>
+        <span class="or" data-text="drop"></span>
       </label>
       <input id="file" type="file" accept=".StormReplay">
       <p id="status" role="status"></p>
       <p id="problem" role="alert"></p>
-      <p class="small">Your replay is read in this browser and is never uploaded.</p>
-      <p class="small">On Windows, replays are in <span class="path">Documents\Heroes of the Storm\Accounts</span>, inside your account’s <span class="path">Replays\Multiplayer</span> folder.</p>
+      <p class="small" data-text="private"></p>
+      <p class="small"><span data-text="where"></span><br><span class="path">Documents\Heroes of the Storm\Accounts\…\Replays\Multiplayer</span></p>
     </div>
-    <footer>A fan project, not affiliated with or endorsed by Blizzard Entertainment. <a href="https://github.com/FourCourtJester/Heroes-Vantage">Source and credits</a></footer>
+    <footer>
+      <label class="language"><span data-text="language"></span> <select data-label="language"></select></label>
+      <p><span data-text="fan"></span> <a href="https://github.com/FourCourtJester/Heroes-Vantage" data-text="source"></a></p>
+    </footer>
   </main>
   <noscript>Heroes Vantage needs JavaScript to read replays.</noscript>
 </body>

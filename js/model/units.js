@@ -19,42 +19,42 @@ export function structureKind(type) {
   return null;
 }
 
-// Objective units: how they are drawn and what the viewer calls them.
+// Objective units: how they are drawn, and the key of the word on their label.
 const OBJECTIVES = {
-  DiabloShrine: ['site', 'Shrine'],
-  DragonShireShrineSun: ['site', 'Sun Shrine'],
-  DragonShireShrineMoon: ['site', 'Moon Shrine'],
-  DragonballCaptureBeacon: ['site', 'Dragon Knight'],
-  VehicleDragon: ['titan', 'Dragon Knight'],
-  LuxoriaTemple: ['site', 'Temple'],
-  ZergHiveControlBeacon: ['site', 'Beacon'],
-  ScoringAltar: ['site', 'Altar'],
-  SoulCage: ['site', 'Turn-in'],
-  ControlPointMinimapIconA: ['site', 'Control Point'],
-  ControlPointMinimapIconB: ['site', 'Control Point'],
-  ControlPointMinimapIconC: ['site', 'Control Point'],
-  VolskayaVehicle: ['titan', 'Triglav Protector'],
-  Payload_Neutral: ['titan', 'Payload'],
-  WarheadSingle: ['pickup', 'Warhead'],
-  WarheadDouble: ['pickup', 'Warhead'],
-  WarheadTriple: ['pickup', 'Warhead'],
-  WarheadDropped: ['pickup', 'Warhead'],
-  Seed: ['pickup', 'Seeds'],
-  GardenTerror: ['titan', 'Garden Terror'],
-  RavenLordTribute: ['site', 'Tribute'],
-  GhostShipBeacon: ['site', 'Blackheart'],
-  DocksPirateCaptain: ['site', 'Blackheart'],
-  DocksTreasureChest: ['pickup', 'Treasure Chest'],
-  UnderworldSummonedBoss: ['titan', 'Grave Golem'],
-  AVMinimapIcon: ['site', 'Capture Point'],
-  AllianceCavalry: ['titan', 'Cavalry'],
-  HordeCavalry: ['titan', 'Cavalry'],
-  BossDuelBossHeaven: ['titan', 'Immortal'],
-  BossDuelBossHell: ['titan', 'Immortal'],
-  BossDuelLanerHeaven: ['titan', 'Immortal'],
-  BossDuelLanerHell: ['titan', 'Immortal'],
-  MercPunisherLaner: ['titan', 'Punisher'],
-  WatchTowerCaptureBeacon: ['watch', 'Watchtower'],
+  DiabloShrine: ['site', 'shrine'],
+  DragonShireShrineSun: ['site', 'shrine.sun'],
+  DragonShireShrineMoon: ['site', 'shrine.moon'],
+  DragonballCaptureBeacon: ['site', 'dragon'],
+  VehicleDragon: ['titan', 'dragon'],
+  LuxoriaTemple: ['site', 'temple'],
+  ZergHiveControlBeacon: ['site', 'beacon'],
+  ScoringAltar: ['site', 'altar'],
+  SoulCage: ['site', 'gems'],
+  ControlPointMinimapIconA: ['site', 'point'],
+  ControlPointMinimapIconB: ['site', 'point'],
+  ControlPointMinimapIconC: ['site', 'point'],
+  VolskayaVehicle: ['titan', 'protector'],
+  Payload_Neutral: ['titan', 'payload'],
+  WarheadSingle: ['pickup', 'warhead'],
+  WarheadDouble: ['pickup', 'warhead'],
+  WarheadTriple: ['pickup', 'warhead'],
+  WarheadDropped: ['pickup', 'warhead'],
+  Seed: ['pickup', 'seed'],
+  GardenTerror: ['titan', 'terror'],
+  RavenLordTribute: ['site', 'tribute'],
+  GhostShipBeacon: ['site', 'blackheart'],
+  DocksPirateCaptain: ['site', 'blackheart'],
+  DocksTreasureChest: ['pickup', 'chest'],
+  UnderworldSummonedBoss: ['titan', 'golem'],
+  AVMinimapIcon: ['site', 'prison'],
+  AllianceCavalry: ['titan', 'cavalry.0'],
+  HordeCavalry: ['titan', 'cavalry.1'],
+  BossDuelBossHeaven: ['titan', 'immortal'],
+  BossDuelBossHell: ['titan', 'immortal'],
+  BossDuelLanerHeaven: ['titan', 'immortal'],
+  BossDuelLanerHell: ['titan', 'immortal'],
+  MercPunisherLaner: ['titan', 'punisher'],
+  WatchTowerCaptureBeacon: ['watch', ''],
 };
 
 /** {kind, label} for a unit worth drawing, or null. */
@@ -67,7 +67,7 @@ export function classifyUnit(type) {
     return { kind: /Catapult/.test(type) ? 'catapult' : 'minion', label: '' };
   }
   if (/Catapult/.test(type)) return { kind: 'catapult', label: '' };
-  if (/(GraveGolem|Archangel|SlimeBoss).*Laner/.test(type)) return { kind: 'boss', label: 'Boss' };
+  if (/(GraveGolem|Archangel|SlimeBoss).*Laner/.test(type)) return { kind: 'boss', label: 'boss' };
   if (/^Merc|Laner|^Terran(Goliath|Raven|Hellbat)/.test(type)) {
     return { kind: 'merc', label: '' };
   }
@@ -75,5 +75,9 @@ export function classifyUnit(type) {
   return null;
 }
 
-export const VIKINGS = { HeroOlaf: 'Olaf', HeroErik: 'Erik', HeroBaleog: 'Baleog' };
+export const VIKINGS = { HeroOlaf: 'olaf', HeroErik: 'erik', HeroBaleog: 'baleog' };
 export const isHero = (type) => type.startsWith('Hero') && type !== 'HeroLostVikingsController';
+
+/** The game's own id for the hero a unit belongs to, which no language changes. */
+export const heroId = (type) =>
+  type in VIKINGS || type === 'HeroLostVikingsController' ? 'LostVikings' : type.replace(/^Hero/, '').replace(/^DVa(Mech|Pilot)$/, 'DVa');

@@ -6,8 +6,10 @@ import { test } from 'node:test';
 import { ReplayError, openReplay } from '../js/decode/replay.js';
 import { buildModel } from '../js/model/build.js';
 import { heroesAt } from '../js/model/moment.js';
+import { EMBLEMS } from '../js/view/emblems.js';
 
 const loadJson = async (name) => JSON.parse(readFileSync(new URL(`../protocols/${name}`, import.meta.url)));
+const { words } = JSON.parse(readFileSync(new URL('../text/enUS.json', import.meta.url)));
 const read = (path) => new Uint8Array(readFileSync(path)).buffer;
 const folder = process.env.REPLAYS;
 const files = folder ? readdirSync(folder).filter((f) => /\.StormR/i.test(f)) : [];
@@ -28,6 +30,16 @@ test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of 
           assert.ok(hero.x >= 0 && hero.x <= w && hero.y >= 0 && hero.y <= h, `${hero.player.hero} left the map at ${loop}`);
         }
       }
+      assert.ok(model.map.title);
+      for (const { key, emblem, type, sub = [] } of [...model.events, ...model.spans]) {
+        assert.ok(key in words, `no words for ${key}`);
+        assert.ok(type === 'kill' || EMBLEMS.includes(emblem), `no emblem ${emblem}`);
+        for (const part of sub) {
+          const word = part.team === undefined ? part : `team.${part.team}`;
+          if (typeof word === 'string') assert.ok(word in words, `no words for ${word}`);
+        }
+      }
+      assert.ok(model.spans.every((s) => s.to > s.from && s.to <= model.loops), 'an objective ends before it starts');
       for (const list of [model.casts, model.threats]) {
         list.forEach((cue, i) => {
           assert.ok(!i || cue.loop >= list[i - 1].loop, 'cues are out of order');

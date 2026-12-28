@@ -1,0 +1,256 @@
+// Builds text/: every word the viewer shows, in the twelve languages the game speaks.
+//
+//   node tools/build_text.mjs <game data>
+//
+// <game data> is an unpacked copy of the game's text, such as a clone of
+// https://github.com/jamiephan/HeroesOfTheStorm_Gamedata; only the .txt files are read.
+// Words come from the game wherever it has them, so the viewer says what the game says.
+// The rest are in tools/own_words.mjs.
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { OWN, UNTRANSLATED } from './own_words.mjs';
+
+export const LOCALES = {
+  deDE: 'Deutsch', enUS: 'English', esES: 'Español (España)', esMX: 'Español (Latinoamérica)',
+  frFR: 'Français', itIT: 'Italiano', koKR: '한국어', plPL: 'Polski', ptBR: 'Português (Brasil)',
+  ruRU: 'Русский', zhCN: '简体中文', zhTW: '繁體中文',
+};
+
+const CORE = 'core.stormmod';
+const GAME = 'heroesdata.stormmod';
+const map = (name) => `heroesmapmods/battlegroundmapmods/${name}.stormmod`;
+const coop = (name) => `heroesbrawlmods/brawlmapmods/coop/${name}.stormmod`;
+const lane = (name) => `heroesbrawlmods/brawlmapmods/onelane/${name}.stormmod`;
+
+// Our name for a text: the game's name for it, by the file that has it.
+const FROM_GAME = {
+  [CORE]: {
+    play: 'UI/ReplayPlay',
+    pause: 'UI/ReplayPause',
+    slower: 'UI/ReplayDecSpeed',
+    faster: 'UI/ReplayIncSpeed',
+    fullscreen: 'UI/Fullscreen',
+    language: 'UI/Language',
+    loading: 'UI/Loading',
+    time: 'UI/VictoryPanelTimeHeading',
+    computer: 'AI/Name/Computer',
+    defeated: 'UI/PlayerMessage/WasDefeated',
+  },
+  [GAME]: {
+    close: 'UI/Wheel/Close',
+    'team.0': 'UI/HeroLeaderPanel/BlueTeam',
+    'team.1': 'UI/HeroLeaderPanel/RedTeam',
+    'wins.0': 'Param/Value/lib_UIUI_33023126',
+    'wins.1': 'Param/Value/lib_UIUI_E8B2497B',
+    kills: 'ScoreValue/Name/SoloKill',
+    level: 'ScoreValue/Name/Level',
+    teamLevel: 'ScoreValue/Name/TeamLevel',
+    heroic: 'UI/HeroicAbility',
+    dead: 'Param/Value/lib_UIUI_5CE53894',
+    fort: 'Unit/Name/TownTownHallL2',
+    keep: 'Unit/Name/TownTownHallL3',
+    core: 'Unit/Name/KingsCore',
+    boss: 'Param/Value/lib_UIUI_E8CBF858',
+    'camp.taken': 'Param/Value/lib_MapM_724F28A8',
+    'camp.siege': 'Param/Value/lib_MapM_15277F20',
+    'camp.bruiser': 'Param/Value/lib_MapM_90B4C6A7',
+    'camp.boss': 'Param/Value/lib_MapM_3BE90BC3',
+    'camp.doubloon': 'Param/Value/lib_MapM_311EBDDD',
+    'camp.sapper': 'Param/Value/lib_MapM_8D86B383',
+
+    tribute: 'Unit/Name/RavenLordTribute',
+    'tribute.soon': 'Param/Value/lib_UIUI_EA41E137',
+    'tribute.up': 'Param/Value/lib_UIUI_6A9FCB78',
+    'cursed.0': 'Param/Value/lib_UIUI_51946936',
+    'cursed.1': 'Param/Value/lib_UIUI_9C28BA95',
+    dragon: 'Param/Value/lib_MapM_C1C93EA8',
+    'shrine.sun': 'Unit/Name/DragonShireShrineSun',
+    'shrine.moon': 'Unit/Name/DragonShireShrineMoon',
+    'terror.0': 'Param/Value/lib_UIUI_5CE5C89B',
+    'terror.1': 'Param/Value/lib_UIUI_497DCACF',
+    terror: 'Unit/Name/VehiclePlantHorror',
+    'golem.0': 'Param/Value/lib_UIUI_57C6D82D',
+    'golem.1': 'Param/Value/lib_UIUI_114C2761',
+    golem: 'Param/Value/lib_MapM_8C0F57BC',
+    'temple.1': 'Param/Value/lib_UIUI_3E1DF626',
+    'temple.2': 'Param/Value/lib_UIUI_5799501A',
+    'temple.3': 'Param/Value/lib_UIUI_696AB2FD',
+    olaf: 'Unit/Name/HeroOlaf',
+    baleog: 'Unit/Name/HeroBaleog',
+    erik: 'Unit/Name/HeroErik',
+  },
+  'heroesbrawlmods/brawlmapmods/coop/deadmansstand.stormmod': {
+    'core.lost': 'Param/Value/lib_PEB1_C68D61AD',
+    wipe: 'Param/Value/lib_PEB1_362DF7D1',
+  },
+  'heroesbrawlmods/arenamodemods/trialgrounds.stormmod': { point: 'CapturePoint' },
+  'heroes.stormmod/base.stormmaps/maps/heroes/singleplayermaps/startingexperience/tutorialmapmechanics.stormmap': {
+    'lane.top': 'Param/Value/55B57A74',
+    'lane.middle': 'Param/Value/3D4242A8',
+    'lane.bottom': 'Param/Value/29840A3F',
+  },
+};
+
+// The rest of the map words are looked for in every file, since maps share them unevenly.
+const ANYWHERE = {
+  seed: 'Unit/Name/ItemSeedPickup',
+  'seed.soon': 'UI/MapMechanic/Garden/SeedsSpawnSoon',
+  immortal: 'Param/Value/lib_MLBD_67C84773',
+  'immortal.soon': 'Param/Value/lib_MLBD_3E1E4069',
+  'immortal.up': 'Param/Value/lib_MLBD_D4A013BF',
+  'immortal.0': 'Param/Value/lib_MLBD_89ACF292',
+  'immortal.1': 'Param/Value/lib_MLBD_DA8FD50D',
+  'chest.up': 'UI/MapMechanics/BlackheartsbBay/ChestsSpawned',
+  chest: 'Param/Value/lib_BBAY_50ADFB20',
+  blackheart: 'Unit/Name/DocksPirateCaptain',
+  ship: 'Unit/Name/JungleBattleship',
+  'beacon.soon': 'Param/Value/lib_SCHO_6639B1F4',
+  'beacon.up': 'Param/Value/lib_SCHO_C04266F1',
+  beacon: 'Param/Value/lib_SCHO_63EB6567',
+  swarm: 'Param/Value/lib_SCHO_3B6609ED',
+  'zerg.0': 'Param/Value/lib_SCHO_DB948499',
+  'zerg.1': 'Param/Value/lib_SCHO_D5905265',
+  shrine: 'Unit/Name/DiabloShrine',
+  'shrine.soon': 'Param/Value/lib_MSHE_BF00F160',
+  'shrine.up': 'Param/Value/lib_MSHE_37BAA147',
+  punisher: 'Unit/Name/MercPunisherLaner',
+  'punisher.arcane': 'Param/Value/lib_MSHE_97D2F91E',
+  'punisher.bombard': 'Param/Value/lib_MSHE_3352DCC5',
+  'punisher.frozen': 'Param/Value/lib_MSHE_A5510C71',
+  temple: 'Unit/Name/LuxoriaTemple',
+  'temple.up': 'Param/Value/lib_MLCP_3A942881',
+  gems: 'Unit/Name/SoulCage',
+  'webweavers.0': 'Param/Value/lib_MSOC_E8FAF7E1',
+  'webweavers.1': 'Param/Value/lib_MSOC_A62679E1',
+  altar: 'Param/Value/lib_MTOD_C5A84577',
+  'altar.soon': 'Param/Value/lib_MTOD_F838B570',
+  'towers.ready': 'Param/Value/lib_MTOD_87ED2AC6',
+  'point.soon': 'UI/MapMechanic/Volskaya/ControlPointWillUnlock',
+  protector: 'Unit/Name/VolskayaVehicle',
+  warhead: 'Param/Value/lib_MSC2_D074B31F',
+  'warhead.soon': 'Param/Value/lib_MSC2_3C95646A',
+  'warhead.up': 'Param/Value/lib_MSC2_696D42C5',
+  nuke: 'Unit/Name/MapMechanicNuke',
+  payload: 'Param/Value/lib_HaDa_22363606',
+  'payload.soon': 'Unit/Name/PayloadSpawningWarningUnit',
+  prison: 'Param/Value/lib_MMAP_9B9D6F6C',
+  'cavalry.0': 'Unit/Name/AllianceCavalry',
+  'cavalry.1': 'Unit/Name/HordeCavalry',
+};
+
+// Map names by the id we give them: the files' own names for the same map vary.
+const loading = (id) => `UI/MapLoadingScreen/${id}`;
+const MAPS = {
+  AlteracPass: [map('alteracpass'), 'DocInfo/Name'],
+  BattlefieldOfEternity: [GAME, loading('BattlefieldOfEternity')],
+  BlackheartsBay: [GAME, loading('BlackheartsBay')],
+  BraxisHoldout: [GAME, loading('BraxisHoldout')],
+  CursedHollow: [GAME, loading('CursedHollow')],
+  DragonShire: [GAME, loading('Dragonshire')],
+  GardenOfTerror: [GAME, loading('GardenOfTerror')],
+  Hanamura: [GAME, loading('Hanamura')],
+  HauntedMines: [GAME, loading('HauntedMines')],
+  InfernalShrines: [GAME, loading('InfernalShrines')],
+  SkyTemple: [GAME, loading('SkyTemple')],
+  TombOfTheSpiderQueen: [GAME, loading('TombOfTheSpiderQueen')],
+  TowersOfDoom: [map('towersofdoom'), loading('TowersofDoom')],
+  Volskaya: [GAME, loading('Volskaya')],
+  WarheadJunction: [GAME, loading('WarheadJunction')],
+  IndustrialDistrict: [lane('industrialdistrict'), 'DocInfo/Name'],
+  LostCavern: [GAME, loading('LostCavern')],
+  SilverCity: [lane('silvercity'), loading('SilverCity')],
+  BlackheartsRevenge: [GAME, loading('BlackheartsRevenge')],
+  DeadmansStand: [coop('deadmansstand'), loading('DeadmansStand')],
+  DeadmansStandHeroic: [coop('deadmansstand'), loading('DeadmansStandHeroic')],
+  EscapeFromBraxis: [coop('escapefrombraxis'), loading('EscapeFromBraxis')],
+  EscapeFromBraxisHeroic: [coop('escapefrombraxis'), loading('EscapeFromBraxisHeroic')],
+  GardenArena: [GAME, loading('GardenofTerrorArena')],
+  PunisherArena: [GAME, loading('PunisherArena')],
+  TempleArena: [GAME, loading('SkyTempleArena')],
+};
+
+/** The game's own markup: styles, line breaks and colours, none of which are ours. */
+const plain = (value) =>
+  value
+    .replace(/<n\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/%(\w+)%/g, '{$1}')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*[:：]\s*$/, '')
+    .trim();
+
+/** Some names carry "(Mod)" in one wording or another, and some a stray capital. */
+const mapTitle = (value) =>
+  value.replace(/\s*[(（][^)）]*[)）]\s*$/, '').replace(/ Of (The )?/g, (m) => m.toLowerCase());
+
+function readStrings(path) {
+  const out = new Map();
+  for (const line of readFileSync(path, 'utf8').replace(/^\ufeff+/, '').split(/\r?\n/)) {
+    const cut = line.indexOf('=');
+    if (cut > 0 && !out.has(line.slice(0, cut))) out.set(line.slice(0, cut), line.slice(cut + 1));
+  }
+  return out;
+}
+
+function build(root) {
+  const mods = existsSync(join(root, 'mods')) ? join(root, 'mods') : root;
+  const cache = new Map();
+  const strings = (mod, locale) => {
+    const path = join(mods, mod, `${locale.toLowerCase()}.stormdata/localizeddata/gamestrings.txt`);
+    if (!cache.has(path)) cache.set(path, existsSync(path) ? readStrings(path) : new Map());
+    return cache.get(path);
+  };
+  const folder = 'heroesmapmods/battlegroundmapmods';
+  const mapMods = [GAME, ...readdirSync(join(mods, folder)).map((name) => `${folder}/${name}`)];
+  const heroMods = [GAME, ...readdirSync(join(mods, 'heromods')).map((name) => `heromods/${name}`)];
+
+  const titles = {};
+  const missing = [];
+  for (const locale of Object.keys(LOCALES)) {
+    const words = {};
+    const put = (key, value) => {
+      const text = UNTRANSLATED[key]?.[locale] ?? (value === undefined ? '' : plain(value));
+      if (text) words[key] = text;
+      else missing.push(`${locale} ${key}`);
+    };
+    for (const [mod, keys] of Object.entries(FROM_GAME)) {
+      for (const [key, name] of Object.entries(keys)) put(key, strings(mod, locale).get(name));
+    }
+    for (const [key, name] of Object.entries(ANYWHERE)) {
+      put(key, mapMods.map((mod) => strings(mod, locale).get(name)).find((v) => v && plain(v)));
+    }
+    for (const [key, row] of Object.entries(OWN)) put(key, row[Object.keys(LOCALES).indexOf(locale)]);
+
+    const maps = {};
+    for (const [id, [mod, name]] of Object.entries(MAPS)) {
+      const value = strings(mod, locale).get(name);
+      const title = UNTRANSLATED[`map ${id}`]?.[locale] ?? (value && mapTitle(plain(value)));
+      if (!title) missing.push(`${locale} map ${id}`);
+      else {
+        maps[id] = title;
+        titles[title.toLowerCase()] = id;
+      }
+    }
+    const heroes = {};
+    for (const mod of heroMods) {
+      for (const [name, value] of strings(mod, locale)) {
+        const id = /^Hero\/Name\/(\w+)$/.exec(name)?.[1];
+        if (id && !/^_|^(Random|TestHero|UnknownHero|AbathurSymbiote|GreymaneWorgen|DeathwingWorldBreaker|HeroJunkrat|ChoGallBundleProduct)$/.test(id)) heroes[id] ??= plain(value);
+      }
+    }
+    const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+    writeFileSync(
+      new URL(`../text/${locale}.json`, import.meta.url),
+      `${JSON.stringify({ words, maps, heroes: sorted(heroes) }, null, 1)}\n`
+    );
+  }
+  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles }, null, 1)}\n`);
+  return missing;
+}
+
+if (!process.argv[2]) throw new Error('Give the path of the unpacked game text.');
+const missing = build(process.argv[2]);
+if (missing.length) {
+  console.error(`Not found:\n${missing.join('\n')}`);
+  process.exitCode = 1;
+}

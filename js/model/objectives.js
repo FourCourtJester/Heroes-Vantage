@@ -1,6 +1,8 @@
-// Turns the game's own stat events into the lines the viewer announces.
-import { FIXED } from './constants.js';
+// Works out from the game's records what each battleground's objective is doing: `spans`,
+// the states worth keeping on screen, and `events`, the moments worth a banner.
+// Every word is a key into the text tables, so nothing here is in any one language.
 import { text } from '../decode/replay.js';
+import { FIXED, LOOPS_PER_SECOND } from './constants.js';
 
 export function stats(event) {
   const out = { players: [] };
@@ -15,58 +17,240 @@ export function stats(event) {
   return out;
 }
 
-const team = (value) => (value === 1 || value === 2 ? value - 1 : null);
-const temples = { 1: 'North temple', 2: 'Middle temple', 3: 'South temple' };
+/** Units that say what an objective is doing, whether or not the map draws them. */
+export const TELLING = new RegExp(`^(${[
+  'RavenLordTribute(Preview|Warning)?', 'VehicleDragon', 'DragonShireShrine(Sun|Moon)',
+  'BossDuelBossPreviewUnit(Heaven|Hell)', 'BossDuelLaner(Heaven|Hell)',
+  'CursedShrineMinion', 'MercPunisherLaner', 'DiabloShrine',
+  'JungleBattleship', 'DocksTreasureChest',
+  'ControlPointMinimap(Preview)?Icon[ABC]', 'VolskayaVehicle',
+  'NukeTargetMinimap(Preview)?IconUnit', 'Warhead(Single|Double|Triple)',
+  'Payload_Neutral(_Warning)?', 'ZergHiveControlBeacon', 'JungleCampIconUnit',
+  'GardenTerror', 'UnderworldSummonedBoss', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
+].join('|')})$`);
 
-// Each entry returns [team, title, detail]. A null team is announced as neutral.
-const LINES = {
-  TributeCollected: (s) => [team(s.TeamID), 'Tribute collected'],
-  RavenCurseActivated: (s) => [team(s.TeamID), 'Raven Lord’s curse', 'Enemy structures and minions are weakened'],
-  GhostShipCaptured: (s) => [team(s.TeamID), 'Blackheart paid', 'The ghost ship opens fire'],
-  DragonKnightActivated: () => [null, 'Dragon Knight unleashed'],
-  GardenTerrorActivated: () => [null, 'Garden Terror awakened'],
-  SoulEatersSpawned: (s) => [team(s.TeamID), 'Webweavers summoned'],
-  SkyTempleActivated: (s) => [null, `${temples[s.TempleID] || 'Temple'} active`],
-  SkyTempleCaptured: (s) => [team(s.TeamID), `${temples[s.TempleID] || 'Temple'} captured`],
-  'Infernal Shrine Captured': (s) => [
-    team(s['Winning Team']),
-    'Shrine captured',
-    `${s['Winning Score']} to ${s['Losing Score']}`,
-  ],
-  'Punisher Killed': (s) => [other(team(s['Owning Team of Punisher'])), 'Punisher slain'],
-  BraxisHoldoutMapEventComplete: (s) => [
-    s.TeamOrderProgress >= s.TeamChaosProgress ? 0 : 1,
-    'Zerg wave released',
-    `Blue ${percent(s.TeamOrderProgress)}, red ${percent(s.TeamChaosProgress)}`,
-  ],
-  VolskayaCapturePointSpawned: () => [null, 'Control point active'],
-  VolskayaCapturePointComplete: (s) => [team(s.WinningTeam), 'Triglav Protector won'],
-  WarheadJunctionNukesSpawned: (s) => [null, plural(s.NukeSpawnedCount, 'warhead', 'incoming')],
-  WarheadJunctionNukeCollected: (s) => [team(s.OwningTeam), 'Warhead collected'],
-  WarheadJunctionNukeFired: (s) => [team(s.OwningTeam), 'Warhead launched'],
-  'Altar Captured': (s) => [team(s['Firing Team']), 'Altar captured', 'The core takes a volley'],
-  'Six Town Event Start': (s) => [team(s['Owning Team']), 'All six towns held'],
-  'Boss Duel Started': () => [null, 'The Immortals clash'],
-  'Immortal Defeated': (s) => [
-    team(s['Winning Team']),
-    'Immortal victorious',
-    `${percent(s['Immortal Power Percent'])} shields remain`,
-  ],
-};
+const side = (id) => (id === 1 || id === 2 ? id - 1 : null);
+const seconds = (n) => n * LOOPS_PER_SECOND;
+const PUNISHERS = { Arcane: 'punisher.arcane', Bombard: 'punisher.bombard', Frozen: 'punisher.frozen' };
 
-// Objectives that leave no stat event but do create a unit.
-export const SUMMONS = {
-  UnderworldSummonedBoss: 'Grave Golem rises',
-  Payload_Neutral: 'Payload ready',
-};
+/**
+ * A span is {from, to, key, emblem, team, until?, marks?, left?, tally?}:
+ *   until  the loop a countdown runs to
+ *   marks  one list of owners {loop, team} per place that can be held
+ *   left   the loops at which the things to collect go, one each
+ *   tally  scores {loop, score: [blue, red]} as they change
+ * An event is {loop, team, key, emblem, sub, x?, y?}; see text.js for what `sub` may hold.
+ * Nothing in a span may give away what has not happened yet, other than a countdown
+ * the game itself shows.
+ */
+export function readObjectives({ units, records, gates, loops }) {
+  const spans = [];
+  const events = [];
+  const of = (pattern) => units.filter((u) => pattern.test(u.type));
+  const told = (name) => records.filter((r) => r.name === name);
+  const next = (list, loop) => list.find((r) => r.loop >= loop);
+  const place = (unit) => (unit ? { x: unit.x, y: unit.y } : {});
+  const span = (from, to, key, emblem, more = {}) => {
+    const start = Math.max(gates, from);
+    if (start < (to ?? loops)) spans.push({ from: start, to: to ?? loops, key, emblem, team: null, ...more });
+  };
+  const banner = (loop, team, key, emblem, sub = [], at = {}) => events.push({ loop, team, key, emblem, sub, ...at });
+  /** While a team's champion is up. It ends without warning, so no countdown. */
+  const champion = (unit, team, key, emblem) => span(unit.born, unit.died, key, emblem, { team });
 
-const other = (t) => (t === null ? null : 1 - t);
-const percent = (v) => `${Math.round(v <= 1.5 ? v * 100 : v)}%`;
-const plural = (n, noun, rest) => `${n} ${noun}${n === 1 ? '' : 's'} ${rest}`;
+  // Cursed Hollow
+  const tributes = told('TributeCollected');
+  const curses = told('RavenCurseActivated');
+  const tally = [];
+  let score = [0, 0];
+  for (const r of [...tributes, ...curses].sort((a, b) => a.loop - b.loop)) {
+    const team = side(r.s.TeamID);
+    if (team === null) continue;
+    score = [...score];
+    if (r.name === 'TributeCollected') score[team]++;
+    else score = [0, 0];
+    tally.push({ loop: r.loop, score });
+    if (r.name === 'RavenCurseActivated') banner(r.loop, team, `cursed.${1 - team}`, 'raven');
+    else banner(r.loop, team, 'tribute', 'raven', [{ team }, { score }]);
+  }
+  for (const tribute of of(/^RavenLordTribute$/)) {
+    const near = (pattern) => of(pattern).find((u) => u.x === tribute.x && u.y === tribute.y
+      && u.born <= tribute.born && (u.died ?? loops) >= tribute.born);
+    const preview = near(/TributePreview$/);
+    const warning = near(/TributeWarning$/);
+    const opens = warning?.died ?? (warning ? loops : tribute.born);
+    span(preview?.born ?? warning?.born ?? opens, opens, 'tribute.soon', 'raven', { until: opens, tally });
+    span(opens, next(tributes, opens)?.loop ?? tribute.died, 'tribute.up', 'raven', { tally, ...place(tribute) });
+  }
 
-export function objectiveLine(name, s) {
-  const line = LINES[name]?.(s);
-  if (!line) return null;
-  const [side, title, detail = ''] = line;
-  return { team: side, title, detail: /undefined|NaN/.test(detail) ? '' : detail };
+  // Dragon Shire
+  const shrines = [...of(/^DragonShireShrineSun$/), ...of(/^DragonShireShrineMoon$/)].map((u) => u.owners);
+  const knights = told('DragonKnightActivated');
+  for (const r of knights) banner(r.loop, side(r.s.TeamID), 'dragon', 'dragon', [{ team: side(r.s.TeamID) }]);
+  for (const dragon of of(/^VehicleDragon$/)) {
+    const ridden = knights.find((r) => r.loop >= dragon.born && r.loop <= (dragon.died ?? loops));
+    span(dragon.born, ridden?.loop ?? dragon.died, 'dragon', 'dragon', { marks: shrines });
+    if (ridden) span(ridden.loop, dragon.died, 'dragon', 'dragon', { team: side(ridden.s.TeamID) });
+  }
+
+  // Battlefield of Eternity
+  const duels = told('Immortal Defeated');
+  for (const wave of waves(of(/^BossDuelBossPreview/))) {
+    const opens = wave[0].died ?? loops;
+    span(wave[0].born, opens, 'immortal.soon', 'immortal', { until: opens });
+    span(opens, next(duels, opens)?.loop, 'immortal.up', 'immortal');
+  }
+  for (const r of duels) {
+    const team = side(r.s['Winning Team']);
+    const left = r.s['Immortal Power Percent'];
+    banner(r.loop, team, `immortal.${team}`, 'immortal', left >= 0 ? [{ value: `${Math.round(left)}%` }] : []);
+  }
+  for (const u of of(/^BossDuelLaner/)) champion(u, u.team, 'immortal', 'immortal');
+
+  // Infernal Shrines
+  const captures = told('Infernal Shrine Captured');
+  const punishers = of(/^MercPunisherLaner$/);
+  const guards = of(/^CursedShrineMinion$/);
+  for (let guard = guards[0]; guard; ) {
+    const taken = next(captures, guard.born);
+    const shrine = nearest(of(/^DiabloShrine$/), guard);
+    span(guard.born - seconds(30), guard.born, 'shrine.soon', 'shrine', { until: guard.born, ...place(shrine) });
+    span(guard.born, taken?.loop, 'shrine.up', 'shrine', place(shrine));
+    guard = taken && guards.find((u) => u.born > taken.loop + seconds(20));
+  }
+  for (const r of captures) {
+    const team = side(r.s['Winning Team']);
+    const [won, lost] = [r.s['Winning Score'], r.s['Losing Score']];
+    const kind = next(told('Punisher Killed'), r.loop)?.s['Punisher Type'] ?? '';
+    const key = Object.entries(PUNISHERS).find(([name]) => kind.startsWith(name))?.[1] ?? 'punisher';
+    banner(r.loop, team, key, 'punisher', [{ team }, { score: team === 0 ? [won, lost] : [lost, won] }]);
+    const risen = next(punishers.map((u) => ({ loop: u.born, u })), r.loop)?.u;
+    if (risen && risen.born < r.loop + seconds(20)) champion(risen, team, key, 'punisher');
+  }
+
+  // Blackheart's Bay
+  for (const wave of waves(of(/^DocksTreasureChest$/))) {
+    const left = wave.map((u) => u.died ?? loops);
+    span(wave[0].born, Math.max(...left), 'chest.up', 'chest', { left });
+  }
+  const guns = of(/^JungleBattleship$/).flatMap((u) => u.owners);
+  for (const r of told('GhostShipCaptured')) {
+    const team = side(r.s.TeamID);
+    const [paid, other] = [r.s.TeamScore, r.s.OpponentScore];
+    banner(r.loop, team, 'ship', 'ship', [{ team }, { score: team === 0 ? [paid, other] : [other, paid] }]);
+    const quiet = guns.find((o) => o.loop > r.loop && o.team === null);
+    if (quiet) span(r.loop, quiet.loop, 'ship', 'ship', { team });
+  }
+
+  // Volskaya Foundry
+  const points = told('VolskayaCapturePointComplete');
+  const foundry = !of(/^Payload_Neutral/).length; // Hanamura uses the same icons for its payload
+  for (const u of foundry ? of(/^ControlPointMinimapPreviewIcon/) : []) {
+    span(u.born, u.died, 'point.soon', 'protector', { until: u.died ?? u.born + seconds(120), ...place(u) });
+  }
+  for (const u of foundry ? of(/^ControlPointMinimapIcon/) : []) {
+    span(u.born, next(points, u.born)?.loop ?? u.died, 'point', 'protector', { marks: [u.owners], ...place(u) });
+  }
+  for (const r of points) banner(r.loop, side(r.s.WinningTeam), 'protector', 'protector', [{ team: side(r.s.WinningTeam) }]);
+  for (const u of of(/^VolskayaVehicle$/)) champion(u, u.team, 'protector', 'protector');
+
+  // Warhead Junction
+  for (const wave of waves(of(/^NukeTargetMinimapPreviewIconUnit$/))) {
+    const opens = wave[0].died ?? wave[0].born + seconds(155);
+    span(wave[0].born, wave[0].died, 'warhead.soon', 'warhead', { until: opens });
+  }
+  for (const wave of waves(of(/^Warhead(Single|Double|Triple)$/))) {
+    const left = wave.map((u) => u.died ?? loops);
+    span(wave[0].born, Math.max(...left), 'warhead.up', 'warhead', { left });
+  }
+  const targets = of(/^NukeTargetMinimapIconUnit$/);
+  for (const r of told('WarheadJunctionNukeFired')) {
+    const team = side(r.s.OwningTeam);
+    const target = targets.find((u) => u.team === team && Math.abs(u.born - r.loop) < seconds(4));
+    banner(r.loop, team, 'nuke', 'warhead', [{ team }], place(target));
+  }
+
+  // Hanamura Temple
+  for (const u of of(/^Payload_Neutral_Warning$/)) {
+    span(u.born, u.died, 'payload.soon', 'payload', { until: u.died ?? u.born + seconds(30) });
+  }
+  for (const u of of(/^Payload_Neutral$/)) {
+    span(u.born, u.died, 'payload', 'payload', { marks: [u.owners] });
+    const team = u.owners.filter((o) => o.team !== null && o.loop <= u.died).at(-1)?.team;
+    if (u.died !== null && team !== undefined) banner(u.died, team, 'payload', 'payload', [{ team }]);
+  }
+
+  // Braxis Holdout
+  const beacons = of(/^ZergHiveControlBeacon$/).sort((a, b) => b.y - a.y).map((u) => u.owners);
+  const holds = told('BraxisHoldoutMapEventComplete');
+  if (beacons.length) {
+    for (const [first] of waves(of(/^JungleCampIconUnit$/))) {
+      span(first.born - seconds(30), first.born, 'beacon.soon', 'beacon', { until: first.born });
+      span(first.born, next(holds, first.born)?.loop, 'beacon', 'beacon', { marks: beacons });
+    }
+  }
+  for (const r of holds) {
+    const parts = [r.s.TeamOrderProgress, r.s.TeamChaosProgress].map((v) => Math.round(v <= 1.5 ? v * 100 : v));
+    const team = parts[0] >= parts[1] ? 0 : 1;
+    banner(r.loop, team, 'swarm', 'swarm', [{ team }, { score: parts, unit: '%' }]);
+  }
+
+  // Sky Temple
+  const shots = told('SkyTempleShotsFired');
+  const awake = told('SkyTempleActivated');
+  const seized = told('SkyTempleCaptured');
+  awake.forEach((r, i) => {
+    const id = r.s.TempleID;
+    const again = awake.slice(i + 1).find((o) => o.s.TempleID === id)?.loop ?? Infinity;
+    const mine = (o) => o.s.TempleID === id && o.loop >= r.loop && o.loop < again;
+    const owners = seized.filter(mine).map((o) => ({ loop: o.loop, team: side(o.s.TeamID) }));
+    span(r.loop, shots.filter(mine).at(-1)?.loop ?? owners.at(-1)?.loop, temple(id), 'temple', { marks: [owners] });
+  });
+  for (const r of seized) banner(r.loop, side(r.s.TeamID), temple(r.s.TempleID), 'temple', [{ team: side(r.s.TeamID) }]);
+
+  // Tomb of the Spider Queen
+  for (const r of told('SoulEatersSpawned')) {
+    if (side(r.s.TeamID) !== null) banner(r.loop, side(r.s.TeamID), `webweavers.${side(r.s.TeamID)}`, 'spider');
+  }
+
+  // Towers of Doom
+  for (const r of told('Altar Captured')) {
+    banner(r.loop, side(r.s['Firing Team']), 'altar', 'altar', [{ team: side(r.s['Firing Team']) }]);
+  }
+
+  // Champions that rise for a team without any other record that every version keeps
+  for (const [pattern, key, emblem] of [
+    [/^GardenTerror$/, 'terror', 'terror'],
+    [/^UnderworldSummonedBoss$/, 'golem', 'golem'],
+    [/^(Alliance|Horde)Cavalry$/, 'cavalry', 'cavalry'],
+  ]) {
+    for (const team of [0, 1]) {
+      for (const wave of waves(of(pattern).filter((u) => u.team === team))) {
+        const died = wave.map((u) => u.died ?? loops);
+        banner(wave[0].born, team, `${key}.${team}`, emblem, [], place(wave[0]));
+        span(wave[0].born, Math.max(...died), `${key}.${team}`, emblem, { team });
+      }
+    }
+  }
+  for (const wave of waves(of(/^AVMinimapIcon$/).filter((u) => u.born > gates))) {
+    span(wave[0].born, Math.max(...wave.map((u) => u.died ?? loops)), 'prison', 'cavalry', { marks: wave.map((u) => u.owners) });
+  }
+
+  spans.sort((a, b) => a.from - b.from);
+  return { spans, events: events.filter((e) => e.team !== null) };
 }
+
+const temple = (id) => ([1, 2, 3].includes(id) ? `temple.${id}` : 'temple');
+
+/** Units that appear together, as lists in order of time. */
+function waves(units, gap = seconds(5)) {
+  const out = [];
+  for (const u of units) {
+    if (out.length && u.born - out.at(-1)[0].born <= gap) out.at(-1).push(u);
+    else out.push([u]);
+  }
+  return out;
+}
+
+const nearest = (list, at) =>
+  list.reduce((best, u) => (!best || Math.hypot(u.x - at.x, u.y - at.y) < Math.hypot(best.x - at.x, best.y - at.y) ? u : best), null);

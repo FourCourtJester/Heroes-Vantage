@@ -5,6 +5,7 @@ import {
 } from '../model/moment.js';
 import { nudges, placeLabels } from './crowd.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
+import { heroName, t } from '../text.js';
 import { heroHue, monograms } from './monogram.js';
 
 const TEAM = ['#46a6ff', '#ff4d5e'];
@@ -42,7 +43,10 @@ export class MapView {
     this.ground.height = ground.height;
     this.ground.getContext('2d').putImageData(new ImageData(ground.pixels, ground.width, ground.height), 0, 0);
     this.scale = ground.scale;
-    this.names = monograms(model.players.map((p) => p.hero));
+    // An objective that opens somewhere is worth a ring there too.
+    const opened = model.spans.filter((s) => s.x !== undefined).map((s) => ({ ...s, loop: s.from }));
+    this.news = [...model.events, ...opened].sort((a, b) => a.loop - b.loop);
+    this.name(model);
   }
 
   /** `rate` is the playing speed; `calm` swaps movement in the effects for steady marks. */
@@ -106,7 +110,7 @@ export class MapView {
       ctx.setLineDash([size * 0.28, size * 0.285]);
       ctx.stroke();
       ctx.setLineDash([]);
-      if (camera.zoom > 7) this.caption(u.label, x, y + size + 12, 'rgba(236, 233, 255, 0.85)', 12);
+      if (camera.zoom > 7) this.caption(t(u.label), x, y + size + 12, 'rgba(236, 233, 255, 0.85)', 12);
     }
   }
 
@@ -268,16 +272,21 @@ export class MapView {
         ctx.fillStyle = c;
         ctx.fill();
         this.dying(u.died, loop, 4, x, y, r);
-        this.labels.push(this.label(u.label, x, [y - r - 11, y + r + 12], GOLD, 14));
+        this.labels.push(this.label(t(u.label), x, [y - r - 11, y + r + 12], GOLD, 14));
       }
     }
   }
 
+  /** The letters on each marker, in the language now chosen. */
+  name(model) {
+    this.names = monograms(model.players.map(heroName));
+  }
+
   /** Rings that spread from where something just happened. */
   pings(loop) {
-    const { ctx, camera, model } = this;
+    const { ctx, camera } = this;
     const life = 2 * LOOPS_PER_SECOND;
-    for (const e of model.events) {
+    for (const e of this.news) {
       if (e.loop > loop) break;
       const age = (loop - e.loop) / life;
       if (age >= 1 || e.x === undefined) continue;
@@ -401,7 +410,7 @@ export class MapView {
       const always = h === this.over || h.body === this.picked;
       if (!always && camera.zoom <= 8) continue;
       const spots = [h.sy + h.r + 12, h.sy - h.r - 11];
-      const label = this.label(h.body.label || h.player.hero, h.sx, spots, '#fff', 13);
+      const label = this.label(h.body.label ? t(h.body.label) : heroName(h.player), h.sx, spots, '#fff', 13);
       Object.assign(label, { owner: h, always });
       names.push(label);
     }
@@ -431,7 +440,7 @@ export class MapView {
     ctx.arc(h.sx, h.sy + r * 0.16, r * 1.1, 0, TAU);
     ctx.fillStyle = 'rgba(4, 2, 14, 0.55)';
     ctx.fill();
-    const hue = heroHue(h.player.hero);
+    const hue = heroHue(h.player.heroId ?? h.player.hero);
     const fill = ctx.createLinearGradient(0, h.sy - r, 0, h.sy + r);
     fill.addColorStop(0, `hsl(${hue} 34% 34%)`);
     fill.addColorStop(1, `hsl(${hue} 42% 13%)`);
@@ -451,7 +460,7 @@ export class MapView {
     ctx.font = `700 ${Math.round(r * 0.92)}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(h.body.label ? h.body.label.slice(0, 3) : this.names[h.player.index], h.sx, h.sy + r * 0.06, r * 1.7);
+    ctx.fillText(h.body.label ? t(h.body.label).slice(0, 3) : this.names[h.player.index], h.sx, h.sy + r * 0.06, r * 1.7);
     if (h.riding) this.saddle(h.sx + r * 0.82, h.sy + r * 0.78, Math.max(6.5, r * 0.48), c);
   }
 

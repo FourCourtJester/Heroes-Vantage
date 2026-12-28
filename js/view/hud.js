@@ -1,15 +1,16 @@
 // The panels around the map. Like the map, each is redrawn from the current time alone.
 import { BLUE, LOOPS_PER_SECOND, RED } from '../model/constants.js';
 import { clockText, killsAt, levelAt } from '../model/moment.js';
+import { heroName, mapName, t } from '../text.js';
+import { SLOTS, bannerKind, bannersAt, objectivesAt, planBanners } from './alerts.js';
+import { emblem } from './emblems.js';
 import { heroHue, monograms } from './monogram.js';
 import { portraitAt, portraits } from './portrait.js';
 
 const $ = (id) => document.getElementById(id);
 const SIDE = ['blue', 'red'];
 const sideName = (team) => (team === null ? 'neutral' : SIDE[team]);
-const TOAST_SECONDS = 4;
 const FEED_SECONDS = 7;
-const SWORDS = 'M3 3l9 9-2 2-9-9zM21 3l-9 9 2 2 9-9zM7 14l3 3-4 4-3-3zM17 14l-3 3 4 4 3-3z';
 
 // The layers of a portrait, from the back. A picture of the hero would go in 'face'.
 const LAYERS = ['halo', 'rim', 'charge', 'face', 'tint', 'rise', 'wave'];
@@ -24,6 +25,36 @@ const write = (node, value) => {
   if (node.textContent !== value) node.textContent = value;
 };
 
+/** An event's headline. */
+function headline(e, players) {
+  if (e.type === 'kill') return t(e.key, { player: heroName(players[e.victim]) });
+  return e.value === undefined ? t(e.key) : `${t(e.key)} ${e.value}`;
+}
+
+const scores = ([blue, red], unit = '') => {
+  const node = make('span', 'tally');
+  node.append(make('b', 'blue', `${blue}${unit}`), make('i', '', ':'), make('b', 'red', `${red}${unit}`));
+  return node;
+};
+
+/** The line under a headline: words by key, a team by name, a score, or a plain value. */
+function details(parts) {
+  const line = make('span', 'sub');
+  for (const part of parts) {
+    if (typeof part === 'string') line.append(make('span', '', t(part)));
+    else if (part.score) line.append(scores(part.score, part.unit));
+    else if (part.value) line.append(make('span', '', part.value));
+    else line.append(make('span', `team ${SIDE[part.team]}`, t(`team.${part.team}`)));
+  }
+  return line;
+}
+
+const crest = (name) => {
+  const node = make('span', 'crest');
+  node.append(emblem(name));
+  return node;
+};
+
 export class Hud {
   constructor(onHero) {
     this.onHero = onHero;
@@ -31,25 +62,27 @@ export class Hud {
     this.shown = {};
   }
 
+  /** Also run again when the language changes. */
   show(model) {
     this.model = model;
     this.shown = {};
+    this.plans = new Map();
     this.last = finish(model);
-    const names = monograms(model.players.map((p) => p.hero));
+    const names = monograms(model.players.map(heroName));
     const lists = SIDE.map((side) => document.querySelector(`.roster.${side}`));
     for (const list of lists) list.replaceChildren();
     this.slots = model.players.map((player, i) => {
       const button = make('button', 'hero');
       button.type = 'button';
       const hex = make('span', 'hex');
-      const hue = heroHue(player.hero);
+      const hue = heroHue(player.heroId ?? player.hero);
       hex.style.setProperty('--hue-lit', `hsl(${hue} 34% 34%)`);
       hex.style.setProperty('--hue-dark', `hsl(${hue} 42% 13%)`);
       const mark = make('b', '', names[i]);
       const well = make('span', 'well');
       hex.append(...LAYERS.map((name) => make('i', name)), mark, well);
-      button.append(hex, make('span', 'name', player.hero));
-      button.title = player.ai ? `${player.hero}, computer` : `${player.hero}, ${player.name}`;
+      button.append(hex, make('span', 'name', heroName(player)));
+      button.title = `${heroName(player)}, ${player.ai ? t('computer') : player.name}`;
       button.addEventListener('click', () => this.onHero(player));
       const item = make('li');
       item.append(button);
@@ -57,16 +90,17 @@ export class Hud {
       return { button, hex, mark, well, name: names[i], set: {} };
     });
     this.heroes = portraits(model);
-    write($('map-name'), model.map);
+    const map = mapName(model.map);
+    write($('map-name'), map);
     write($('total'), clockText(model.loops - model.gates));
     const seek = $('seek');
     seek.max = model.loops;
-    document.title = `${model.map} | Heroes Vantage`;
+    document.title = `${map} | Heroes Vantage`;
     const notice = $('notice');
     notice.hidden = !model.untestedBuild && !model.ordersLost;
     notice.querySelector('span').textContent = model.ordersLost
-      ? 'Player orders in this replay could not be read to the end, so heroes may move in straight lines between known positions.'
-      : `This replay is from a newer game version (${model.build}) than this viewer has been checked with. Some details may be wrong.`;
+      ? t('notice.orders')
+      : t('notice.newer', { build: model.build });
   }
 
   pick(body) {
@@ -89,8 +123,7 @@ export class Hud {
     for (const team of [BLUE, RED]) {
       const side = document.querySelector(`#score .side.${SIDE[team]}`);
       write(side.querySelector('.level'), String(levelAt(model.teams[team], loop)));
-      const kills = killsAt(model, team, loop);
-      write(side.querySelector('.kills'), `${kills} ${kills === 1 ? 'kill' : 'kills'}`);
+      write(side.querySelector('.kills'), String(killsAt(model, team, loop)));
     }
     model.players.forEach((player, i) => {
       const slot = this.slots[i];
@@ -98,10 +131,12 @@ export class Hud {
       slot.button.classList.toggle('dead', now.dead);
       write(slot.mark, now.wait === null ? slot.name : String(now.wait));
       this.paint(slot, now, calm);
-      const label = `${player.hero}${now.dead ? (now.wait === null ? ', dead' : `, back in ${now.wait} seconds`) : ''}`;
+      const state = now.dead ? `, ${t('dead')}${now.wait === null ? '' : ` ${clockText(now.wait * LOOPS_PER_SECOND)}`}` : '';
+      const label = heroName(player) + state;
       if (slot.button.getAttribute('aria-label') !== label) slot.button.setAttribute('aria-label', label);
     });
-    this.toasts(loop, rate);
+    this.objectives(loop, rate, calm);
+    this.banners(loop, rate, calm);
     this.feed(loop, rate);
   }
 
@@ -137,16 +172,67 @@ export class Hud {
     return this.model.events.filter((e) => e.loop <= loop && e.loop > from && want(e));
   }
 
-  toasts(loop, rate) {
-    const over = this.last && loop >= this.last.loop;
-    const events = over
-      ? [this.last]
-      : this.recent(loop, TOAST_SECONDS, rate, (e) => e.type !== 'kill').slice(-2).reverse();
-    this.render('toasts', events, (e) => {
-      const toast = make('div', `toast ${sideName(e.team)}`);
-      toast.append(make('strong', '', e.title));
-      if (e.detail) toast.append(make('span', '', e.detail));
-      return toast;
+  banners(loop, rate, calm) {
+    const { events, players } = this.model;
+    if (!this.plans.has(rate)) this.plans.set(rate, planBanners(events, rate));
+    const up = bannersAt(this.plans.get(rate), loop, rate);
+    for (const team of [BLUE, RED]) {
+      const mine = up.filter((b) => b.e.team === team);
+      this.render(`news-${SIDE[team]}`, mine.map((b) => b.e), (e) => {
+        const banner = make('div', `banner ${bannerKind(e)}`);
+        const words = make('div', 'words');
+        words.append(make('strong', '', headline(e, players)));
+        if (e.sub.length) words.append(details(e.sub));
+        banner.append(crest(e.emblem), words);
+        return banner;
+      });
+      mine.forEach((b, i) => {
+        const { style } = $(`news-${SIDE[team]}`).children[i];
+        style.setProperty('grid-row', b.slot + 1);
+        style.setProperty('opacity', Math.min(b.enter, b.leave));
+        style.setProperty('--in', calm ? 1 : b.enter);
+      });
+    }
+    const won = this.last && loop >= this.last.loop ? [this.last] : [];
+    this.render('won', won, (e) => {
+      const banner = make('div', `victory ${SIDE[e.team]}`);
+      banner.append(crest(e.emblem), make('strong', '', headline(e, players)), details(e.sub));
+      return banner;
+    });
+  }
+
+  /** What the battleground's objective is doing, for as long as it does it. */
+  objectives(loop, rate, calm) {
+    const now = objectivesAt(this.model.spans, loop, rate).slice(0, SLOTS);
+    const key = now.map((o) => this.model.spans.indexOf(o.span)).join();
+    const box = $('objective');
+    if (this.shown.objective !== key) {
+      this.shown.objective = key;
+      box.replaceChildren(...now.map(({ span, marks, left, score }) => {
+        const pill = make('div', 'pill');
+        const words = make('span', 'words', t(span.key));
+        if (span.until !== undefined) words.append(' ', make('time'));
+        pill.append(crest(span.emblem), words);
+        if (marks || left) {
+          const pips = make('span', 'pips');
+          pips.append(...(marks ?? left).map(() => make('i')));
+          pill.append(pips);
+        }
+        if (score) pill.append(scores(score));
+        return pill;
+      }));
+    }
+    now.forEach((o, i) => {
+      const pill = box.children[i];
+      const name = `pill ${sideName(o.team)}`;
+      if (pill.className !== name) pill.className = name;
+      pill.style.setProperty('--fresh', calm ? 0 : o.fresh.toFixed(3));
+      if (o.wait !== null) write(pill.querySelector('time'), clockText(o.wait * LOOPS_PER_SECOND));
+      pill.querySelectorAll('.pips i').forEach((pip, n) => {
+        const kind = o.marks ? sideName(o.marks[n]) : o.left[n] ? 'there' : 'gone';
+        if (pip.className !== kind) pip.className = kind;
+      });
+      if (o.score) pill.querySelectorAll('.tally b').forEach((b, team) => write(b, String(o.score[team])));
     });
   }
 
@@ -156,15 +242,9 @@ export class Hud {
       const { players } = this.model;
       const item = make('li');
       const killer = players[e.killer];
-      const by = make('span', `by ${killer ? SIDE[killer.team] : ''}`, killer?.hero ?? 'Slain');
-      item.append(by);
+      if (killer) item.append(make('span', SIDE[killer.team], heroName(killer)));
       if (e.assists) item.append(make('small', '', `+${e.assists}`));
-      const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      icon.setAttribute('viewBox', '0 0 24 24');
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', SWORDS);
-      icon.append(path);
-      item.append(icon, make('span', `fell ${SIDE[players[e.victim].team]}`, players[e.victim].hero));
+      item.append(emblem('swords'), make('span', SIDE[players[e.victim].team], heroName(players[e.victim])));
       return item;
     });
   }
@@ -189,6 +269,11 @@ export class Hud {
     const at = (loop) => 6 + (loop / this.model.loops) * (w - 12);
     ctx.fillStyle = '#4b3f86';
     ctx.fillRect(6, mid - 1.5, w - 12, 3);
+    // Where the objective was being fought over.
+    ctx.fillStyle = '#f3c65a';
+    for (const s of this.model.spans) {
+      if (s.team === null && s.until === undefined) ctx.fillRect(at(s.from), mid - 1.5, Math.max(2, at(s.to) - at(s.from)), 3);
+    }
     const paint = { null: '#f3c65a', 0: '#46a6ff', 1: '#ff4d5e' };
     for (const e of this.model.events) {
       if (e.type === 'camp') continue;
@@ -233,7 +318,7 @@ export class Hud {
       if (Math.abs(e.loop - loop) <= reach && (!near || rank < near.rank)) near = { rank, e };
     }
     const parts = [document.createTextNode(clockText((near?.e.loop ?? loop) - model.gates))];
-    if (near) parts.push(document.createTextNode('  '), make('span', sideName(near.e.team), near.e.title));
+    if (near) parts.push(document.createTextNode('  '), make('span', sideName(near.e.team), headline(near.e, model.players)));
     hint.replaceChildren(...parts);
     hint.hidden = false;
     const half = hint.offsetWidth / 2;

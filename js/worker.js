@@ -4,32 +4,29 @@ import { buildModel } from './model/build.js';
 import { inferTerrain } from './model/terrain.js';
 import { paintTerrain } from './view/paint.js';
 
+const STAGES = 5;
 const protocols = new URL('../protocols/', import.meta.url);
 
 async function loadJson(name) {
   const response = await fetch(new URL(name, protocols));
-  if (!response.ok) throw new ReplayError('A file this page needs did not load. Check your connection and try again.');
+  if (!response.ok) throw new ReplayError(`${name}: ${response.status}`, 'error.load');
   return response.json();
 }
 
 self.onmessage = async ({ data: buffer }) => {
   try {
-    postMessage({ stage: 'Opening the replay' });
+    postMessage({ stages: STAGES, stage: 1 });
     const replay = await openReplay(buffer, loadJson);
-    postMessage({ stage: 'Reading the match' });
+    postMessage({ stages: STAGES, stage: 2 });
     const model = buildModel(replay, (step) => {
-      postMessage({ stage: step === 'orders' ? 'Reading player orders' : 'Tracing hero paths' });
+      postMessage({ stages: STAGES, stage: step === 'orders' ? 3 : 4 });
     });
-    postMessage({ stage: 'Charting the battleground' });
+    postMessage({ stages: STAGES, stage: 5 });
     const terrain = inferTerrain(model);
     const ground = paintTerrain(terrain, model);
     postMessage({ model, bounds: terrain.bounds, ground }, [ground.pixels.buffer]);
   } catch (error) {
-    if (!(error instanceof ReplayError)) console.error(error);
-    postMessage({
-      error: error instanceof ReplayError
-        ? error.message
-        : 'This replay could not be read. The file may be damaged, or come from a game version this viewer does not know.',
-    });
+    console.error(error);
+    postMessage({ error: error instanceof ReplayError ? error.key : 'error.read' });
   }
 };

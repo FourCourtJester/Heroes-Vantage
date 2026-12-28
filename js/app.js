@@ -1,6 +1,7 @@
 // Ties the page together: opens a replay, keeps the clock, and redraws from it.
 import { LOOPS_PER_SECOND } from './model/constants.js';
 import { heroesAt } from './model/moment.js';
+import { locale, locales, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
 import { Hud } from './view/hud.js';
 import { MapView } from './view/map.js';
@@ -24,6 +25,7 @@ let dirty = true;
 let lastFrame = 0;
 let lastMove = 0;
 let worker = null;
+let problem = null; // the key of what went wrong opening a replay
 
 // Opening a replay
 
@@ -32,31 +34,36 @@ function open(file) {
   setPlaying(false);
   worker?.terminate();
   $('landing').hidden = false;
-  $('problem').textContent = '';
-  $('status').textContent = 'Opening the replay';
+  tellProblem(null);
+  $('status').textContent = t('loading');
   document.body.classList.add('loading');
   const job = (worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
-  const fail = (message) => {
+  const fail = (key) => {
     if (job !== worker) return;
     $('status').textContent = '';
-    $('problem').textContent = message;
+    tellProblem(key);
     document.body.classList.remove('loading');
     job.terminate();
   };
   job.onmessage = ({ data }) => {
     if (job !== worker) return;
     if (data.error) fail(data.error);
-    else if (data.stage) $('status').textContent = data.stage;
+    else if (data.stage) $('status').textContent = `${t('loading')} ${data.stage}/${data.stages}`;
     else {
       start(data);
       job.terminate();
     }
   };
-  job.onerror = () => fail('The replay reader did not start. Reload the page and try again.');
+  job.onerror = () => fail('error.load');
   file.arrayBuffer().then(
     (buffer) => job.postMessage(buffer, [buffer]),
-    () => fail('That file could not be opened. Try choosing it again.')
+    () => fail('error.open')
   );
+}
+
+function tellProblem(key) {
+  problem = key;
+  $('problem').textContent = key ? t(key) : '';
 }
 
 function start({ model: next, bounds, ground }) {
@@ -115,7 +122,8 @@ function setPlaying(on) {
   dirty = true;
   lastMove = performance.now();
   document.body.classList.toggle('playing', on);
-  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+  $('play').dataset.label = on ? 'pause' : 'play';
+  writePage($('play').parentElement);
 }
 
 function setRate(next) {
@@ -136,8 +144,9 @@ function layout() {
   const ratio = devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
+  $('hud').style.setProperty('--under', `${$('top').offsetHeight + 10}px`);
   camera.resize(width, height, {
-    top: $('top').offsetHeight + 8,
+    top: $('top').offsetHeight + 48, // clear of the objective line too
     bottom: $('replay-box').offsetHeight + 22,
   });
   hud.drawMarks(ratio);
@@ -281,6 +290,45 @@ addEventListener('drop', (e) => {
   open(e.dataTransfer.files[0]);
 });
 
-new ResizeObserver(layout).observe(document.documentElement);
+// Language
+
+function writeWords() {
+  writePage();
+  tellProblem(problem);
+  if (!model) return;
+  map.name(model);
+  hud.show(model);
+  pick(map.picked);
+  layout();
+}
+
+for (const picker of document.querySelectorAll('.language select')) {
+  picker.addEventListener('change', async () => {
+    try {
+      await useLocale(picker.value);
+      writeWords();
+    } catch (error) {
+      console.error(error); // the words on screen stay as they were
+    }
+    for (const other of document.querySelectorAll('.language select')) other.value = locale;
+  });
+}
+
+try {
+  await startText();
+} catch (error) {
+  console.error(error);
+  $('problem').textContent = 'Part of this page did not load. Check your connection and reload the page.';
+}
+for (const picker of document.querySelectorAll('.language select')) {
+  picker.append(...Object.entries(locales).map(([code, name]) => new Option(name, code)));
+  picker.value = locale;
+}
+writeWords();
+document.body.classList.remove('wordless');
+
+const resized = new ResizeObserver(layout);
+resized.observe(document.documentElement);
+resized.observe($('top')); // its height depends on the language and on what is showing
 document.fonts.ready.then(() => (dirty = true));
 requestAnimationFrame(frame);

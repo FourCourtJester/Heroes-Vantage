@@ -6,15 +6,18 @@ import { findFights } from './fights.js';
 import { findHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
-import { SUMMONS, objectiveLine, stats } from './objectives.js';
+import { TELLING, readObjectives, stats } from './objectives.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
 import { inferTerrain } from './terrain.js';
 import { announce } from './story.js';
-import { VIKINGS, classifyUnit, isHero, structureKind } from './units.js';
+import { VIKINGS, classifyUnit, heroId, isHero, structureKind } from './units.js';
 import { findDrinks } from './wells.js';
 
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
+
+// The game names a few battlegrounds differently in its records than in its files.
+const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
 
 export function buildModel(replay, onProgress = () => {}) {
   const ctx = readTracker(replay);
@@ -38,7 +41,9 @@ export function readTracker(replay) {
     halls: [null, null],
     levels: [[], []],
     camps: new Map(),
-    lines: [],
+    mapId: null,
+    records: [], // the game's own notes on camps and objectives
+    telling: [], // units that say what an objective is doing
     ordersLost: false,
   };
 
@@ -147,13 +152,13 @@ function unitBorn(ctx, e, teamOf) {
     drawn,
     fromPlayer: !!player,
   };
-  if (type in SUMMONS) {
-    ctx.lines.push({ loop: e.loop, team: unit.team, title: SUMMONS[type], detail: '', x: e.m_x, y: e.m_y });
-  }
   ctx.alive.set(e.m_unitTagIndex, unit);
   // Units nobody will draw are kept only so that a reused index is not misread.
-  if (hero || structure || drawn) ctx.units.set(tagOf(e), unit);
+  const telling = TELLING.test(type);
+  if (hero || structure || drawn || telling) ctx.units.set(tagOf(e), unit);
+  if (telling) ctx.telling.push(unit);
   if (hero) player.heroes.push(unit);
+  if (player && type.startsWith('Hero')) player.heroId ??= heroId(type);
 }
 
 function gameStat(ctx, e) {
@@ -188,13 +193,10 @@ function gameStat(ctx, e) {
       camp.boss ||= boss;
       camp.captures.push({ loop: e.loop, team });
     }
-    ctx.lines.push({
-      loop: e.loop, team, title: boss ? 'Boss captured' : `${s.CampType || 'Camp'} captured`,
-      detail: '', x: camp?.x, y: camp?.y, camp: true, boss,
-    });
+    ctx.records.push({ loop: e.loop, name, s, camp });
   } else {
-    const line = objectiveLine(name, s);
-    if (line) ctx.lines.push({ loop: e.loop, ...line });
+    if (name === 'EndOfGameTalentChoices') ctx.mapId ??= s.Map ?? null;
+    ctx.records.push({ loop: e.loop, name, s });
   }
 }
 
@@ -277,7 +279,8 @@ function assemble(replay, ctx, input) {
     return {
       index,
       name: p.name,
-      hero: p.hero || 'Unknown',
+      hero: p.hero || p.heroId || '?', // in the language of whoever saved the replay
+      heroId: p.heroId ?? null,
       team: p.team,
       ai: p.ai,
       deaths: p.deaths,
@@ -330,7 +333,7 @@ function assemble(replay, ctx, input) {
     build: replay.build,
     untestedBuild: replay.untestedBuild,
     ordersLost: ctx.ordersLost,
-    map: text(replay.details.m_title).trim(),
+    map: { title: text(replay.details.m_title).trim(), id: MAP_IDS[ctx.mapId] ?? ctx.mapId },
     size,
     loops,
     gates: ctx.gates ?? 610,
@@ -361,7 +364,15 @@ function assemble(replay, ctx, input) {
     heroic: findHeroic(input.get(p), p.talents),
   })));
   Object.assign(model, { casts, threats });
-  model.events = announce(model, ctx.lines);
+  const { spans, events } = readObjectives({
+    units: ctx.telling.map((u) => ({ ...u, x: u.points[1], y: u.points[2] })),
+    records: ctx.records,
+    gates: model.gates,
+    loops,
+  });
+  model.events = announce(model, events, ctx.records);
+  const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;
+  model.spans = spans.filter((s) => s.from < over).map((s) => ({ ...s, to: Math.min(s.to, over) }));
   return model;
 }
 
