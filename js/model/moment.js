@@ -5,8 +5,7 @@ import { LOOPS_PER_SECOND } from './constants.js';
 const JUMP = 6; // a bigger move than this between two samples was a teleport
 export const FADE = 3 * LOOPS_PER_SECOND;
 
-/** The last entry of a list sorted by `.loop` at or before `loop`. */
-export function latest(list, loop) {
+function countUpTo(list, loop) {
   let lo = 0;
   let hi = list.length;
   while (lo < hi) {
@@ -14,7 +13,21 @@ export function latest(list, loop) {
     if (list[mid].loop <= loop) lo = mid + 1;
     else hi = mid;
   }
-  return lo ? list[lo - 1] : null;
+  return lo;
+}
+
+/** The last entry of a list sorted by `.loop` at or before `loop`. */
+export function latest(list, loop) {
+  const count = countUpTo(list, loop);
+  return count ? list[count - 1] : null;
+}
+
+/** The entries of a list sorted by `.loop` from the last `span` loops. */
+export function recent(list, loop, span) {
+  const end = countUpTo(list, loop);
+  let start = end;
+  while (start && list[start - 1].loop > loop - span) start--;
+  return list.slice(start, end);
 }
 
 /** The death a hero is currently lying dead from, or null. */
@@ -22,6 +35,19 @@ export const deathAt = (deaths, loop) => {
   const d = latest(deaths, loop);
   return d && d.until > loop ? d : null;
 };
+
+/**
+ * How many loops ahead an end starts to show. Fast playback stretches it so that it can
+ * still be seen, but only so far, or half the match would be a warning.
+ */
+export const warning = (seconds, rate) => seconds * LOOPS_PER_SECOND * Math.max(1, Math.min(2, rate));
+
+/** How near an end is: 0 until `lead` loops before it, rising to 1 as it comes. */
+export const doom = (end, loop, lead) =>
+  end === null || end <= loop ? 0 : Math.max(0, 1 - (end - loop) / lead);
+
+/** When a hero next dies, or null. */
+export const nextDeath = (deaths, loop) => deaths[countUpTo(deaths, loop)]?.loop ?? null;
 
 export function trackAt(track, step, loop) {
   const count = track.length / 2;

@@ -28,6 +28,12 @@ test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of 
           assert.ok(hero.x >= 0 && hero.x <= w && hero.y >= 0 && hero.y <= h, `${hero.player.hero} left the map at ${loop}`);
         }
       }
+      for (const list of [model.casts, model.threats]) {
+        list.forEach((cue, i) => {
+          assert.ok(!i || cue.loop >= list[i - 1].loop, 'cues are out of order');
+          for (const hero of [cue.by, cue.on]) if (hero) assert.ok(model.players[hero[0]].bodies[hero[1]]);
+        });
+      }
       for (const player of model.players) {
         for (const body of player.bodies) {
           // The track must pass through every position the replay recorded.

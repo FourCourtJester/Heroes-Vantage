@@ -2,6 +2,7 @@
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
+import { findFights } from './fights.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
 import { SUMMONS, objectiveLine, stats } from './objectives.js';
@@ -256,6 +257,7 @@ function assemble(replay, ctx, input) {
   const loops = ctx.lastLoop;
   const all = [...ctx.units.values()];
   const walkers = [];
+  const heroes = [];
   const playersOut = ctx.players.map((p, index) => {
     const bodies = bodiesOf(p);
     // A death ends when any of the player's heroes revives or a new one is born.
@@ -274,7 +276,7 @@ function assemble(replay, ctx, input) {
       team: p.team,
       ai: p.ai,
       deaths: p.deaths,
-      bodies: bodies.map((body) => {
+      bodies: bodies.map((body, n) => {
         const deaths = bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx);
         const anchors = anchorsOf(body, deaths);
         const out = {
@@ -284,6 +286,7 @@ function assemble(replay, ctx, input) {
           track: new Float32Array(0), // these two are filled in once the ground is known
           rides: [],
         };
+        heroes.push({ player: index, body: n, parts: body.parts });
         walkers.push({ out, anchors, commands, deaths, hall: ctx.halls[p.team] });
         return out;
       }),
@@ -342,6 +345,10 @@ function assemble(replay, ctx, input) {
   for (const { out, ...hero } of walkers) {
     Object.assign(out, buildTrack({ ...hero, pace: paceOf(hero), route }, loops));
   }
+  const { casts, threats } = findFights(heroes, ctx.players.map((p, i) => ({
+    team: p.team, deaths: p.deaths, bodies: playersOut[i].bodies.length, commands: input.get(p),
+  })));
+  Object.assign(model, { casts, threats });
   model.events = announce(model, ctx.lines);
   return model;
 }

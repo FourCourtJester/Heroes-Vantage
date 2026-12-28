@@ -9,3 +9,6 @@ export const RED = 1;
 /** Controllers of each side's towers and minions. */
 export const sideOf = (controller) =>
   controller === 11 ? BLUE : controller === 12 ? RED : null;
+
+/** Seconds of warning before a hero's death. */
+export const HERO_WARNING = 3;

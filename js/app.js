@@ -100,8 +100,8 @@ function frame(now) {
   document.body.classList.toggle('idle', playing && !busy && now - lastMove > IDLE_MS);
   if (!dirty) return;
   dirty = false;
-  map.draw(time, devicePixelRatio || 1);
-  hud.update(time, rate);
+  map.draw(time, devicePixelRatio || 1, rate, calm.matches);
+  hud.update(time, rate, calm.matches);
 }
 
 function seek(loop) {
@@ -144,7 +144,15 @@ function layout() {
   dirty = true;
 }
 
+/** Marks one hero to stand out in a crowd, or none. */
+function pick(body) {
+  map.picked = body;
+  hud.pick(body);
+  dirty = true;
+}
+
 function goToHero(player) {
+  pick(player.bodies[0]);
   // A dead hero has no position, so go to where they fell or, later, to their hall.
   const at = heroesAt(model, time).find((h) => h.player.index === player.index) ?? model.teams[player.team].hall;
   if (at) flyTo({ x: at.x, y: at.y, zoom: camera.jumpZoom() });
@@ -196,9 +204,11 @@ canvas.addEventListener('pointermove', (e) => {
 
 for (const type of ['pointerup', 'pointercancel']) {
   canvas.addEventListener(type, (e) => {
-    const hero = type === 'pointerup' && pointers.size === 1 && travelled <= 4 && map.heroAt([e.clientX, e.clientY]);
+    const click = type === 'pointerup' && pointers.size === 1 && travelled <= 4;
+    const hero = click && map.heroAt([e.clientX, e.clientY]);
     pointers.delete(e.pointerId);
     canvas.classList.remove('dragging');
+    if (click) pick(hero?.body ?? null);
     if (hero) flyTo({ x: hero.x, y: hero.y, zoom: camera.jumpZoom() });
   });
 }
@@ -241,6 +251,7 @@ const KEYS = {
   '=': () => shiftRate(1),
   0: () => flyTo(camera.home()),
   f: toggleFull,
+  Escape: () => pick(null),
 };
 
 addEventListener('keydown', (e) => {

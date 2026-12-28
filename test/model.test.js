@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import { tableFor } from '../js/decode/replay.js';
 import { STEP } from '../js/model/constants.js';
 import { buildTrack } from '../js/model/movement.js';
-import { clockText, deathAt, heroesAt, pathAt, trackAt } from '../js/model/moment.js';
-import { nameLinks } from '../js/model/orders.js';
+import { findFights } from '../js/model/fights.js';
+import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt } from '../js/model/moment.js';
+import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
 import { Camera } from '../js/view/camera.js';
+import { nudges, placeLabels, settle } from '../js/view/crowd.js';
 import { monograms } from '../js/view/monogram.js';
 
 const at = (track, loop) => trackAt(track, STEP, loop);
@@ -126,4 +128,83 @@ test('the camera keeps the point under the pointer when zooming', () => {
 test('heroes in one match get different letters', () => {
   const names = monograms(['Kharazim', "Kel'Thuzad", 'Li Li', 'Li-Ming', 'Lt. Morales', 'Malfurion', 'Malthael', 'Lúcio', 'Cho', 'Gall']);
   assert.equal(new Set(names).size, 10);
+});
+
+test('an attack made on the move is not taken for an ability', () => {
+  const shots = Array.from({ length: 12 }, (_, i) => ({
+    loop: i * 8, kind: 'aim', link: 137, slot: 0, x: 1, y: 1, foe: i % 2 ? true : undefined,
+  }));
+  const heal = Array.from({ length: 12 }, (_, i) => ({
+    loop: i * 8, kind: 'aim', link: 300, slot: 0, x: 1, y: 1, foe: i % 3 ? false : undefined,
+  }));
+  const commands = [...shots, ...heal];
+  nameAttacks(commands);
+  assert.deepEqual([shots[0].kind, shots[1].kind], ['fight', 'follow']);
+  assert.ok(heal.every((c) => c.kind === 'aim'));
+});
+
+test('abilities and threats name the heroes involved, once per attempt', () => {
+  const [ours, theirs] = [{}, {}];
+  const heroes = [
+    { player: 0, body: 0, parts: [{ unit: ours }] },
+    { player: 1, body: 0, parts: [{ unit: theirs }] },
+  ];
+  const aim = (loop, unit) => ({ loop, kind: 'aim', link: 200, slot: 0, x: 3, y: 4, unit });
+  const { casts, threats } = findFights(heroes, [
+    {
+      team: 0, bodies: 1, deaths: [{ loop: 200, until: 400 }],
+      commands: [aim(10, theirs), aim(14, theirs), aim(60, ours), aim(250, theirs)],
+    },
+    { team: 1, bodies: 1, deaths: [], commands: [{ loop: 30, kind: 'follow', x: 0, y: 0, unit: ours }] },
+  ]);
+  // The repeat at 14 is the same attempt, and at 250 the caster is dead.
+  assert.deepEqual(casts, [
+    { loop: 10, by: [0, 0], x: 3, y: 4, on: [1, 0] },
+    { loop: 60, by: [0, 0], x: 3, y: 4, on: [0, 0] },
+  ]);
+  assert.deepEqual(threats.map((t) => [t.loop, ...t.on, t.team]), [[10, 1, 0, 0], [30, 0, 0, 1], [250, 1, 0, 0]]);
+  assert.deepEqual(recent(casts, 60, 10).map((c) => c.loop), [60]);
+  assert.deepEqual(recent(casts, 59, 10), []);
+});
+
+test('a warning grows until the death and stops with it', () => {
+  const deaths = [{ loop: 100, until: 200 }, { loop: 500, until: 600 }];
+  assert.equal(nextDeath(deaths, 50), 100);
+  assert.equal(nextDeath(deaths, 100), 500);
+  assert.equal(nextDeath(deaths, 500), null);
+  assert.equal(doom(100, 51, 48), 0);
+  assert.equal(doom(100, 76, 48), 0.5);
+  assert.equal(doom(100, 100, 48), 0);
+  assert.equal(doom(null, 0, 48), 0);
+});
+
+test('markers in a crowd come apart without straying far', () => {
+  const r = 20;
+  const home = [[100, 100], [103, 101], [98, 104], [105, 96], [101, 107]];
+  const tokens = home.map(([sx, sy]) => ({ sx, sy }));
+  settle(tokens, r);
+  for (const [i, a] of tokens.entries()) {
+    assert.ok(Math.hypot(a.sx - home[i][0], a.sy - home[i][1]) <= r * 2.2 + 0.01);
+    for (const b of tokens.slice(i + 1)) assert.ok(Math.hypot(a.sx - b.sx, a.sy - b.sy) > r * 1.6);
+  }
+});
+
+test('markers glide past each other instead of trading places at once', () => {
+  const r = 20;
+  const tokensAt = (loop) => [{ key: 'a', sx: loop * 5, sy: 0 }, { key: 'b', sx: -loop * 5, sy: 1 }];
+  let last = null;
+  for (let loop = -20; loop <= 20; loop += 0.25) {
+    const [dx, dy] = nudges(tokensAt, loop, 2, r).get('a');
+    if (last) assert.ok(Math.hypot(dx - last[0], dy - last[1]) < r * 0.2);
+    last = [dx, dy];
+  }
+});
+
+test('a name moves above its hero when something covers the spot below', () => {
+  const owner = { sx: 100, sy: 100 };
+  const label = { x: 100, spots: [132, 69], w: 50, h: 13, owner };
+  const alone = placeLabels([label], [owner], 20);
+  assert.deepEqual(alone.map((p) => [p.y, p.alpha]), [[132, 1]]);
+  const crowded = placeLabels([label], [owner, { sx: 100, sy: 140 }], 20);
+  assert.deepEqual(crowded.map((p) => p.y), [69]);
 });

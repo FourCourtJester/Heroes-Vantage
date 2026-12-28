@@ -1,6 +1,7 @@
 // The panels around the map. Like the map, each is redrawn from the current time alone.
-import { BLUE, LOOPS_PER_SECOND, RED } from '../model/constants.js';
-import { clockText, deathAt, killsAt, levelAt } from '../model/moment.js';
+import { BLUE, HERO_WARNING, LOOPS_PER_SECOND, RED } from '../model/constants.js';
+import { clockText, deathAt, doom, killsAt, levelAt, nextDeath, warning } from '../model/moment.js';
+import { beat } from './effects.js';
 import { heroHue, monograms } from './monogram.js';
 
 const $ = (id) => document.getElementById(id);
@@ -63,7 +64,14 @@ export class Hud {
       : `This replay is from a newer game version (${model.build}) than this viewer has been checked with. Some details may be wrong.`;
   }
 
-  update(loop, rate) {
+  pick(body) {
+    this.model.players.forEach((player, i) => {
+      const on = body !== null && player.bodies.includes(body);
+      this.slots[i].button.classList.toggle('picked', on);
+    });
+  }
+
+  update(loop, rate, calm) {
     const { model } = this;
     const clock = clockText(loop - model.gates);
     write($('clock'), clock);
@@ -84,12 +92,23 @@ export class Hud {
       const dead = !!death && player.bodies.length === 1;
       const wait = dead && Number.isFinite(death.until) ? Math.ceil((death.until - loop) / LOOPS_PER_SECOND) : null;
       button.classList.toggle('dead', dead);
+      const glow = dead || player.bodies.length > 1 ? 0 : this.omen(player, loop, rate, calm);
+      button.style.setProperty('--omen', glow.toFixed(2));
       write(mark, wait === null ? name : String(wait));
       const label = `${player.hero}${dead ? (wait === null ? ', dead' : `, back in ${wait} seconds`) : ''}`;
       if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     });
     this.toasts(loop, rate);
     this.feed(loop, rate);
+  }
+
+  /** How brightly a portrait glows as its hero's death comes. */
+  omen({ deaths }, loop, rate, calm) {
+    const end = nextDeath(deaths, loop);
+    const level = doom(end, loop, warning(HERO_WARNING, rate));
+    if (!level) return 0;
+    const pulse = calm ? 0.5 : (1 - beat((end - loop) / LOOPS_PER_SECOND / rate)) ** 2;
+    return (0.35 + 0.65 * level) * pulse * 0.75;
   }
 
   /** Lines stay up for the same time on the wall clock however fast the match runs. */

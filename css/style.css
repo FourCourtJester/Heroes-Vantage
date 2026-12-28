@@ -44,8 +44,9 @@ ol { list-style: none; padding: 0; }
 .hero { width: 100%; display: block; text-align: center; }
 .hex { position: relative; display: grid; place-items: center; aspect-ratio: 0.9; margin: 0 auto; width: 88%; background: var(--team); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); transition: background-color 0.2s; }
 .hex::before { content: ''; position: absolute; inset: 3px; background: linear-gradient(var(--hue-lit), var(--hue-dark)); clip-path: inherit; }
+.hex::after { content: ''; position: absolute; inset: 0; background: #ffa53a; opacity: var(--omen, 0); }
 .hex b { position: relative; font: 700 clamp(15px, 1.9vw, 25px)/1 var(--head); }
-.hero:hover .hex { background: #fff; }
+.hero:hover .hex, .hero.picked .hex { background: #fff; }
 .hero:focus-visible { outline-offset: 0; }
 .hero .name { display: block; margin-top: 2px; font: 600 clamp(11px, 1vw, 14px)/1.15 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 .hero.dead .hex { background: #5d5677; }

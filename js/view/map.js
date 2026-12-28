@@ -1,14 +1,25 @@
 // Draws one instant of the match onto the canvas.
-import { LOOPS_PER_SECOND } from '../model/constants.js';
-import { campUp, heroesAt, pathAt, teamAt } from '../model/moment.js';
+import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
+import {
+  campUp, doom, heroesAt, nextDeath, pathAt, recent, teamAt, trackAt, warning,
+} from '../model/moment.js';
+import { nudges, placeLabels } from './crowd.js';
+import { OMEN, burst, crosshair, omen, streak } from './effects.js';
 import { heroHue, monograms } from './monogram.js';
 
 const TEAM = ['#46a6ff', '#ff4d5e'];
+const TEAM_LIT = ['#b4dcff', '#ffbcc2'];
 const TEAM_DEEP = ['#123a75', '#6d1626'];
 const GOLD = '#f3c65a';
 const VOID = 'rgb(11, 9, 26)';
 const FONT = '"Saira Condensed", sans-serif';
 const TAU = Math.PI * 2;
+const FIGHT_RATE = 4; // played faster than this, single abilities are only noise
+const CAST_LOOPS = 10;
+const THREAT_LOOPS = 16;
+const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is averaged over
+const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
+const SMALL = { minion: true, catapult: true, merc: true };
 const colour = (team) => (team === null ? GOLD : TEAM[team]);
 
 export class MapView {
@@ -17,11 +28,14 @@ export class MapView {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.camera = camera;
     this.hover = null; // screen position of the pointer
+    this.picked = null; // the hero body being followed by eye
     this.heroes = [];
+    this.widths = new Map();
   }
 
   show(model, ground) {
     this.model = model;
+    this.picked = null;
     this.ground = document.createElement('canvas');
     this.ground.width = ground.width;
     this.ground.height = ground.height;
@@ -30,8 +44,11 @@ export class MapView {
     this.names = monograms(model.players.map((p) => p.hero));
   }
 
-  draw(loop, ratio) {
+  /** `rate` is the playing speed; `calm` swaps movement in the effects for steady marks. */
+  draw(loop, ratio, rate = 1, calm = false) {
     const { ctx, camera } = this;
+    this.rate = rate;
+    this.calm = calm;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = VOID;
     ctx.fillRect(0, 0, camera.width, camera.height);
@@ -45,7 +62,16 @@ export class MapView {
     this.structures(loop);
     this.troops(loop);
     this.pings(loop);
+    this.place(loop);
+    if (rate <= FIGHT_RATE) this.casts(loop);
     this.tokens(loop);
+    this.captions();
+  }
+
+  /** The heartbeat of something about to be destroyed. */
+  dying(end, loop, seconds, x, y, r) {
+    const level = doom(end, loop, warning(seconds, this.rate));
+    if (level) omen(this.ctx, x, y, r, level, (end - loop) / LOOPS_PER_SECOND / this.rate, this.calm);
   }
 
   /** Screen size for something `units` wide on the map, kept within a readable range. */
@@ -131,6 +157,7 @@ export class MapView {
         ctx.lineWidth = 1.4;
         ctx.fillRect(x - r, y - r, r * 2, r * 2);
         ctx.strokeRect(x - r, y - r, r * 2, r * 2);
+        this.dying(s.died, loop, 3, x, y, r);
       } else if (s.kind === 'well') {
         const r = this.size(1.1, 3.4, 13);
         ctx.beginPath();
@@ -145,14 +172,20 @@ export class MapView {
         ctx.fill();
       } else {
         this.stronghold(s.kind, x, y, team);
+        this.dying(s.died, loop, 5, x, y, this.keepSize(s.kind));
       }
     }
+  }
+
+  keepSize(kind) {
+    if (kind === 'core') return this.size(4.4, 15, 54);
+    return kind === 'keep' ? this.size(2.9, 10, 36) : this.size(2.4, 8.5, 30);
   }
 
   stronghold(kind, x, y, team) {
     const { ctx } = this;
     const c = colour(team);
-    const r = kind === 'core' ? this.size(4.4, 15, 54) : kind === 'keep' ? this.size(2.9, 10, 36) : this.size(2.4, 8.5, 30);
+    const r = this.keepSize(kind);
     const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2);
     glow.addColorStop(0, `${c}66`);
     glow.addColorStop(1, `${c}00`);
@@ -195,7 +228,7 @@ export class MapView {
 
   troops(loop) {
     const { ctx, camera, model } = this;
-    this.labels = []; // drawn last, so that heroes never cover a boss's name
+    this.labels = []; // drawn last, clear of the heroes
     for (const u of model.units) {
       if (u.born > loop) break;
       if (u.kind === 'site' || u.kind === 'watch' || (u.died !== null && u.died <= loop)) continue;
@@ -204,7 +237,8 @@ export class MapView {
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
       const team = teamAt(u, loop);
       const c = colour(team);
-      ctx.fillStyle = c;
+      const last = SMALL[u.kind] && doom(u.died, loop, warning(0.5, this.rate)) > 0;
+      ctx.fillStyle = last ? OMEN : c;
       ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
       ctx.lineWidth = 1;
       if (u.kind === 'minion') {
@@ -232,7 +266,8 @@ export class MapView {
         polygon(ctx, x, y, r * 0.45, 3, 0);
         ctx.fillStyle = c;
         ctx.fill();
-        this.labels.push([u.label, x, y - r - 11]);
+        this.dying(u.died, loop, 4, x, y, r);
+        this.labels.push(this.label(u.label, x, [y - r - 11, y + r + 12], GOLD, 14));
       }
     }
   }
@@ -257,26 +292,130 @@ export class MapView {
     }
   }
 
-  tokens(loop) {
-    const { ctx, camera } = this;
+  /** Works out where every hero marker goes this instant. */
+  place(loop) {
+    const { camera } = this;
     const r = this.size(2.7, 13, 27);
-    this.heroes = heroesAt(this.model, loop).map((h) => {
-      const [x, y] = camera.toScreen(h.x, h.y);
-      return { ...h, sx: x, sy: y, r };
+    const tokensAt = (when) => heroesAt(this.model, when).filter((h) => !h.gone).map((h) => {
+      const [sx, sy] = camera.toScreen(h.x, h.y);
+      return { key: h.body, sx, sy };
     });
-    spread(this.heroes.filter((h) => !h.gone), r);
-    // Lower on screen is nearer the viewer, so it goes on top; the dead lie underneath.
-    this.heroes.sort((a, b) => (b.gone > 0) - (a.gone > 0) || a.sy - b.sy);
-    const over = this.heroAt(this.hover);
+    const nudged = nudges(tokensAt, loop, CROWD_LOOPS * Math.sqrt(Math.max(1, this.rate)), r);
+    this.heroes = heroesAt(this.model, loop).map((h) => {
+      const [x0, y0] = camera.toScreen(h.x, h.y);
+      const [dx, dy] = (!h.gone && nudged.get(h.body)) || [0, 0];
+      return { ...h, x0, y0, sx: x0 + dx, sy: y0 + dy, r };
+    });
+    this.over = this.heroAt(this.hover);
+    // Lower on screen is nearer the viewer, so it goes on top. The dead lie underneath, and
+    // the heroes that matter most right now lie over the rest.
+    const falling = (h) => doom(nextDeath(h.body.deaths, loop), loop, warning(HERO_WARNING, this.rate)) > 0;
+    const rank = (h) => (h.gone ? 0 : h === this.over ? 4 : h.body === this.picked ? 3 : falling(h) ? 2 : 1);
+    this.heroes.sort((a, b) => rank(a) - rank(b) || a.sy - b.sy);
+  }
+
+  shown([player, body]) {
+    const wanted = this.model.players[player].bodies[body];
+    return this.heroes.find((h) => h.body === wanted);
+  }
+
+  /** Abilities used a moment ago, as a streak towards where the player pointed. */
+  casts(loop) {
+    const { ctx, camera, model } = this;
+    const life = CAST_LOOPS * Math.sqrt(Math.max(1, this.rate));
+    for (const cast of recent(model.casts, loop, life)) {
+      const h = this.shown(cast.by);
+      const at = h && trackAt(h.body.track, model.step, cast.loop);
+      if (!at) continue;
+      const age = (loop - cast.loop) / life;
+      const c = TEAM_LIT[h.player.team];
+      let [x, y] = camera.toScreen(at.x, at.y);
+      x += h.sx - h.x0;
+      y += h.sy - h.y0;
+      burst(ctx, x, y, h.r, age, c, this.calm);
+      if (cast.x === undefined) continue;
+      const target = cast.on && this.shown(cast.on);
+      const to = target ? [target.sx, target.sy] : camera.toScreen(cast.x, cast.y);
+      const far = Math.hypot(to[0] - x, to[1] - y);
+      const most = AIM_UNITS * camera.zoom;
+      const reached = target || far <= most;
+      // Markers lie over streaks, so one aimed at a hero stops at the marker's edge.
+      const length = target ? Math.max(0, far - h.r * 1.1) : Math.min(far, most);
+      const tip = far ? [x + ((to[0] - x) / far) * length, y + ((to[1] - y) / far) * length] : to;
+      streak(ctx, [x, y], tip, !!reached, age, c, h.r, this.calm);
+      if (target && target.player.team === h.player.team && target !== h) burst(ctx, ...to, h.r, age, c, this.calm);
+    }
+  }
+
+  tokens(loop) {
+    const { ctx, model } = this;
+    const aimedAt = new Map();
+    const span = THREAT_LOOPS * Math.max(1, this.rate);
+    if (this.rate <= FIGHT_RATE) {
+      for (const t of recent(model.threats, loop, span)) aimedAt.set(model.players[t.on[0]].bodies[t.on[1]], t);
+    }
+    for (const h of this.heroes) if (!h.gone) this.tether(h);
     for (const h of this.heroes) {
-      if (h.gone) this.fallen(h, r);
-      else this.token(h, r, h === over);
+      if (h.gone) this.fallen(h, h.r);
+      else this.token(h, h.r, h === this.over || h.body === this.picked);
     }
     for (const h of this.heroes) {
-      if (h.gone || !(camera.zoom > 8 || h === over)) continue;
-      this.caption(h.body.label || h.player.hero, h.sx, h.sy + r + 12, '#fff', 13);
+      if (h.gone) continue;
+      this.dying(nextDeath(h.body.deaths, loop), loop, HERO_WARNING, h.sx, h.sy, h.r);
+      const threat = aimedAt.get(h.body);
+      if (threat) crosshair(ctx, h.sx, h.sy, h.r, (loop - threat.loop) / span, TEAM[threat.team], this.calm);
     }
-    for (const [label, x, y] of this.labels) this.caption(label, x, y, GOLD, 14);
+  }
+
+  /** A thread back to where a hero really stands, once a crowd has pushed the marker off. */
+  tether(h) {
+    const { ctx } = this;
+    const off = Math.hypot(h.sx - h.x0, h.sy - h.y0) / h.r;
+    if (off < 0.4) return;
+    ctx.globalAlpha = Math.min(1, (off - 0.4) * 2);
+    ctx.strokeStyle = TEAM[h.player.team];
+    ctx.fillStyle = TEAM[h.player.team];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(h.sx, h.sy);
+    ctx.lineTo(h.x0, h.y0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(h.x0, h.y0, Math.max(2, h.r * 0.13), 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  captions() {
+    const { ctx, camera } = this;
+    const names = [];
+    // In roster order, so that names do not change places as heroes cross.
+    const alive = this.heroes.filter((h) => !h.gone).sort((a, b) => a.player.index - b.player.index);
+    for (const h of alive) {
+      const always = h === this.over || h.body === this.picked;
+      if (!always && camera.zoom <= 8) continue;
+      const spots = [h.sy + h.r + 12, h.sy - h.r - 11];
+      const label = this.label(h.body.label || h.player.hero, h.sx, spots, '#fff', 13);
+      Object.assign(label, { owner: h, always });
+      names.push(label);
+    }
+    const first = names.filter((n) => n.always);
+    const rest = names.filter((n) => !n.always);
+    const r = alive[0]?.r ?? 0;
+    for (const { label, y, alpha } of placeLabels([...first, ...this.labels, ...rest], alive, r)) {
+      ctx.globalAlpha = alpha;
+      this.caption(label.text, label.x, y, label.fill, label.px);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  label(text, x, spots, fill, px) {
+    const key = `${px} ${text}`;
+    if (!this.widths.has(key)) {
+      this.ctx.font = `600 ${px}px ${FONT}`;
+      this.widths.set(key, this.ctx.measureText(text).width);
+    }
+    return { text, x, spots, fill, px, w: this.widths.get(key) + 4, h: px };
   }
 
   token(h, r, lit) {
@@ -299,7 +438,7 @@ export class MapView {
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(h.sx, h.sy, r * 1.1, 0, TAU);
-    ctx.lineWidth = lit ? 2 : 1;
+    ctx.lineWidth = lit ? 2.5 : 1;
     ctx.strokeStyle = lit ? '#fff' : 'rgba(6, 4, 18, 0.9)';
     ctx.stroke();
     ctx.fillStyle = '#fff';
@@ -367,41 +506,6 @@ export class MapView {
     ctx.fillStyle = fill;
     ctx.fillText(label, x, y);
   }
-}
-
-/** Eases overlapping tokens apart so that a brawl stays readable. */
-function spread(tokens, r) {
-  const home = tokens.map((t) => [t.sx, t.sy]);
-  const gap = r * 1.75;
-  for (let pass = 0; pass < 6; pass++) {
-    for (let i = 0; i < tokens.length; i++) {
-      for (let j = i + 1; j < tokens.length; j++) {
-        const [a, b] = [tokens[i], tokens[j]];
-        let dx = b.sx - a.sx;
-        let dy = b.sy - a.sy;
-        let d = Math.hypot(dx, dy);
-        if (d >= gap) continue;
-        if (d < 0.01) {
-          [dx, dy, d] = [Math.cos(i + j * 2.4), Math.sin(i + j * 2.4), 1];
-        }
-        const push = (gap - Math.min(d, gap)) / 4;
-        a.sx -= (dx / d) * push;
-        a.sy -= (dy / d) * push;
-        b.sx += (dx / d) * push;
-        b.sy += (dy / d) * push;
-      }
-    }
-  }
-  tokens.forEach((t, i) => {
-    const dx = t.sx - home[i][0];
-    const dy = t.sy - home[i][1];
-    const d = Math.hypot(dx, dy);
-    const most = r * 1.5;
-    if (d > most) {
-      t.sx = home[i][0] + (dx / d) * most;
-      t.sy = home[i][1] + (dy / d) * most;
-    }
-  });
 }
 
 function polygon(ctx, x, y, r, sides, turn) {

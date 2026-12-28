@@ -19,9 +19,10 @@ const LINKS = [
  * Reads the input log. Aiming at a unit also records where that unit was, whoever it
  * belongs to; those sightings are added to the units in `ctx`.
  *
- * @returns Map of player -> commands [{loop, kind, x?, y?, foe?, link?}] in order, `kind` being
+ * @returns Map of player -> commands [{loop, kind, x?, y?, foe?, link?, slot?, unit?}] in order, `kind` being
  *   'go' | 'fight' (attack-move) | 'follow' (a unit) | 'aim' (an ability at a point or
- *   unit) | 'stop' | 'mount' | 'hearth' | 'cast' (an ability without a target)
+ *   unit) | 'stop' | 'mount' | 'hearth' | 'cast' (an ability without a target). `link`
+ *   and `slot` name the ability, and `unit` is its target.
  */
 export function readOrders(replay, ctx) {
   const input = new Map(ctx.players.map((p) => [p, []]));
@@ -31,7 +32,7 @@ export function readOrders(replay, ctx) {
     const spot = at(target.m_snapshotPoint);
     const foe = unit?.team !== player.team;
     if (unit && unit.born <= loop) (unit.sightings ||= []).push({ loop, ...spot, struck: foe });
-    return { ...spot, foe };
+    return { ...spot, foe, unit };
   };
   try {
     for (const e of replay.gameEvents()) {
@@ -45,14 +46,15 @@ export function readOrders(replay, ctx) {
       } else if (e.name === 'SCmdEvent') {
         const { TargetPoint: point, TargetUnit: unit } = e.m_data || {};
         const link = e.m_abil?.m_abilLink;
+        const slot = e.m_abil?.m_abilCmdIndex;
         if (point) {
           const kind = link === undefined || link === MOVE ? 'go' : ATTACK.includes(link) ? 'fight' : 'aim';
-          add(kind, at(point));
+          add(kind, { ...at(point), link, slot });
         } else if (unit?.m_snapshotPoint) {
           const plain = link === undefined || ATTACK.includes(link);
-          add(plain ? 'follow' : 'aim', sighted(unit, e.loop, player));
+          add(plain ? 'follow' : 'aim', { ...sighted(unit, e.loop, player), link, slot });
         } else if (link !== undefined) {
-          add(STOP.includes(link) ? 'stop' : 'cast', { link });
+          add(STOP.includes(link) ? 'stop' : 'cast', { link, slot });
         }
       }
     }
@@ -63,7 +65,29 @@ export function readOrders(replay, ctx) {
     ctx.ordersLost = true;
   }
   nameLinks([...input.values()], replay.build);
+  for (const commands of input.values()) nameAttacks(commands);
   return input;
+}
+
+/**
+ * Heroes who can attack on the move (Tracer, for one) do it with an ability of their own.
+ * Abilities take either a unit or a point; one used on both enemies and open ground is an
+ * attack.
+ */
+export function nameAttacks(commands) {
+  const uses = new Map(); // ability -> [at enemies, at allies, at the ground]
+  const key = (c) => `${c.link}.${c.slot}`;
+  for (const c of commands) {
+    if (c.kind !== 'aim') continue;
+    const n = uses.get(key(c)) ?? [0, 0, 0];
+    n[c.foe === undefined ? 2 : c.foe ? 0 : 1]++;
+    uses.set(key(c), n);
+  }
+  for (const c of commands) {
+    if (c.kind !== 'aim') continue;
+    const [foes, allies, ground] = uses.get(key(c));
+    if (foes >= 5 && ground && foes > allies * 10) c.kind = c.foe === undefined ? 'fight' : 'follow';
+  }
 }
 
 /** Tells mounting up and the hearthstone apart from all other untargeted abilities. */
