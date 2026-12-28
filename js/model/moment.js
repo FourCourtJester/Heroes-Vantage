@@ -1,0 +1,91 @@
+// What the match looks like at one instant. Everything here depends only on the model and
+// the time asked for, so seeking backwards works exactly like playing forwards.
+import { LOOPS_PER_SECOND } from './constants.js';
+
+const JUMP = 6; // a bigger move than this between two samples was a teleport
+export const FADE = 3 * LOOPS_PER_SECOND;
+
+/** The last entry of a list sorted by `.loop` at or before `loop`. */
+export function latest(list, loop) {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid].loop <= loop) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo ? list[lo - 1] : null;
+}
+
+/** The death a hero is currently lying dead from, or null. */
+export const deathAt = (deaths, loop) => {
+  const d = latest(deaths, loop);
+  return d && d.until > loop ? d : null;
+};
+
+export function trackAt(track, step, loop) {
+  const count = track.length / 2;
+  const at = Math.max(0, Math.min(count - 1, loop / step));
+  const i = Math.floor(at);
+  const j = Math.min(count - 1, i + 1);
+  const [x0, y0, x1, y1] = [track[i * 2], track[i * 2 + 1], track[j * 2], track[j * 2 + 1]];
+  if (Number.isNaN(x0)) return null;
+  const f = Number.isNaN(x1) || Math.hypot(x1 - x0, y1 - y0) > JUMP ? 0 : at - i;
+  return { x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f };
+}
+
+export function pathAt(path, loop) {
+  let lo = 0;
+  let hi = path.length / 3;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (path[mid * 3] <= loop) lo = mid + 1;
+    else hi = mid;
+  }
+  const i = Math.max(0, lo - 1) * 3;
+  if (i + 3 >= path.length) return { x: path[i + 1], y: path[i + 2] };
+  const span = path[i + 3] - path[i];
+  const f = span > 0 ? Math.max(0, Math.min(1, (loop - path[i]) / span)) : 0;
+  return {
+    x: path[i + 1] + (path[i + 4] - path[i + 1]) * f,
+    y: path[i + 2] + (path[i + 5] - path[i + 2]) * f,
+  };
+}
+
+/** Every hero body on the map: alive ones, and the dead for as long as they fade. */
+export function heroesAt(model, loop) {
+  const out = [];
+  for (const player of model.players) {
+    for (const body of player.bodies) {
+      const death = deathAt(body.deaths, loop);
+      const gone = death ? (loop - death.loop) / FADE : 0;
+      if (gone >= 1) continue;
+      const at = death ?? trackAt(body.track, model.step, loop);
+      if (at) out.push({ player, body, x: at.x, y: at.y, gone });
+    }
+  }
+  return out;
+}
+
+export const teamAt = (thing, loop) => {
+  const change = latest(thing.owners, loop);
+  return change ? change.team : thing.team;
+};
+
+export const levelAt = (team, loop) => latest(team.levels, loop)?.level ?? 1;
+
+export function killsAt(model, team, loop) {
+  let n = 0;
+  for (const e of model.events) {
+    if (e.loop > loop) break;
+    if (e.type === 'kill' && e.team === team) n++;
+  }
+  return n;
+}
+
+export const campUp = (camp, loop) => camp.up.some(([from, to]) => from <= loop && loop < to);
+
+export function clockText(loops) {
+  const s = Math.floor(Math.abs(loops) / LOOPS_PER_SECOND);
+  return `${loops <= -LOOPS_PER_SECOND ? '-' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

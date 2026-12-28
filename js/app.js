@@ -1,0 +1,275 @@
+// Ties the page together: opens a replay, keeps the clock, and redraws from it.
+import { LOOPS_PER_SECOND } from './model/constants.js';
+import { heroesAt } from './model/moment.js';
+import { Camera } from './view/camera.js';
+import { Hud } from './view/hud.js';
+import { MapView } from './view/map.js';
+
+const RATES = [0.5, 1, 2, 4, 8, 16];
+const SKIP = 10 * LOOPS_PER_SECOND;
+const IDLE_MS = 2800;
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('map');
+const camera = new Camera();
+const map = new MapView(canvas, camera);
+const hud = new Hud(goToHero);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+let model = null;
+let time = 0; // game loops; the only clock there is
+let rate = 1;
+let playing = false;
+let dirty = true;
+let lastFrame = 0;
+let lastMove = 0;
+let worker = null;
+
+// Opening a replay
+
+function open(file) {
+  if (!file) return;
+  setPlaying(false);
+  worker?.terminate();
+  $('landing').hidden = false;
+  $('problem').textContent = '';
+  $('status').textContent = 'Opening the replay';
+  document.body.classList.add('loading');
+  const job = (worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
+  const fail = (message) => {
+    if (job !== worker) return;
+    $('status').textContent = '';
+    $('problem').textContent = message;
+    document.body.classList.remove('loading');
+    job.terminate();
+  };
+  job.onmessage = ({ data }) => {
+    if (job !== worker) return;
+    if (data.error) fail(data.error);
+    else if (data.stage) $('status').textContent = data.stage;
+    else {
+      start(data);
+      job.terminate();
+    }
+  };
+  job.onerror = () => fail('The replay reader did not start. Reload the page and try again.');
+  file.arrayBuffer().then(
+    (buffer) => job.postMessage(buffer, [buffer]),
+    () => fail('That file could not be opened. Try choosing it again.')
+  );
+}
+
+function start({ model: next, bounds, ground }) {
+  model = next;
+  map.show(model, ground);
+  hud.show(model);
+  $('landing').hidden = true;
+  $('hud').hidden = false;
+  canvas.hidden = false;
+  document.body.classList.remove('loading');
+  $('status').textContent = '';
+  time = Math.max(0, Math.min(model.loops, model.gates - 10 * LOOPS_PER_SECOND));
+  camera.box = bounds;
+  layout();
+  camera.flyTo(camera.home(), 0, true);
+  setRate(1);
+  setPlaying(true);
+  document.activeElement?.blur();
+}
+
+// The clock
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const elapsed = Math.min(250, now - lastFrame);
+  lastFrame = now;
+  if (!model) return;
+  if (playing) {
+    time += (elapsed / 1000) * LOOPS_PER_SECOND * rate;
+    if (time >= model.loops) {
+      time = model.loops;
+      setPlaying(false);
+    }
+    dirty = true;
+  }
+  if (camera.tween) {
+    camera.update(now);
+    dirty = true;
+  }
+  const busy = document.querySelector('#replay-box:hover');
+  document.body.classList.toggle('idle', playing && !busy && now - lastMove > IDLE_MS);
+  if (!dirty) return;
+  dirty = false;
+  map.draw(time, devicePixelRatio || 1);
+  hud.update(time, rate);
+}
+
+function seek(loop) {
+  time = Math.max(0, Math.min(model.loops, loop));
+  dirty = true;
+}
+
+function setPlaying(on) {
+  if (on && model && time >= model.loops) time = Math.max(0, model.gates - 10 * LOOPS_PER_SECOND);
+  playing = on;
+  dirty = true;
+  lastMove = performance.now();
+  document.body.classList.toggle('playing', on);
+  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+}
+
+function setRate(next) {
+  rate = next;
+  dirty = true;
+  $('rate').textContent = `${rate}×`;
+  $('slower').disabled = rate === RATES[0];
+  $('faster').disabled = rate === RATES.at(-1);
+}
+
+const shiftRate = (by) => setRate(RATES[Math.max(0, Math.min(RATES.length - 1, RATES.indexOf(rate) + by))]);
+
+// The view
+
+function layout() {
+  if (!model) return;
+  const { clientWidth: width, clientHeight: height } = canvas;
+  const ratio = devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  camera.resize(width, height, {
+    top: $('top').offsetHeight + 8,
+    bottom: $('replay-box').offsetHeight + 22,
+  });
+  hud.drawMarks(ratio);
+  dirty = true;
+}
+
+function goToHero(player) {
+  // A dead hero has no position, so go to where they fell or, later, to their hall.
+  const at = heroesAt(model, time).find((h) => h.player.index === player.index) ?? model.teams[player.team].hall;
+  if (at) flyTo({ x: at.x, y: at.y, zoom: camera.jumpZoom() });
+}
+
+function flyTo(target) {
+  camera.flyTo(target, performance.now(), calm.matches);
+  dirty = true;
+}
+
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+
+// Pointer: drag to pan, pinch or wheel to zoom, click a hero to go there
+
+const pointers = new Map();
+let travelled = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 1) travelled = 0;
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const spot = [e.clientX, e.clientY];
+  const before = pointers.get(e.pointerId);
+  if (before) {
+    const [dx, dy] = [spot[0] - before[0], spot[1] - before[1]];
+    travelled += Math.hypot(dx, dy);
+    if (pointers.size === 2) {
+      const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
+      const was = Math.hypot(before[0] - other[0], before[1] - other[1]);
+      const is = Math.hypot(spot[0] - other[0], spot[1] - other[1]);
+      camera.panBy(dx / 2, dy / 2);
+      if (was > 0) camera.zoomAt((spot[0] + other[0]) / 2, (spot[1] + other[1]) / 2, is / was);
+    } else if (travelled > 4) {
+      camera.panBy(dx, dy);
+      canvas.classList.add('dragging');
+    }
+    pointers.set(e.pointerId, spot);
+  }
+  map.hover = e.pointerType === 'touch' ? null : spot;
+  canvas.classList.toggle('on-hero', !!map.heroAt(map.hover));
+  dirty = true;
+});
+
+for (const type of ['pointerup', 'pointercancel']) {
+  canvas.addEventListener(type, (e) => {
+    const hero = type === 'pointerup' && pointers.size === 1 && travelled <= 4 && map.heroAt([e.clientX, e.clientY]);
+    pointers.delete(e.pointerId);
+    canvas.classList.remove('dragging');
+    if (hero) flyTo({ x: hero.x, y: hero.y, zoom: camera.jumpZoom() });
+  });
+}
+
+canvas.addEventListener('pointerleave', () => {
+  map.hover = null;
+  dirty = true;
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const lines = e.deltaMode === 1 ? 30 : 1;
+  camera.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * lines * 0.0016));
+  dirty = true;
+}, { passive: false });
+
+// Controls
+
+for (const type of ['pointermove', 'pointerdown', 'keydown']) {
+  addEventListener(type, () => (lastMove = performance.now()), { passive: true });
+}
+$('play').addEventListener('click', () => setPlaying(!playing));
+$('slower').addEventListener('click', () => shiftRate(-1));
+$('faster').addEventListener('click', () => shiftRate(1));
+$('home').addEventListener('click', () => flyTo(camera.home()));
+$('full').addEventListener('click', toggleFull);
+$('open').addEventListener('click', () => $('file').click());
+$('seek').addEventListener('input', (e) => seek(Number(e.target.value)));
+$('timeline').addEventListener('pointermove', (e) => hud.hint(e.clientX - $('timeline').getBoundingClientRect().left));
+$('timeline').addEventListener('pointerleave', () => hud.hint(null));
+$('full').hidden = !document.fullscreenEnabled;
+
+const KEYS = {
+  ' ': () => setPlaying(!playing),
+  k: () => setPlaying(!playing),
+  ArrowLeft: () => seek(time - SKIP),
+  ArrowRight: () => seek(time + SKIP),
+  '-': () => shiftRate(-1),
+  '+': () => shiftRate(1),
+  '=': () => shiftRate(1),
+  0: () => flyTo(camera.home()),
+  f: toggleFull,
+};
+
+addEventListener('keydown', (e) => {
+  if (!model || !$('landing').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  // Space on a focused button already presses that button.
+  if (key === ' ' && e.target.closest?.('button')) return;
+  if (!KEYS[key]) return;
+  e.preventDefault();
+  KEYS[key]();
+});
+
+$('file').addEventListener('change', (e) => {
+  open(e.target.files[0]);
+  e.target.value = '';
+});
+addEventListener('dragover', (e) => {
+  e.preventDefault();
+  document.body.classList.add('dragover');
+});
+addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) document.body.classList.remove('dragover');
+});
+addEventListener('drop', (e) => {
+  e.preventDefault();
+  document.body.classList.remove('dragover');
+  open(e.dataTransfer.files[0]);
+});
+
+new ResizeObserver(layout).observe(document.documentElement);
+document.fonts.ready.then(() => (dirty = true));
+requestAnimationFrame(frame);

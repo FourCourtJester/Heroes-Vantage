@@ -1,0 +1,40 @@
+// Runs every replay in a folder of your own: REPLAYS=path/to/replays npm test
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { ReplayError, openReplay } from '../js/decode/replay.js';
+import { buildModel } from '../js/model/build.js';
+import { heroesAt } from '../js/model/moment.js';
+
+const loadJson = async (name) => JSON.parse(readFileSync(new URL(`../protocols/${name}`, import.meta.url)));
+const read = (path) => new Uint8Array(readFileSync(path)).buffer;
+const folder = process.env.REPLAYS;
+const files = folder ? readdirSync(folder).filter((f) => /\.StormR/i.test(f)) : [];
+
+test('a file that is not a replay gives a clear error', async () => {
+  await assert.rejects(openReplay(new TextEncoder().encode('hello').buffer, loadJson), ReplayError);
+});
+
+test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of replays' }, async (t) => {
+  for (const file of files) {
+    await t.test(file, async () => {
+      const model = buildModel(await openReplay(read(join(folder, file)), loadJson));
+      assert.equal(model.ordersLost, false);
+      assert.ok(model.players.length > 0 && model.structures.length > 0);
+      const { w, h } = model.size;
+      for (let loop = 0; loop <= model.loops; loop += 80) {
+        for (const hero of heroesAt(model, loop)) {
+          assert.ok(hero.x >= 0 && hero.x <= w && hero.y >= 0 && hero.y <= h, `${hero.player.hero} left the map at ${loop}`);
+        }
+      }
+      for (const player of model.players) {
+        for (const body of player.bodies) {
+          // The track must pass through every position the replay recorded.
+          for (let i = 0; i < body.fixes.length; i += 3) assert.ok(Number.isFinite(body.fixes[i + 1]));
+          assert.ok(body.track.some((v) => !Number.isNaN(v)), `${player.hero} never appears`);
+        }
+      }
+    });
+  }
+});

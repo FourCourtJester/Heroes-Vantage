@@ -1,0 +1,11 @@
+export const LOOPS_PER_SECOND = 16;
+export const FIXED = 4096;
+/** Hero tracks hold one position every STEP game loops. */
+export const STEP = 4;
+/** A tag packs a unit's index and how often that index has been reused. */
+export const TAG_SPAN = 1 << 22;
+export const BLUE = 0;
+export const RED = 1;
+/** Controllers of each side's towers and minions. */
+export const sideOf = (controller) =>
+  controller === 11 ? BLUE : controller === 12 ? RED : null;

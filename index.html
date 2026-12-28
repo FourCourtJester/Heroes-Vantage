@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Watch a Heroes of the Storm replay in your browser. The replay never leaves your computer.">
+  <meta name="theme-color" content="#0b091a">
+  <title>Heroes Vantage</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <canvas id="map" hidden></canvas>
+
+  <div id="hud" hidden>
+    <header id="top">
+      <ol class="roster blue" aria-label="Blue team"></ol>
+      <div id="score">
+        <div class="side blue"><span class="level" title="Team level"></span><span class="kills" title="Kills"></span></div>
+        <div class="middle"><time id="clock"></time><span id="map-name"></span></div>
+        <div class="side red"><span class="level" title="Team level"></span><span class="kills" title="Kills"></span></div>
+      </div>
+      <ol class="roster red" aria-label="Red team"></ol>
+    </header>
+    <div id="toasts"></div>
+    <ol id="feed" aria-label="Recent kills"></ol>
+
+    <section id="replay-box" aria-label="Replay controls">
+      <div id="timeline">
+        <canvas id="marks" aria-hidden="true"></canvas>
+        <input id="seek" type="range" min="0" step="1" aria-label="Match time">
+        <div id="hint" aria-hidden="true" hidden></div>
+      </div>
+      <div class="controls">
+        <div class="left"><span id="elapsed"></span><span id="total"></span></div>
+        <div class="centre">
+          <button id="slower" type="button" aria-label="Slower" title="Slower (-)"><svg viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg></button>
+          <button id="play" type="button" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+          <button id="faster" type="button" aria-label="Faster" title="Faster (+)"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg></button>
+          <output id="rate" for="slower faster"></output>
+        </div>
+        <div class="right">
+          <button id="open" type="button" aria-label="Open another replay" title="Open another replay"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v11H3zM5 10v7h14v-7z"/></svg></button>
+          <button id="home" type="button" aria-label="Show the whole map" title="Show the whole map (0)"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5zM9 9h6v6H9z"/></svg></button>
+          <button id="full" type="button" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4l4 4L10 11.4l-4-4V10H4zM20 20h-6v-2h2.6l-4-4 1.4-1.4 4 4V14h2z"/></svg></button>
+        </div>
+      </div>
+    </section>
+    <div id="notice" role="status" hidden><span></span><button type="button" aria-label="Dismiss">×</button></div>
+  </div>
+
+  <main id="landing">
+    <div class="panel">
+      <h1>Heroes Vantage</h1>
+      <p class="lead">Watch any Heroes of the Storm replay from above, without the game.</p>
+      <label id="drop" for="file">
+        <span class="action">Choose a replay</span>
+        <span class="or">or drop a .StormReplay file anywhere on this page</span>
+      </label>
+      <input id="file" type="file" accept=".StormReplay">
+      <p id="status" role="status"></p>
+      <p id="problem" role="alert"></p>
+      <p class="small">Your replay is read in this browser and is never uploaded.</p>
+      <p class="small">On Windows, replays are in <span class="path">Documents\Heroes of the Storm\Accounts</span>, inside your account’s <span class="path">Replays\Multiplayer</span> folder.</p>
+    </div>
+    <footer>A fan project, not affiliated with or endorsed by Blizzard Entertainment. <a href="https://github.com/FourCourtJester/Heroes-Vantage">Source and credits</a></footer>
+  </main>
+  <noscript>Heroes Vantage needs JavaScript to read replays.</noscript>
+</body>
+</html>

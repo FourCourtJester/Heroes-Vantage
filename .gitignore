@@ -1,0 +1,5 @@
+node_modules/
+.saved-uploads.jsonl
+# Replays carry real players' names.
+*.StormReplay
+*.StormR

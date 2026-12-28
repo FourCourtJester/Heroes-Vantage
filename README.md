@@ -1,0 +1,83 @@
+# Heroes Vantage
+
+Watch a Heroes of the Storm replay from above, in the browser, without the game.
+
+Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. The replay is read on your own computer and is never uploaded.
+
+## Run it
+
+There is no build step and nothing to install. Browsers won't run it from a `file://` address, so serve the folder:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+To host it on GitHub Pages, open the repository's **Settings → Pages** and publish the branch from its root folder.
+
+## Controls
+
+| Action | Mouse or touch | Keyboard |
+| --- | --- | --- |
+| Play or pause | Play button | Space |
+| Skip 10 seconds | Click the timeline | ← → |
+| Slower or faster (0.5× to 16×) | Speed buttons | − + |
+| Go to a hero | Click their portrait or their marker | |
+| Zoom and pan | Wheel or pinch, and drag | |
+| Show the whole map | Map button | 0 |
+| Full screen | Full-screen button | F |
+
+On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills.
+
+## What is recorded and what is worked out
+
+- **Hero positions.** A replay stores a hero's position about every 15 seconds, and also when they are targeted, die or revive. Between those points, the viewer walks the hero along the player's own move orders and corrects the drift, so it always passes through each recorded position. In between, positions are estimates.
+- **Deaths, levels, buildings, camps and objectives** come straight from the replay's events.
+- **The ground** is not Blizzard's map art. It is drawn from where units walked during the match, so rarely visited corners can be missing.
+- **Fog of war** is not shown yet. Replays don't record vision.
+
+Replays from a newer game version than the viewer has been checked with still open, with a notice.
+
+## Code
+
+| Path | What it does |
+| --- | --- |
+| `js/worker.js` | Runs everything below up to the painted ground, off the main thread |
+| `js/decode/` | Opens the replay archive and decodes its events |
+| `js/model/` | Turns events into a timeline that can be read at any moment |
+| `js/view/` | Camera, map drawing and the panels around it |
+| `js/app.js` | The clock and the controls |
+| `protocols/` | Blizzard's event layouts for each game version, as JSON |
+
+Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
+
+### Tests
+
+```bash
+npm test
+```
+
+To also run your own replays through the decoder and the model:
+
+```bash
+REPLAYS=path/to/replays npm test
+```
+
+### After a game patch
+
+If Blizzard has published a new layout in [heroprotocol](https://github.com/Blizzard/heroprotocol), clone it and run:
+
+```bash
+python3 tools/build_protocols.py path/to/heroprotocol protocols
+```
+
+Once a replay from the new version plays correctly, raise `CHECKED_BUILD` in `js/decode/replay.js` to remove the notice.
+
+## Credits
+
+- The archive and event decoders in `js/decode/vendor/` are from [HotSixors](https://github.com/k-jboon/hotsixors) by Klaas-Jan Boon, under the [MIT licence](licenses/hotsixors-MIT.txt). `mpq.js` derives from mpyq by Aku Kotkavuo, and its licence is in the file.
+- The event layouts are from [heroprotocol](https://github.com/Blizzard/heroprotocol) by Blizzard Entertainment, under the [MIT licence](licenses/heroprotocol-MIT.txt).
+- The typeface is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](licenses/saira-OFL.txt).
+
+This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. It contains no game art.
