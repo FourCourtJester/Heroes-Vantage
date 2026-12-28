@@ -11,6 +11,7 @@
   "time": "ELAPSED TIME",
   "computer": "Computer",
   "defeated": "{player} was defeated!",
+  "fog": "Fog of War",
   "close": "Close",
   "team.0": "Blue Team",
   "team.1": "Red Team",

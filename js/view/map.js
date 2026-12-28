@@ -3,9 +3,11 @@ import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
 import {
   campUp, doom, heroesAt, nextDeath, pathAt, recent, teamAt, trackAt, warning,
 } from '../model/moment.js';
+import { clarity, eyesAt } from '../model/sight.js';
 import { nudges, placeLabels } from './crowd.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
 import { heroName, t } from '../text.js';
+import { Fog } from './fog.js';
 import { heroHue, monograms } from './monogram.js';
 
 const TEAM = ['#46a6ff', '#ff4d5e'];
@@ -21,6 +23,7 @@ const HEROIC_LOOPS = 26;
 const THREAT_LOOPS = 16;
 const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is averaged over
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
+const GHOST = 0.4; // how strongly the picked hero still shows where the fog hides them
 const SMALL = { minion: true, catapult: true, merc: true };
 const colour = (team) => (team === null ? GOLD : TEAM[team]);
 
@@ -31,6 +34,8 @@ export class MapView {
     this.camera = camera;
     this.hover = null; // screen position of the pointer
     this.picked = null; // the hero body being followed by eye
+    this.side = null; // the team whose view this is, or null to see everything
+    this.fog = new Fog();
     this.heroes = [];
     this.widths = new Map();
   }
@@ -51,26 +56,34 @@ export class MapView {
 
   /** `rate` is the playing speed; `calm` swaps movement in the effects for steady marks. */
   draw(loop, ratio, rate = 1, calm = false) {
-    const { ctx, camera } = this;
+    const { ctx, camera, model } = this;
     this.rate = rate;
     this.calm = calm;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = VOID;
     ctx.fillRect(0, 0, camera.width, camera.height);
-    const [left, top] = camera.toScreen(0, this.model.size.h);
+    ctx.lineJoin = 'round';
     ctx.imageSmoothingQuality = 'high';
+    const [left, top] = camera.toScreen(0, model.size.h);
     const k = camera.zoom / this.scale;
     ctx.drawImage(this.ground, left, top, this.ground.width * k, this.ground.height * k);
 
     this.sites(loop);
     this.camps(loop);
     this.structures(loop);
+    this.eyes = this.side === null ? null : eyesAt(model, this.side, loop);
+    if (this.eyes) this.fog.draw(ctx, camera, this.eyes);
     this.troops(loop);
     this.pings(loop);
     this.place(loop);
     this.casts(loop);
     this.tokens(loop);
     this.captions();
+  }
+
+  /** How clearly the side being watched sees something of `team` at a spot, from 0 to 1. */
+  sees(team, x, y, eyes = this.eyes) {
+    return !eyes || team === this.side ? 1 : clarity(eyes, x, y);
   }
 
   /** The heartbeat of something about to be destroyed. */
@@ -241,6 +254,9 @@ export class MapView {
       const [x, y] = camera.toScreen(at.x, at.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
       const team = teamAt(u, loop);
+      const clear = u.plain ? 1 : this.sees(team, at.x, at.y);
+      if (!clear) continue;
+      ctx.globalAlpha = clear;
       const c = colour(team);
       const last = SMALL[u.kind] && doom(u.died, loop, warning(0.5, this.rate)) > 0;
       ctx.fillStyle = last ? OMEN : c;
@@ -275,6 +291,7 @@ export class MapView {
         this.labels.push(this.label(t(u.label), x, [y - r - 11, y + r + 12], GOLD, 14));
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   /** The letters on each marker, in the language now chosen. */
@@ -290,6 +307,8 @@ export class MapView {
       if (e.loop > loop) break;
       const age = (loop - e.loop) / life;
       if (age >= 1 || e.x === undefined) continue;
+      // Everyone hears of a camp or a building, but a body lies unseen in the fog.
+      if (e.type === 'kill' && this.sees(1 - e.team, e.x, e.y) < 0.5) continue;
       const [x, y] = camera.toScreen(e.x, e.y);
       const reach = e.type === 'kill' ? 26 : 54;
       ctx.beginPath();
@@ -306,15 +325,22 @@ export class MapView {
   place(loop) {
     const { camera } = this;
     const r = this.size(2.7, 13, 27);
-    const tokensAt = (when) => heroesAt(this.model, when).filter((h) => !h.gone).map((h) => {
-      const [sx, sy] = camera.toScreen(h.x, h.y);
-      return { key: h.body, sx, sy };
-    });
+    // The unseen take no room, or the others would give them away.
+    const tokensAt = (when) => {
+      const eyes = this.eyes && eyesAt(this.model, this.side, when);
+      const seen = (h) => !h.gone && (h.body === this.picked || this.sees(h.player.team, h.x, h.y, eyes) > 0);
+      return heroesAt(this.model, when).filter(seen).map((h) => {
+        const [sx, sy] = camera.toScreen(h.x, h.y);
+        return { key: h.body, sx, sy };
+      });
+    };
     const nudged = nudges(tokensAt, loop, CROWD_LOOPS * Math.sqrt(Math.max(1, this.rate)), r);
-    this.heroes = heroesAt(this.model, loop).map((h) => {
+    this.heroes = heroesAt(this.model, loop).flatMap((h) => {
+      const clear = Math.max(this.sees(h.player.team, h.x, h.y), h.body === this.picked ? GHOST : 0);
+      if (!clear) return [];
       const [x0, y0] = camera.toScreen(h.x, h.y);
       const [dx, dy] = (!h.gone && nudged.get(h.body)) || [0, 0];
-      return { ...h, x0, y0, sx: x0 + dx, sy: y0 + dy, r };
+      return { ...h, x0, y0, sx: x0 + dx, sy: y0 + dy, r, clear };
     });
     this.over = this.heroAt(this.hover);
     // Lower on screen is nearer the viewer, so it goes on top. The dead lie underneath, and
@@ -339,7 +365,7 @@ export class MapView {
       const life = (cast.heroic ? HEROIC_LOOPS : CAST_LOOPS) * stretch;
       if (loop - cast.loop >= life) continue;
       const h = this.shown(cast.by);
-      const at = h && trackAt(h.body.track, model.step, cast.loop);
+      const at = h?.clear >= 0.5 && trackAt(h.body.track, model.step, cast.loop);
       if (!at) continue;
       const age = (loop - cast.loop) / life;
       const c = cast.heroic ? HEROIC : TEAM_LIT[h.player.team];
@@ -372,10 +398,14 @@ export class MapView {
     for (const h of this.heroes) if (!h.gone) this.tether(h);
     for (const h of this.heroes) {
       if (h.gone) this.fallen(h, h.r);
-      else this.token(h, h.r, h === this.over || h.body === this.picked);
+      else {
+        ctx.globalAlpha = h.clear;
+        this.token(h, h.r, h === this.over || h.body === this.picked);
+        ctx.globalAlpha = 1;
+      }
     }
     for (const h of this.heroes) {
-      if (h.gone) continue;
+      if (h.gone || h.clear < 0.5) continue;
       this.dying(nextDeath(h.body.deaths, loop), loop, HERO_WARNING, h.sx, h.sy, h.r);
       const threat = aimedAt.get(h.body);
       if (threat) crosshair(ctx, h.sx, h.sy, h.r, (loop - threat.loop) / span, TEAM[threat.team], this.calm);
@@ -387,7 +417,7 @@ export class MapView {
     const { ctx } = this;
     const off = Math.hypot(h.sx - h.x0, h.sy - h.y0) / h.r;
     if (off < 0.4) return;
-    ctx.globalAlpha = Math.min(1, (off - 0.4) * 2);
+    ctx.globalAlpha = Math.min(1, (off - 0.4) * 2) * h.clear;
     ctx.strokeStyle = TEAM[h.player.team];
     ctx.fillStyle = TEAM[h.player.team];
     ctx.lineWidth = 1.5;
@@ -418,7 +448,7 @@ export class MapView {
     const rest = names.filter((n) => !n.always);
     const r = alive[0]?.r ?? 0;
     for (const { label, y, alpha } of placeLabels([...first, ...this.labels, ...rest], alive, r)) {
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = alpha * (label.owner?.clear ?? 1);
       this.caption(label.text, label.x, y, label.fill, label.px);
     }
     ctx.globalAlpha = 1;
@@ -486,7 +516,7 @@ export class MapView {
 
   fallen(h, r) {
     const { ctx } = this;
-    ctx.globalAlpha = (1 - h.gone) ** 0.8;
+    ctx.globalAlpha = (1 - h.gone) ** 0.8 * h.clear;
     ctx.beginPath();
     ctx.arc(h.sx, h.sy, r, 0, TAU);
     ctx.fillStyle = '#171327';
@@ -514,7 +544,6 @@ export class MapView {
     ctx.font = `600 ${px}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = 'rgba(8, 5, 22, 0.85)';
     ctx.strokeText(label, x, y);

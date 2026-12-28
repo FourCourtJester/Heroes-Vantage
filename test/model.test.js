@@ -8,6 +8,7 @@ import { findHeroic } from '../js/model/heroics.js';
 import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt } from '../js/model/moment.js';
 import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
+import { clarity, eyesAt, plainInFog, reachOf } from '../js/model/sight.js';
 import { RECHARGE, findDrinks } from '../js/model/wells.js';
 import { Camera } from '../js/view/camera.js';
 import { nudges, placeLabels, settle } from '../js/view/crowd.js';
@@ -272,4 +273,39 @@ test('a portrait counts down to the return, then flashes', () => {
   // Less motion: no thrown rings and no growing, but the state still shows.
   assert.deepEqual([look(702, 1, true).wave, look(702, 1, true).swell], [null, 0]);
   assert.ok(look(702, 1, true).heroic > 0);
+});
+
+test('a team sees round its own heroes, buildings and minions only', () => {
+  const still = (x) => Array.from({ length: 40 }, () => [x, 50]).flat();
+  const hero = (team, x, deaths = []) => ({ team, bodies: [{ label: null, deaths, track: still(x) }] });
+  const model = {
+    step: STEP,
+    players: [hero(0, 20, [{ loop: 40, until: 80, x: 20, y: 50 }]), hero(1, 60)],
+    structures: [{ team: 0, born: 0, died: 30, owners: [], x: 90, y: 50, reach: 10 }],
+    units: [
+      { team: 0, born: 0, died: null, owners: [], path: [0, 120, 50], reach: 8 },
+      { team: 0, born: 0, died: null, owners: [], path: [0, 150, 50], reach: 0 },
+    ],
+  };
+  const sees = (loop, x) => clarity(eyesAt(model, 0, loop), x, 50);
+  assert.equal(sees(20, 31), 1);
+  assert.equal(sees(20, 60), 0, 'the enemy hero gives no sight');
+  assert.equal(sees(20, 90), 1);
+  assert.equal(sees(39, 90), 0, 'a fallen building sees nothing');
+  assert.equal(sees(20, 127), 1);
+  assert.equal(sees(20, 150), 0, 'an objective marker sees nothing');
+  assert.ok(sees(44, 20) > 0 && sees(44, 20) < 1, 'sight closes gradually on death');
+  assert.equal(sees(60, 20), 0);
+  assert.equal(sees(100, 20), 1);
+  const edge = [12.2, 12.6, 13].map((d) => sees(20, 20 + d));
+  assert.ok(edge[0] > edge[1] && edge[1] > edge[2] && edge[2] > 0, 'the edge is soft');
+});
+
+test('how far things see, and what fog hides', () => {
+  assert.equal(reachOf('TownCannonTowerL2'), 10);
+  assert.equal(reachOf('TownCannonTowerL2Standalone'), 8);
+  assert.equal(reachOf('FootmanMinion'), 8);
+  assert.equal(plainInFog('minion', 'FootmanMinion'), false);
+  assert.equal(plainInFog('merc', 'ZergZergling'), false);
+  assert.equal(plainInFog('boss', 'TerranArchangelLaner'), true);
 });

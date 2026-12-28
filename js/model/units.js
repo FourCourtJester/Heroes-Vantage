@@ -14,7 +14,7 @@ const STRUCTURES = [
 ];
 
 export function structureKind(type) {
-  if (/Destroyed|Dummy|Blocker/.test(type)) return null;
+  if (/Destroyed|Dummy|Blocker|Dead$/.test(type)) return null;
   for (const [pattern, kind] of STRUCTURES) if (pattern.test(type)) return kind;
   return null;
 }

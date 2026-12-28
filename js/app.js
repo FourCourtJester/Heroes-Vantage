@@ -1,5 +1,5 @@
 // Ties the page together: opens a replay, keeps the clock, and redraws from it.
-import { LOOPS_PER_SECOND } from './model/constants.js';
+import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { heroesAt } from './model/moment.js';
 import { locale, locales, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
@@ -77,6 +77,7 @@ function start({ model: next, bounds, ground }) {
   hud.show(model);
   scoreboard.show(model);
   showScores(false, false);
+  setSide(null);
   $('landing').hidden = true;
   $('hud').hidden = false;
   canvas.hidden = false;
@@ -191,6 +192,13 @@ function showScores(hold, pin) {
   dirty = true;
 }
 
+/** Shows the match as one team sees it, or everything when `side` is null. */
+function setSide(side) {
+  map.side = side;
+  for (const team of [BLUE, RED]) $(`see-${team}`).setAttribute('aria-pressed', team === side);
+  dirty = true;
+}
+
 function toggleFull() {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(() => {});
@@ -264,6 +272,7 @@ $('faster').addEventListener('click', () => shiftRate(1));
 $('home').addEventListener('click', () => flyTo(camera.home()));
 $('full').addEventListener('click', toggleFull);
 $('scores').addEventListener('click', () => showScores(false, !pinned));
+for (const team of [BLUE, RED]) $(`see-${team}`).addEventListener('click', () => setSide(map.side === team ? null : team));
 $('open').addEventListener('click', () => $('file').click());
 $('seek').addEventListener('input', (e) => seek(Number(e.target.value)));
 $('timeline').addEventListener('pointermove', (e) => hud.hint(e.clientX - $('timeline').getBoundingClientRect().left));
@@ -280,6 +289,7 @@ const KEYS = {
   '=': () => shiftRate(1),
   0: () => flyTo(camera.home()),
   f: toggleFull,
+  v: () => setSide(map.side === null ? BLUE : map.side === BLUE ? RED : null),
   Escape: () => (held || pinned ? showScores(false, false) : pick(null)),
 };
 

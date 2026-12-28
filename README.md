@@ -2,7 +2,7 @@
 
 Watch a Heroes of the Storm replay from above, in the browser, without the game.
 
-Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages, and Tab brings up the scoreboard. The replay is read on your own computer and is never uploaded.
+Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages, and Tab brings up the scoreboard. You can also watch through one team's fog of war. The replay is read on your own computer and is never uploaded.
 
 ## Run it
 
@@ -26,6 +26,7 @@ To host it on GitHub Pages, open the repository's **Settings → Pages** and pub
 | Go to a hero and pick them out | Click their portrait or their marker | |
 | Stop picking them out | Click empty ground | Esc |
 | See the scoreboard | List button | Hold Tab |
+| See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | |
 | Show the whole map | Map button | 0 |
 | Full screen | Full-screen button | F |
@@ -52,7 +53,7 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Scoreboard.** Kills, assists, deaths and regeneration globes follow the match. Damage, healing, damage taken and each hero's experience are only recorded when the match ends, so their columns appear then. The game's own final counts take over at the same moment. Until then, a kill can lack an owner when a tower or minion struck last and several heroes had helped, and assists on D.Va can be one or two short.
 - **Team experience** is recorded once a minute, by where it came from. Between two records the viewer lets it grow evenly.
 - **The ground** is not Blizzard's map art. It is drawn from where units walked during the match, so rarely visited corners can be missing.
-- **Fog of war** is not shown yet. Replays don't record vision.
+- **Fog of war.** Replays don't record vision, so the viewer works it out from how far each hero, building and minion can see in the game. Enemy heroes and minions outside that range disappear, while buildings and captured mercenaries stay on the map, as they do in the game. Walls, bushes, stealth and abilities that reveal are left out, so this is an estimate. In the test replays, 99% of the enemy heroes that players clicked were in range by this measure. A hero you pick out stays faintly visible through the fog, and the portraits, banners and timeline always show both teams.
 
 Replays from a newer game version than the viewer has been checked with still open, with a notice.
 

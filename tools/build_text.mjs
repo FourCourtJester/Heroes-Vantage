@@ -36,6 +36,7 @@ const FROM_GAME = {
     time: 'UI/VictoryPanelTimeHeading',
     computer: 'AI/Name/Computer',
     defeated: 'UI/PlayerMessage/WasDefeated',
+    fog: 'UI/HelpGameMechanic_FogofWar_Name',
   },
   [GAME]: {
     close: 'UI/Wheel/Close',

@@ -11,6 +11,7 @@
   "time": "TIEMPO TRANSCURRIDO",
   "computer": "Computadora",
   "defeated": "¡{player} fue derrotado!",
+  "fog": "Niebla de guerra",
   "close": "Cerrar",
   "team.0": "Equipo azul",
   "team.1": "Equipo rojo",

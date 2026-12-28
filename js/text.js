@@ -65,7 +65,7 @@ export const mapName = ({ id, title }) => table.maps[id] ?? table.maps[titles[ti
 export function writePage(root = document) {
   for (const node of root.querySelectorAll('[data-text]')) node.textContent = t(node.dataset.text);
   for (const node of root.querySelectorAll('[data-label]')) {
-    const words = t(node.dataset.label);
+    const words = node.dataset.label.split(' ').map((key) => t(key)).join(' · ');
     node.setAttribute('aria-label', words);
     if (node.matches('button, .language')) node.title = node.dataset.key ? `${words} (${node.dataset.key})` : words;
   }

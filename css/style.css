@@ -74,6 +74,11 @@ ol { list-style: none; padding: 0; }
 .fallen { display: flex; align-items: center; gap: 4px; color: var(--team); }
 .fallen svg { width: 11px; height: 11px; fill: currentColor; }
 .kills { font: 600 16px/1.2 var(--head); }
+.see { position: relative; display: grid; place-items: center; width: 34px; height: 20px; margin-top: 2px; color: var(--quiet); pointer-events: auto; }
+.see::after { content: ''; position: absolute; inset: -4px -6px -10px; }
+.see svg { width: 20px; height: 20px; fill: currentColor; }
+.see:hover, .see[aria-pressed='true'] { color: #fff; }
+.see[aria-pressed='true'] { background: var(--team); }
 #score .middle { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px clamp(8px, 1.2vw, 18px) 6px; min-width: clamp(78px, 9vw, 132px); }
 #clock { font: 700 clamp(24px, 2.7vw, 36px)/1 var(--head); font-variant-numeric: tabular-nums; }
 #map-name { font: 600 13px/1.3 var(--head); color: var(--quiet); text-align: center; }

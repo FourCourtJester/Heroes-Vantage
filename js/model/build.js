@@ -10,6 +10,7 @@ import { TELLING, readObjectives, stats } from './objectives.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
 import { readTotals, xpSample } from './score.js';
+import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
 import { announce } from './story.js';
 import { VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
@@ -325,7 +326,7 @@ function assemble(replay, ctx, input) {
   const lanes = learnLanes(minions);
   const structures = all.filter((u) => u.structure && u.team !== null).map((u) => ({
     kind: u.structure, team: u.team, x: u.points[1], y: u.points[2],
-    born: u.born, died: u.died, owners: u.owners, type: u.type,
+    born: u.born, died: u.died, owners: u.owners, type: u.type, reach: reachOf(u.type),
   }));
   const camps = [...ctx.camps.values()];
   const units = [];
@@ -341,6 +342,8 @@ function assemble(replay, ctx, input) {
     if ((kind === 'minion' || kind === 'catapult' || kind === 'merc' || kind === 'boss') && u.team === null) continue;
     units.push({
       kind, label, team: u.team, born: u.born, died: u.died, owners: u.owners,
+      reach: kind === 'site' || kind === 'pickup' ? 0 : reachOf(u.type), // how far it sees
+      plain: plainInFog(kind, u.type), // shown to the enemy even through fog
       path: followLanes(u.points, kind === 'site' || kind === 'pickup' || kind === 'watch' ? [] : lanes),
     });
   }

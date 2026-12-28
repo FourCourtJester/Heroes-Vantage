@@ -30,7 +30,7 @@ test('every language has every word, map and hero, with the same blanks to fill'
 });
 
 test('every word the page and the scripts ask for exists', () => {
-  const asked = [...file('index.html').matchAll(/data-(?:text|label)="([^"]+)"/g)].map((m) => m[1]);
+  const asked = [...file('index.html').matchAll(/data-(?:text|label)="([^"]+)"/g)].flatMap((m) => m[1].split(' '));
   assert.ok(asked.length > 10);
   for (const dir of ['js', 'js/view']) {
     for (const name of readdirSync(new URL(`../${dir}`, import.meta.url)).filter((n) => n.endsWith('.js'))) {
