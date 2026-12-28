@@ -4,6 +4,7 @@
 const TAU = Math.PI * 2;
 const ease = (t) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3;
 export const OMEN = '#ffa53a'; // about to die, whichever the side
+export const HEROIC = '#d3a0ff'; // a heroic ability, whichever the side
 const BEATS = 1.8; // a second; slow enough not to flicker
 
 /** A streak from a hero to where they aimed. `end` marks a spot that was really reached. */
@@ -43,6 +44,28 @@ export function burst(ctx, x, y, r, age, colour, calm) {
   ctx.strokeStyle = colour;
   ctx.lineWidth = r * 0.2 * (1 - age) + 0.6;
   ring(ctx, x, y, r * (calm ? 1.25 : 1.1 + 0.35 * ease(age)));
+  ctx.globalAlpha = 1;
+}
+
+/** The much bigger burst of a heroic ability: a flash, then two rings that spread. */
+export function nova(ctx, x, y, r, age, calm) {
+  const reach = r * (calm ? 2.2 : 1.4 + 2 * ease(age));
+  const glow = ctx.createRadialGradient(x, y, r * 0.6, x, y, reach);
+  glow.addColorStop(0, HEROIC);
+  glow.addColorStop(1, `${HEROIC}00`);
+  ctx.fillStyle = glow;
+  ctx.globalAlpha = 0.75 * (1 - age) ** 1.4;
+  ctx.beginPath();
+  ctx.arc(x, y, reach, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = HEROIC;
+  for (const late of calm ? [0] : [0, 0.22]) {
+    const t = (age - late) / (1 - late);
+    if (t < 0) continue;
+    ctx.globalAlpha = (1 - t) ** 1.2;
+    ctx.lineWidth = r * 0.28 * (1 - t) + 1;
+    ring(ctx, x, y, r * (calm ? 1.5 : 1.1 + 2.1 * ease(t)));
+  }
   ctx.globalAlpha = 1;
 }
 

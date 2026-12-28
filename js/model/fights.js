@@ -1,5 +1,6 @@
 // Moments worth a flash in a fight, taken from the players' orders: abilities used, and
 // enemies taking aim at a hero. Whether anything hit is not recorded.
+import { ONE_USE } from './heroics.js';
 import { deathAt } from './moment.js';
 
 const REPEAT = 12; // loops within which pressing the same key again is the same attempt
@@ -7,9 +8,10 @@ const GENERIC = 100; // abilities numbered below this are shared ones: taunts, i
 
 /**
  * @param heroes [{player, body, parts}] the units behind every hero body on the map
- * @param players [{team, deaths, bodies, commands}], `bodies` being how many heroes they have
+ * @param players [{team, deaths, bodies, commands, heroic}], `bodies` being how many heroes they
+ *   have and `heroic` the number of their heroic ability, if known
  * @returns {casts, threats}, both sorted by loop and naming heroes as [player, body].
- *   casts: {loop, by, x?, y?, on?} where (x, y) is the spot aimed at and `on` the hero
+ *   casts: {loop, by, x?, y?, on?, heroic?} where (x, y) is the spot aimed at and `on` the hero
  *   threats: {loop, on, team} where `team` is the side taking aim
  */
 export function findFights(heroes, players) {
@@ -18,8 +20,9 @@ export function findFights(heroes, players) {
 
   const casts = [];
   const threats = [];
-  for (const [index, { team, deaths, bodies, commands }] of players.entries()) {
+  for (const [index, { team, deaths, bodies, commands, heroic }] of players.entries()) {
     const pressed = new Map(); // ability -> loop of the last use kept
+    let unleashed = -Infinity;
     for (const c of commands) {
       const on = c.unit && owner.get(c.unit);
       if (on && players[on[0]].team !== team && (c.kind === 'aim' || c.kind === 'follow')) {
@@ -33,6 +36,10 @@ export function findFights(heroes, players) {
       const cast = { loop: c.loop, by: [index, 0] };
       if (c.kind === 'aim') Object.assign(cast, { x: c.x, y: c.y });
       if (on) cast.on = on;
+      if (c.link === heroic) {
+        if (c.loop - unleashed > ONE_USE) cast.heroic = true;
+        unleashed = c.loop;
+      }
       casts.push(cast);
     }
   }

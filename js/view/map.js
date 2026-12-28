@@ -4,7 +4,7 @@ import {
   campUp, doom, heroesAt, nextDeath, pathAt, recent, teamAt, trackAt, warning,
 } from '../model/moment.js';
 import { nudges, placeLabels } from './crowd.js';
-import { OMEN, burst, crosshair, omen, streak } from './effects.js';
+import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
 import { heroHue, monograms } from './monogram.js';
 
 const TEAM = ['#46a6ff', '#ff4d5e'];
@@ -16,6 +16,7 @@ const FONT = '"Saira Condensed", sans-serif';
 const TAU = Math.PI * 2;
 const FIGHT_RATE = 4; // played faster than this, single abilities are only noise
 const CAST_LOOPS = 10;
+const HEROIC_LOOPS = 26;
 const THREAT_LOOPS = 16;
 const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is averaged over
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
@@ -63,7 +64,7 @@ export class MapView {
     this.troops(loop);
     this.pings(loop);
     this.place(loop);
-    if (rate <= FIGHT_RATE) this.casts(loop);
+    this.casts(loop);
     this.tokens(loop);
     this.captions();
   }
@@ -319,20 +320,25 @@ export class MapView {
     return this.heroes.find((h) => h.body === wanted);
   }
 
-  /** Abilities used a moment ago, as a streak towards where the player pointed. */
+  /** Abilities used a moment ago, as a streak towards where the player pointed. Heroics last. */
   casts(loop) {
     const { ctx, camera, model } = this;
-    const life = CAST_LOOPS * Math.sqrt(Math.max(1, this.rate));
-    for (const cast of recent(model.casts, loop, life)) {
+    const stretch = Math.sqrt(Math.max(1, this.rate));
+    const casts = recent(model.casts, loop, HEROIC_LOOPS * stretch);
+    const plain = this.rate > FIGHT_RATE ? [] : casts.filter((c) => !c.heroic);
+    for (const cast of [...plain, ...casts.filter((c) => c.heroic)]) {
+      const life = (cast.heroic ? HEROIC_LOOPS : CAST_LOOPS) * stretch;
+      if (loop - cast.loop >= life) continue;
       const h = this.shown(cast.by);
       const at = h && trackAt(h.body.track, model.step, cast.loop);
       if (!at) continue;
       const age = (loop - cast.loop) / life;
-      const c = TEAM_LIT[h.player.team];
+      const c = cast.heroic ? HEROIC : TEAM_LIT[h.player.team];
       let [x, y] = camera.toScreen(at.x, at.y);
       x += h.sx - h.x0;
       y += h.sy - h.y0;
-      burst(ctx, x, y, h.r, age, c, this.calm);
+      if (cast.heroic) nova(ctx, x, y, h.r, age, this.calm);
+      else burst(ctx, x, y, h.r, age, c, this.calm);
       if (cast.x === undefined) continue;
       const target = cast.on && this.shown(cast.on);
       const to = target ? [target.sx, target.sy] : camera.toScreen(cast.x, cast.y);
@@ -342,7 +348,7 @@ export class MapView {
       // Markers lie over streaks, so one aimed at a hero stops at the marker's edge.
       const length = target ? Math.max(0, far - h.r * 1.1) : Math.min(far, most);
       const tip = far ? [x + ((to[0] - x) / far) * length, y + ((to[1] - y) / far) * length] : to;
-      streak(ctx, [x, y], tip, !!reached, age, c, h.r, this.calm);
+      streak(ctx, [x, y], tip, !!reached, age, c, h.r * (cast.heroic ? 1.8 : 1), this.calm);
       if (target && target.player.team === h.player.team && target !== h) burst(ctx, ...to, h.r, age, c, this.calm);
     }
   }

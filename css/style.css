@@ -42,17 +42,31 @@ ol { list-style: none; padding: 0; }
 .roster.blue { justify-content: flex-end; }
 .roster li { width: clamp(40px, 5.6vw, 72px); }
 .hero { width: 100%; display: block; text-align: center; }
-.hex { position: relative; display: grid; place-items: center; aspect-ratio: 0.9; margin: 0 auto; width: 88%; background: var(--team); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); transition: background-color 0.2s; }
-.hex::before { content: ''; position: absolute; inset: 3px; background: linear-gradient(var(--hue-lit), var(--hue-dark)); clip-path: inherit; }
-.hex::after { content: ''; position: absolute; inset: 0; background: #ffa53a; opacity: var(--omen, 0); }
-.hex b { position: relative; font: 700 clamp(15px, 1.9vw, 25px)/1 var(--head); }
-.hero:hover .hex, .hero.picked .hex { background: #fff; }
+/* A portrait. js/view/portrait.js sets the variables; every layer is a hexagon in one box. */
+.hex { --six: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); --band: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 6% 28%, 6% 72%, 50% 94%, 94% 72%, 94% 28%, 50% 6%); position: relative; display: grid; place-items: center; aspect-ratio: 0.9; margin: 0 auto; width: 88%; transform: scale(calc(1 + var(--swell, 0) * 0.16)); }
+.hex i { position: absolute; inset: 0; clip-path: var(--six); }
+.hex .halo { inset: -10%; clip-path: var(--band); background: #fff; opacity: 0; transition: opacity 0.15s; }
+.hex .rim { background: var(--team); }
+.hex .charge { inset: -6%; background: conic-gradient(from calc(var(--turn, 0) * 1turn), #d3a0ff00 10%, #d3a0ff 40%, #fff 50%, #d3a0ff00 50%, #d3a0ff00 60%, #d3a0ff 90%, #fff); opacity: var(--charge, 0); }
+.hex .face { inset: 3px; background: linear-gradient(var(--hue-lit), var(--hue-dark)); }
+.hex .tint { background: var(--tint, #fff); opacity: var(--lit, 0); }
+.hex .rise { --top: calc(var(--rise, 0) * 170% - 10%); background: linear-gradient(to top, transparent calc(var(--top) - 60%), var(--gold) calc(var(--top) - 8%), #fff var(--top), transparent var(--top)); opacity: var(--rise-lit, 0); }
+.hex .wave { clip-path: var(--band); background: var(--wave-tint, #fff); opacity: var(--wave-lit, 0); transform: scale(calc(1 + var(--wave, 0) * 0.75)); }
+.hex b { position: relative; font: 700 clamp(15px, 1.9vw, 25px)/1 var(--head); text-shadow: 0 1px 3px rgba(6, 4, 18, 0.8); }
+/* The healing well: a drop that empties when the hero drinks and slowly fills again. */
+.well { position: absolute; right: 1%; bottom: 1%; width: 24%; aspect-ratio: 1; border-radius: 0 50% 50% 50%; transform: rotate(45deg); border: 1px solid #4e9f94; background: linear-gradient(-45deg, #4e9f94 calc(var(--well, 0) * 100%), #0c2b2e 0); box-shadow: 0 0 0 1.5px var(--void); }
+.well.full { border-color: #7ff0d8; background: #7ff0d8; }
+.hero:hover .halo { opacity: 0.5; }
+.hero.picked { position: relative; z-index: 1; }
+.hero.picked .halo { opacity: 1; }
 .hero:focus-visible { outline-offset: 0; }
-.hero .name { display: block; margin-top: 2px; font: 600 clamp(11px, 1vw, 14px)/1.15 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
-.hero.dead .hex { background: #5d5677; }
-.hero.dead .hex::before { background: #171327; }
-.hero.dead .name { color: var(--quiet); }
+.hero .name { display: block; margin-top: 5px; padding: 0 2px; font: 600 clamp(11px, 1vw, 14px)/1.25 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.hero.picked .name { background: #fff; color: #120d24; text-shadow: none; }
+/* The rim of a dead hero fills clockwise until they return. */
+.hero.dead .rim { background: conic-gradient(color-mix(in srgb, #fff calc(var(--near, 0) * 100%), var(--team)) calc(var(--back, 0) * 1turn), #3d3658 0); }
+.hero.dead .face { inset: 5px; background: #120e20; }
 .hero.dead b { color: var(--gold); }
+.hero.dead:not(.picked) .name { color: var(--quiet); }
 
 #score { display: flex; align-items: stretch; background: var(--panel); border: 1px solid var(--edge); border-top: 0; margin-top: -8px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px)); }
 #score .side { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(44px, 5vw, 68px); padding: 8px 6px 6px; background: linear-gradient(var(--team-deep), transparent); }

@@ -1,8 +1,8 @@
 // The panels around the map. Like the map, each is redrawn from the current time alone.
-import { BLUE, HERO_WARNING, LOOPS_PER_SECOND, RED } from '../model/constants.js';
-import { clockText, deathAt, doom, killsAt, levelAt, nextDeath, warning } from '../model/moment.js';
-import { beat } from './effects.js';
+import { BLUE, LOOPS_PER_SECOND, RED } from '../model/constants.js';
+import { clockText, killsAt, levelAt } from '../model/moment.js';
 import { heroHue, monograms } from './monogram.js';
+import { portraitAt, portraits } from './portrait.js';
 
 const $ = (id) => document.getElementById(id);
 const SIDE = ['blue', 'red'];
@@ -10,6 +10,9 @@ const sideName = (team) => (team === null ? 'neutral' : SIDE[team]);
 const TOAST_SECONDS = 4;
 const FEED_SECONDS = 7;
 const SWORDS = 'M3 3l9 9-2 2-9-9zM21 3l-9 9 2 2 9-9zM7 14l3 3-4 4-3-3zM17 14l-3 3 4 4 3-3z';
+
+// The layers of a portrait, from the back. A picture of the hero would go in 'face'.
+const LAYERS = ['halo', 'rim', 'charge', 'face', 'tint', 'rise', 'wave'];
 
 const make = (tag, className, content) => {
   const node = document.createElement(tag);
@@ -43,15 +46,17 @@ export class Hud {
       hex.style.setProperty('--hue-lit', `hsl(${hue} 34% 34%)`);
       hex.style.setProperty('--hue-dark', `hsl(${hue} 42% 13%)`);
       const mark = make('b', '', names[i]);
-      hex.append(mark);
+      const well = make('span', 'well');
+      hex.append(...LAYERS.map((name) => make('i', name)), mark, well);
       button.append(hex, make('span', 'name', player.hero));
       button.title = player.ai ? `${player.hero}, computer` : `${player.hero}, ${player.name}`;
       button.addEventListener('click', () => this.onHero(player));
       const item = make('li');
       item.append(button);
       lists[player.team].append(item);
-      return { button, mark, name: names[i] };
+      return { button, hex, mark, well, name: names[i], set: {} };
     });
+    this.heroes = portraits(model);
     write($('map-name'), model.map);
     write($('total'), clockText(model.loops - model.gates));
     const seek = $('seek');
@@ -68,6 +73,7 @@ export class Hud {
     this.model.players.forEach((player, i) => {
       const on = body !== null && player.bodies.includes(body);
       this.slots[i].button.classList.toggle('picked', on);
+      this.slots[i].button.setAttribute('aria-pressed', on);
     });
   }
 
@@ -87,28 +93,42 @@ export class Hud {
       write(side.querySelector('.kills'), `${kills} ${kills === 1 ? 'kill' : 'kills'}`);
     }
     model.players.forEach((player, i) => {
-      const { button, mark, name } = this.slots[i];
-      const death = deathAt(player.deaths, loop);
-      const dead = !!death && player.bodies.length === 1;
-      const wait = dead && Number.isFinite(death.until) ? Math.ceil((death.until - loop) / LOOPS_PER_SECOND) : null;
-      button.classList.toggle('dead', dead);
-      const glow = dead || player.bodies.length > 1 ? 0 : this.omen(player, loop, rate, calm);
-      button.style.setProperty('--omen', glow.toFixed(2));
-      write(mark, wait === null ? name : String(wait));
-      const label = `${player.hero}${dead ? (wait === null ? ', dead' : `, back in ${wait} seconds`) : ''}`;
-      if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+      const slot = this.slots[i];
+      const now = portraitAt(this.heroes[i], loop, rate, calm);
+      slot.button.classList.toggle('dead', now.dead);
+      write(slot.mark, now.wait === null ? slot.name : String(now.wait));
+      this.paint(slot, now, calm);
+      const label = `${player.hero}${now.dead ? (now.wait === null ? ', dead' : `, back in ${now.wait} seconds`) : ''}`;
+      if (slot.button.getAttribute('aria-label') !== label) slot.button.setAttribute('aria-label', label);
     });
     this.toasts(loop, rate);
     this.feed(loop, rate);
   }
 
-  /** How brightly a portrait glows as its hero's death comes. */
-  omen({ deaths }, loop, rate, calm) {
-    const end = nextDeath(deaths, loop);
-    const level = doom(end, loop, warning(HERO_WARNING, rate));
-    if (!level) return 0;
-    const pulse = calm ? 0.5 : (1 - beat((end - loop) / LOOPS_PER_SECOND / rate)) ** 2;
-    return (0.35 + 0.65 * level) * pulse * 0.75;
+  /** Hands a portrait's state to the stylesheet, touching only what changed. */
+  paint({ hex, well, set }, now, calm) {
+    const put = (name, value) => {
+      const text = typeof value === 'number' ? value.toFixed(3) : value;
+      if (set[name] === text) return;
+      set[name] = text;
+      hex.style.setProperty(name, text);
+    };
+    put('--back', now.back);
+    put('--near', now.near);
+    put('--tint', now.tint);
+    put('--lit', now.lit);
+    put('--wave', now.wave ?? 0);
+    put('--wave-lit', now.wave === null ? 0 : 1 - now.wave);
+    put('--wave-tint', now.waveTint);
+    put('--charge', now.heroic);
+    put('--turn', now.turn);
+    put('--swell', now.swell);
+    // Without movement, the gold covers the portrait at once and fades.
+    put('--rise', now.level === null ? 0 : calm ? 0.6 : now.level);
+    put('--rise-lit', now.level === null ? 0 : calm ? 0.6 * (1 - now.level) : Math.min(1, (1 - now.level) * 3));
+    well.hidden = now.well === null;
+    well.classList.toggle('full', now.well === 1);
+    put('--well', now.well ?? 0);
   }
 
   /** Lines stay up for the same time on the wall clock however fast the match runs. */

@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tableFor } from '../js/decode/replay.js';
-import { STEP } from '../js/model/constants.js';
+import { LOOPS_PER_SECOND, STEP } from '../js/model/constants.js';
 import { buildTrack } from '../js/model/movement.js';
 import { findFights } from '../js/model/fights.js';
+import { findHeroic } from '../js/model/heroics.js';
 import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt } from '../js/model/moment.js';
 import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
+import { RECHARGE, findDrinks } from '../js/model/wells.js';
 import { Camera } from '../js/view/camera.js';
 import { nudges, placeLabels, settle } from '../js/view/crowd.js';
 import { monograms } from '../js/view/monogram.js';
+import { portraitAt } from '../js/view/portrait.js';
 
 const at = (track, loop) => trackAt(track, STEP, loop);
 const near = (p, x, y, slack = 0.6) =>
@@ -207,4 +210,66 @@ test('a name moves above its hero when something covers the spot below', () => {
   assert.deepEqual(alone.map((p) => [p.y, p.alpha]), [[132, 1]]);
   const crowded = placeLabels([label], [owner, { sx: 100, sy: 140 }], 20);
   assert.deepEqual(crowded.map((p) => p.y), [69]);
+});
+
+const every = (link, from, wait, count) =>
+  Array.from({ length: count }, (_, i) => ({ loop: (from + i * wait) * LOOPS_PER_SECOND, kind: 'cast', link }));
+const picks = (first, ...seconds) =>
+  seconds.map((t, i) => ({ loop: t * LOOPS_PER_SECOND, name: i ? 'Talent' : first }));
+
+test('the heroic is the slow ability first used after the fourth talent', () => {
+  const commands = [
+    ...every(300, 10, 9, 60), ...every(301, 12, 14, 40),
+    ...every(303, 405, 12, 20), // another new ability, but used all the time
+    ...every(302, 420, 80, 5),
+    ...every(304, 700, 80, 3), // came with a later talent
+  ].sort((a, b) => a.loop - b.loop);
+  assert.equal(findHeroic(commands, picks('Hero', 5, 100, 200, 400, 600)), 302);
+  assert.equal(findHeroic(commands, picks('Hero', 5, 100, 200)), null);
+  assert.equal(findHeroic(commands, picks('TracerTalent', 5, 100, 200, 400, 600)), null);
+});
+
+test('pressing a heroic again straight away is still one use', () => {
+  const presses = [100, 130, 600].map((loop) => ({ loop, kind: 'cast', link: 302 }));
+  const { casts } = findFights([], [{ team: 0, deaths: [], bodies: 1, commands: presses, heroic: 302 }]);
+  assert.deepEqual(casts.filter((c) => c.heroic).map((c) => c.loop), [100, 600]);
+});
+
+test('a drink needs the hero to reach their own well', () => {
+  const { track } = buildTrack({ anchors: [{ loop: 0, x: 0, y: 0, spawn: true }] }, 4000);
+  const click = (loop, x, team = 0) => ({ loop, kind: 'follow', x, y: 0, unit: { structure: 'well', team } });
+  const drinks = (...commands) => findDrinks(commands, { team: 0, deaths: [] }, track, STEP).map((d) => d.loop);
+  assert.deepEqual(drinks(click(100, 2)), [100]);
+  assert.deepEqual(drinks(click(100, 40)), []);
+  assert.deepEqual(drinks(click(100, 2, 1)), []);
+  assert.deepEqual(drinks(click(100, 2), click(140, 2), click(100 + RECHARGE, 2)), [100, 100 + RECHARGE]);
+});
+
+test('a portrait counts down to the return, then flashes', () => {
+  const hero = {
+    deaths: [{ loop: 1000, until: 1320 }, { loop: 5000, until: Infinity }],
+    drinks: [{ loop: 400 }], wellsUntil: 3000, heroics: [{ loop: 700 }], levels: [{ loop: 200, level: 2 }],
+  };
+  const look = (loop, rate = 1, calm = false) => portraitAt(hero, loop, rate, calm);
+  assert.equal(look(100).well, 1);
+  assert.equal(look(400).well, 0);
+  assert.equal(look(3001).well, null);
+  assert.equal(look(199).level, null);
+  assert.ok(look(205).level > 0);
+  assert.ok(look(702).heroic > 0 && look(702).lit > 0);
+  assert.equal(look(699).heroic, 0);
+  assert.equal(look(2000).lit, 0);
+  assert.ok(look(990, 1, true).lit > look(960, 1, true).lit);
+
+  assert.deepEqual([look(1000).dead, look(1000).wait, look(1000).back], [true, 20, 0]);
+  assert.equal(look(1160).back, 0.5);
+  assert.equal(look(1160).near, 0);
+  assert.ok(look(1310).near > 0.5);
+  assert.equal(look(1320).dead, false);
+  assert.ok(look(1321).lit > 0.5 && look(1321).wave > 0);
+  // Someone who never returns has no countdown.
+  assert.deepEqual([look(5100).dead, look(5100).wait, look(5100).back], [true, null, 0]);
+  // Less motion: no thrown rings and no growing, but the state still shows.
+  assert.deepEqual([look(702, 1, true).wave, look(702, 1, true).swell], [null, 0]);
+  assert.ok(look(702, 1, true).heroic > 0);
 });

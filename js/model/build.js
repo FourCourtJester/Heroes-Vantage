@@ -3,14 +3,16 @@
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
 import { findFights } from './fights.js';
+import { findHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
 import { SUMMONS, objectiveLine, stats } from './objectives.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
 import { inferTerrain } from './terrain.js';
-import { VIKINGS, classifyUnit, isHero, structureKind } from './units.js';
 import { announce } from './story.js';
+import { VIKINGS, classifyUnit, isHero, structureKind } from './units.js';
+import { findDrinks } from './wells.js';
 
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 
@@ -58,6 +60,7 @@ export function readTracker(replay) {
           ai: e.m_userId == null,
           heroes: [],
           deaths: [],
+          talents: [],
         };
         ctx.players.push(player);
         ctx.byId.set(e.m_playerId, player);
@@ -173,6 +176,8 @@ function gameStat(ctx, e) {
     const player = ctx.byId.get(s.PlayerID);
     const levels = player && ctx.levels[player.team];
     if (levels && (levels.at(-1)?.level ?? 0) < s.Level) levels.push({ loop: e.loop, level: s.Level });
+  } else if (name === 'TalentChosen') {
+    ctx.byId.get(s.PlayerID)?.talents.push({ loop: e.loop, name: s.PurchaseName });
   } else if (name === 'JungleCampInit') {
     ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, boss: false, captures: [], up: [] });
   } else if (name === 'JungleCampCapture') {
@@ -276,6 +281,7 @@ function assemble(replay, ctx, input) {
       team: p.team,
       ai: p.ai,
       deaths: p.deaths,
+      drinks: null, // stays so when there is nothing to tell from
       bodies: bodies.map((body, n) => {
         const deaths = bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx);
         const anchors = anchorsOf(body, deaths);
@@ -345,8 +351,14 @@ function assemble(replay, ctx, input) {
   for (const { out, ...hero } of walkers) {
     Object.assign(out, buildTrack({ ...hero, pace: paceOf(hero), route }, loops));
   }
+  for (const [i, p] of ctx.players.entries()) {
+    const { bodies } = playersOut[i];
+    const commands = input.get(p);
+    if (bodies.length === 1 && commands.length) playersOut[i].drinks = findDrinks(commands, p, bodies[0].track, STEP);
+  }
   const { casts, threats } = findFights(heroes, ctx.players.map((p, i) => ({
     team: p.team, deaths: p.deaths, bodies: playersOut[i].bodies.length, commands: input.get(p),
+    heroic: findHeroic(input.get(p), p.talents),
   })));
   Object.assign(model, { casts, threats });
   model.events = announce(model, ctx.lines);

@@ -35,6 +35,7 @@ test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of 
         });
       }
       for (const player of model.players) {
+        assert.ok((player.drinks ?? []).every((d, i, all) => !i || d.loop > all[i - 1].loop), 'drinks are out of order');
         for (const body of player.bodies) {
           // The track must pass through every position the replay recorded.
           for (let i = 0; i < body.fixes.length; i += 3) assert.ok(Number.isFinite(body.fixes[i + 1]));
