@@ -3,3 +3,4 @@ node_modules/
 # Replays carry real players' names.
 *.StormReplay
 *.StormR
+pack/

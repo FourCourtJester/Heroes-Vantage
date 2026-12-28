@@ -40,14 +40,21 @@ export class MapView {
     this.widths = new Map();
   }
 
-  show(model, ground) {
+  show(model, ground, art) {
     this.model = model;
     this.picked = null;
     this.ground = document.createElement('canvas');
     this.ground.width = ground.width;
     this.ground.height = ground.height;
     this.ground.getContext('2d').putImageData(new ImageData(ground.pixels, ground.width, ground.height), 0, 0);
-    this.scale = ground.scale;
+    this.scale = ground.scale; // dots to a map cell
+    this.corner = [0, model.size.h];
+    this.faces = art?.players.map((p) => p.bodies) ?? null;
+    if (art?.ground) {
+      this.ground = art.ground.image;
+      this.scale = art.ground.scale;
+      this.corner = [art.ground.left, art.ground.top];
+    }
     // An objective that opens somewhere is worth a ring there too.
     const opened = model.spans.filter((s) => s.x !== undefined).map((s) => ({ ...s, loop: s.from }));
     this.news = [...model.events, ...opened].sort((a, b) => a.loop - b.loop);
@@ -64,7 +71,7 @@ export class MapView {
     ctx.fillRect(0, 0, camera.width, camera.height);
     ctx.lineJoin = 'round';
     ctx.imageSmoothingQuality = 'high';
-    const [left, top] = camera.toScreen(0, model.size.h);
+    const [left, top] = camera.toScreen(...this.corner);
     const k = camera.zoom / this.scale;
     ctx.drawImage(this.ground, left, top, this.ground.width * k, this.ground.height * k);
 
@@ -479,6 +486,15 @@ export class MapView {
     ctx.arc(h.sx, h.sy, r, 0, TAU);
     ctx.fillStyle = fill;
     ctx.fill();
+    const face = this.faces?.[h.player.index][h.player.bodies.indexOf(h.body)];
+    if (face) {
+      ctx.save();
+      ctx.clip();
+      cover(ctx, face, h.sx, h.sy, r);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(h.sx, h.sy, r, 0, TAU);
+    }
     ctx.lineWidth = Math.max(2.5, r * 0.18);
     ctx.strokeStyle = c;
     ctx.stroke();
@@ -487,11 +503,13 @@ export class MapView {
     ctx.lineWidth = lit ? 2.5 : 1;
     ctx.strokeStyle = lit ? '#fff' : 'rgba(6, 4, 18, 0.9)';
     ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = `700 ${Math.round(r * 0.92)}px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(h.body.label ? t(h.body.label).slice(0, 3) : this.names[h.player.index], h.sx, h.sy + r * 0.06, r * 1.7);
+    if (!face) {
+      ctx.fillStyle = '#fff';
+      ctx.font = `700 ${Math.round(r * 0.92)}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(h.body.label ? t(h.body.label).slice(0, 3) : this.names[h.player.index], h.sx, h.sy + r * 0.06, r * 1.7);
+    }
     if (h.riding) this.saddle(h.sx + r * 0.82, h.sy + r * 0.78, Math.max(6.5, r * 0.48), c);
   }
 
@@ -575,6 +593,12 @@ function battlement(ctx, x, y, r, teeth) {
   }
   ctx.lineTo(x + r, y + r * 0.85);
   ctx.closePath();
+}
+
+/** Fills the circle with a picture, cutting off what sticks out of its longer sides. */
+function cover(ctx, image, x, y, r) {
+  const k = (2 * r) / Math.min(image.width, image.height);
+  ctx.drawImage(image, x - (image.width * k) / 2, y - (image.height * k) / 2, image.width * k, image.height * k);
 }
 
 function skull(ctx, x, y, r) {

@@ -365,7 +365,7 @@ function assemble(replay, ctx, input) {
     build: replay.build,
     untestedBuild: replay.untestedBuild,
     ordersLost: ctx.ordersLost,
-    map: { title: text(replay.details.m_title).trim(), id: MAP_IDS[ctx.mapId] ?? ctx.mapId },
+    map: { title: text(replay.details.m_title).trim(), id: MAP_IDS[ctx.mapId] ?? ctx.mapId, file: replay.mapFile },
     size,
     loops,
     gates: ctx.gates ?? 610,

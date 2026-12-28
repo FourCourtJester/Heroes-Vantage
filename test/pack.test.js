@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { inflateSync } from 'node:zlib';
+import { wanted } from '../js/pack.js';
+import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
+import { readImage, writePng } from '../tools/extract/image.mjs';
+import { idAmong, placeMinimap } from '../tools/extract/maps.mjs';
+import { Source } from '../tools/extract/source.mjs';
+
+/** A DDS of one 4 by 4 block. */
+function dds(code, block) {
+  const b = Buffer.alloc(128);
+  b.write('DDS ');
+  [[4, 124], [12, 4], [16, 4], [76, 32], [80, 4]].forEach(([at, value]) => b.writeUInt32LE(value, at));
+  b.write(code, 84);
+  return Buffer.concat([b, Buffer.from(block)]);
+}
+
+test('a compressed texture is read, see-through part and all', () => {
+  // Pure red, then blue; the first dot is red, the second blue, the rest red.
+  const colours = [0x00, 0xf8, 0x1f, 0x00, 0b0100, 0, 0, 0];
+  const plain = readImage(dds('DXT1', colours));
+  assert.deepEqual([plain.width, plain.height], [4, 4]);
+  assert.deepEqual([...plain.pixels.slice(0, 8)], [255, 0, 0, 255, 0, 0, 255, 255]);
+  const faded = readImage(dds('DXT5', [128, 0, 0, 0, 0, 0, 0, 0, ...colours]));
+  assert.deepEqual([...faded.pixels.slice(0, 8)], [255, 0, 0, 128, 0, 0, 255, 128]);
+});
+
+test('a picture written as PNG still holds every dot', () => {
+  const pixels = Uint8Array.from({ length: 3 * 2 * 4 }, (_, i) => i * 9);
+  const png = writePng({ width: 3, height: 2, pixels });
+  assert.equal(png.readUInt32BE(16), 3);
+  assert.equal(png.readUInt32BE(20), 2);
+  const at = png.indexOf('IDAT');
+  assert.equal(inflateSync(png.subarray(at + 4, at + 4 + png.readUInt32BE(at - 4))).length, 2 * (1 + 3 * 4));
+});
+
+const DATA = `
+  <CActorUnit default="1" id="Base"><HeroIcon value="Assets\\Textures\\##id##_face.dds"/></CActorUnit>
+  <CHero id="Vik"><Portrait value="Assets\\Textures\\vik.dds"/>
+    <TalentTreeArray Talent="VikSpin" Tier="1" Column="2"/>
+    <HeroAbilArray Abil="VikShip" Button="Ship"><Flags index="Heroic" value="1"/></HeroAbilArray></CHero>
+  <CHero id="Dummy"><Portrait value="Assets\\Textures\\dummy.dds"/></CHero>
+  <CTalent id="VikSpin"><Face value="Spin"/></CTalent>
+  <CButton id="Spin"><Icon value="Assets\\Textures\\spin.dds"/></CButton>
+  <CButton id="Ship"><Icon value="Assets\\Textures\\ship.dds"/></CButton>
+  <CActorUnit id="HeroErik" parent="Base" unitName="HeroErik"/>`;
+
+test('the game data says which picture belongs to what', () => {
+  const catalog = new Catalog();
+  catalog.add(DATA);
+  catalog.add('<CButton id="Ship"><Icon value="Assets\\Textures\\festive.dds"/></CButton>', true); // a brawl's own
+  const art = wantedArt(catalog);
+  assert.deepEqual(Object.keys(art.heroes), ['Vik']);
+  assert.equal(art.heroes.Vik.portrait, 'Assets\\Textures\\vik.dds');
+  assert.deepEqual(art.heroes.Vik.talents, [['VikSpin', 1, 2]]);
+  assert.deepEqual(art.heroes.Vik.abilities, [{ id: 'VikShip', heroic: true, icon: 'Assets\\Textures\\ship.dds' }]);
+  assert.equal(art.talents.VikSpin.icon, 'Assets\\Textures\\spin.dds');
+  assert.equal(art.units.HeroErik.portrait, 'Assets\\Textures\\HeroErik_face.dds');
+});
+
+test('a picture is found whichever way its path is written', () => {
+  const source = new Source(
+    ['mods\\heroes.stormmod\\enus.stormassets\\Assets\\Textures\\A.dds', 'mods\\heroes.stormmod\\base.stormassets\\Assets\\Textures\\A.dds', 'x/b.png'],
+    (path) => path,
+    ''
+  );
+  assert.match(source.read(source.picture('Assets/Textures/a.dds')), /base\.stormassets/);
+  assert.equal(source.picture('Assets\\Textures\\b.dds'), 'x/b.png');
+  assert.equal(source.picture('Assets\\Textures\\c.dds'), null);
+});
+
+test('a battleground is known by its id, with or without what trails it', () => {
+  const ids = ['TowersOfDoom', 'TrialGrounds', 'Trial'];
+  assert.equal(idAmong(ids, ['x', 'TowersOfDoom @']), 'TowersOfDoom');
+  assert.equal(idAmong(ids, ['TrialGroundsa@']), 'TrialGrounds');
+  assert.equal(idAmong(ids, ['TowersOfDoomRemixed']), null);
+});
+
+test('a minimap painted a little off is lined up with the walls', () => {
+  const [w, h] = [40, 40];
+  const wall = (x, y) => (x > 9 && x < 16 && y > 11 && y < 30) || (x > 22 && x < 31 && y > 5 && y < 14);
+  const walls = Buffer.alloc(4 + w * h);
+  const pixels = new Uint8Array(4 * 4 * w * h).fill(255);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) walls[4 + (h - 1 - y) * w + x] = wall(x, y) ? 1 : 0;
+  for (let y = 0; y < 2 * h; y++) {
+    for (let x = 0; x < 2 * w; x++) {
+      // Drawn 2 cells right of the ground and 1 below it.
+      pixels.fill(wall(Math.floor(x / 2) - 2, Math.floor(y / 2) - 1) ? 160 : 40, 4 * (y * 2 * w + x), 4 * (y * 2 * w + x) + 3);
+    }
+  }
+  const info = { width: w, height: h, bounds: [0, 0, w, h] };
+  const place = placeMinimap({ width: 2 * w, height: 2 * h, pixels }, info, [walls, Buffer.alloc(4 + w * h)]);
+  assert.deepEqual([place.left, place.top, place.scale], [-2, h + 1, 2]);
+});
+
+const PACK = {
+  heroes: { Vik: { portrait: 'vik.png' }, Bare: {} },
+  units: { HeroErik: { portrait: 'erik.png', icon: 'x.png' }, HeroOlaf: { icon: 'olaf.png' } },
+  maps: { old: { minimap: { file: 'old.png' } }, now: { minimap: { file: 'now.png' } } },
+  mapFiles: { abc: 'old' },
+  titles: { 'dragon shire': 'now' },
+};
+
+test('a match gets the pictures of its own heroes, bodies and ground', () => {
+  const players = [
+    { heroId: 'Vik', bodies: [{ label: 'erik' }, { label: 'olaf' }, { label: 'baleog' }] },
+    { heroId: 'Vik', bodies: [{ label: '' }] },
+    { heroId: 'Bare', bodies: [{ label: '' }] },
+    { heroId: null, bodies: [] },
+  ];
+  const found = wanted(PACK, { map: { title: 'Dragon Shire', file: 'abc' }, players });
+  assert.equal(found.minimap.file, 'old.png'); // the very file it was played on
+  assert.deepEqual(found.players, [
+    { face: 'vik.png', bodies: ['erik.png', 'olaf.png', null] },
+    { face: 'vik.png', bodies: ['vik.png'] },
+    { face: null, bodies: [null] },
+    { face: null, bodies: [] },
+  ]);
+  assert.equal(wanted(PACK, { map: { title: 'Dragon Shire', file: 'new' }, players }).minimap.file, 'now.png');
+  assert.equal(wanted(PACK, { map: { title: 'Elsewhere', file: null }, players }).minimap, null);
+});

@@ -25,6 +25,12 @@ export function tableFor(index, build) {
   return best;
 }
 
+/** The SHA-256 of the map file the match was played on, which is also that file's name. */
+function mapFile({ m_cacheHandles: files }) {
+  const last = files?.at(-1); // four letters, a region, then the hash
+  return last?.length === 40 ? Array.from(last.slice(8), (byte) => byte.toString(16).padStart(2, '0')).join('') : null;
+}
+
 export async function openReplay(buffer, loadJson) {
   let archive;
   try {
@@ -45,14 +51,16 @@ export async function openReplay(buffer, loadJson) {
     if (!bytes) throw new ReplayError(`The replay is incomplete: ${name} is missing.`);
     return bytes;
   };
+  const details = new VersionedDecoder(member('replay.details'), table.typeinfos).instance(
+    table.game_details_typeid
+  );
   return {
     build,
     untestedBuild: build > Math.max(CHECKED_BUILD, index.newest),
     version: header.m_version,
     loops: header.m_elapsedGameLoops,
-    details: new VersionedDecoder(member('replay.details'), table.typeinfos).instance(
-      table.game_details_typeid
-    ),
+    details,
+    mapFile: mapFile(details),
     trackerEvents: () =>
       events(
         new VersionedDecoder(member('replay.tracker.events'), table.typeinfos),

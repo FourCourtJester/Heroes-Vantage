@@ -135,6 +135,10 @@ test('heroes in one match get different letters', () => {
   assert.equal(new Set(names).size, 10);
 });
 
+test('letters come from the name itself and not from its article', () => {
+  assert.deepEqual(monograms(['The Lost Vikings', 'The Butcher', 'Les Vikings perdus', 'El Carnicero', 'Li Li']), ['Los', 'But', 'Vik', 'Car', 'LiL']);
+});
+
 test('an attack made on the move is not taken for an ability', () => {
   const shots = Array.from({ length: 12 }, (_, i) => ({
     loop: i * 8, kind: 'aim', link: 137, slot: 0, x: 1, y: 1, foe: i % 2 ? true : undefined,

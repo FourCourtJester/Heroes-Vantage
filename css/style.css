@@ -49,6 +49,7 @@ ol { list-style: none; padding: 0; }
 .hex .rim { background: var(--team); }
 .hex .charge { inset: -6%; background: conic-gradient(from calc(var(--turn, 0) * 1turn), #d3a0ff00 10%, #d3a0ff 40%, #fff 50%, #d3a0ff00 50%, #d3a0ff00 60%, #d3a0ff 90%, #fff); opacity: var(--charge, 0); }
 .hex .face { inset: 3px; background: linear-gradient(var(--hue-lit), var(--hue-dark)); }
+.pictured .face { background: var(--picture) center / cover, linear-gradient(var(--hue-lit), var(--hue-dark)); }
 .hex .tint { background: var(--tint, #fff); opacity: var(--lit, 0); }
 .hex .rise { --top: calc(var(--rise, 0) * 170% - 10%); background: linear-gradient(to top, transparent calc(var(--top) - 60%), var(--gold) calc(var(--top) - 8%), #fff var(--top), transparent var(--top)); opacity: var(--rise-lit, 0); }
 .hex .wave { clip-path: var(--band); background: var(--wave-tint, #fff); opacity: var(--wave-lit, 0); transform: scale(calc(1 + var(--wave, 0) * 0.75)); }
@@ -65,6 +66,7 @@ ol { list-style: none; padding: 0; }
 /* The rim of a dead hero fills clockwise until they return. */
 .hero.dead .rim { background: conic-gradient(color-mix(in srgb, #fff calc(var(--near, 0) * 100%), var(--team)) calc(var(--back, 0) * 1turn), #3d3658 0); }
 .hero.dead .face { inset: 5px; background: #120e20; }
+.hero.dead .pictured .face { background: linear-gradient(#120e20c7, #120e20c7), var(--picture) center / cover, #120e20; filter: grayscale(1); }
 .hero.dead b { color: var(--gold); }
 .hero.dead:not(.picked) .name { color: var(--quiet); }
 
@@ -159,6 +161,7 @@ ol { list-style: none; padding: 0; }
 .player.picked b { color: #fff; }
 .player.dead .chip, .player.dead .who { opacity: 0.5; }
 .chip { flex: none; display: grid; place-items: center; width: 32px; height: 34px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(var(--hue-lit), var(--hue-dark)); font: 700 13px/1 var(--head); }
+.chip.pictured { background: var(--picture) center / cover, linear-gradient(var(--hue-lit), var(--hue-dark)); }
 .who { min-width: 0; display: grid; line-height: 1.12; }
 .who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who b { font-weight: 700; font-size: 17px; }

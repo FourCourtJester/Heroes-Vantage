@@ -3,7 +3,7 @@ import { BLUE, LOOPS_PER_SECOND, RED } from '../model/constants.js';
 import { clockText, killsAt, levelAt } from '../model/moment.js';
 import { heroName, mapName, t } from '../text.js';
 import { SLOTS, bannerKind, bannersAt, objectivesAt, planBanners } from './alerts.js';
-import { make, tintFace, write } from './dom.js';
+import { dressFace, make, write } from './dom.js';
 import { emblem } from './emblems.js';
 import { monograms } from './monogram.js';
 import { portraitAt, portraits } from './portrait.js';
@@ -13,7 +13,7 @@ const SIDE = ['blue', 'red'];
 const sideName = (team) => (team === null ? 'neutral' : SIDE[team]);
 const FEED_SECONDS = 7;
 
-// The layers of a portrait, from the back. A picture of the hero would go in 'face'.
+// The layers of a portrait, from the back.
 const LAYERS = ['halo', 'rim', 'charge', 'face', 'tint', 'rise', 'wave'];
 
 /** An event's headline. */
@@ -66,8 +66,8 @@ export class Hud {
       const button = make('button', 'hero');
       button.type = 'button';
       const hex = make('span', 'hex');
-      tintFace(hex, player);
-      const mark = make('b', '', names[i]);
+      const name = dressFace(hex, player) ? '' : names[i];
+      const mark = make('b', '', name);
       const well = make('span', 'well');
       hex.append(...LAYERS.map((name) => make('i', name)), mark, well);
       button.append(hex, make('span', 'name', heroName(player)));
@@ -76,7 +76,7 @@ export class Hud {
       const item = make('li');
       item.append(button);
       lists[player.team].append(item);
-      return { button, hex, mark, well, name: names[i], set: {} };
+      return { button, hex, mark, well, name, set: {} };
     });
     this.heroes = portraits(model);
     const map = mapName(model.map);

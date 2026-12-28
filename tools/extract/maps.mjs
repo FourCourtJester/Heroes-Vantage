@@ -1,0 +1,140 @@
+// Reads a battleground's own archive (.s2ma, the same MPQ format as a replay) for its pictures,
+// its names, and where its minimap picture belongs on the ground.
+import { inflateSync } from 'node:zlib';
+import { MPQArchive } from '../../js/decode/vendor/mpq.js';
+import { readImage } from './image.mjs';
+
+const nameOf = (path) => path.slice(path.lastIndexOf('\\') + 1);
+
+/** What one map archive holds. `problems` says what could not be read. */
+export function readMap(bytes) {
+  const archive = new MPQArchive(new Uint8Array(bytes).buffer, { inflate: (data) => inflateSync(data) });
+  const read = (path) => {
+    const found = path && archive.readFile(path);
+    return found ? Buffer.from(found) : null;
+  };
+  const files = read('(listfile)')?.toString('utf8').split(/\r?\n/).filter(Boolean) ?? [];
+  const find = (pattern) => files.find((path) => pattern.test(nameOf(path)));
+
+  const titles = {};
+  for (const path of files) {
+    const locale = path.match(/^(\w{4})\.StormData\\LocalizedData\\GameStrings\.txt$/i)?.[1];
+    const title = locale && read(path)?.toString('utf8').match(/^DocInfo\/Name=(.+?)\s*$/m)?.[1];
+    if (title) titles[locale.toLowerCase()] = title.replace(/<[^>]*>/g, '');
+  }
+  const info = readInfo(read('MapInfo'));
+  const problems = [];
+  const picture = (what, pattern) => {
+    const path = find(pattern);
+    if (!path) return null;
+    try {
+      return readImage(read(path));
+    } catch (error) {
+      problems.push(`${what}: ${error.message}`);
+      return null;
+    }
+  };
+  const minimap = picture('minimap', /^customminimap\.dds$/i);
+  const grids = ['Pcl', 'Pnp'].map((name) => read(find(new RegExp(`^CellAttribute_${name}$`))));
+  return {
+    titles,
+    size: [info.width, info.height],
+    loading: info.loading,
+    words: info.words,
+    minimap,
+    place: minimap && placeMinimap(minimap, info, grids),
+    preview: picture('preview', /^ReplaysPreviewImage\.tga$/i),
+    select: readPng(read(find(/^Storm_UI_Gamemode_MapSelect_.*\.png$/i))),
+    problems,
+  };
+}
+
+const readPng = (bytes) => (bytes?.readUInt32BE(0) === 0x89504e47 ? bytes : null);
+
+/** Size, the part units can reach, and the loading-screen picture. */
+export function readInfo(b) {
+  const width = b.readInt32LE(16);
+  const height = b.readInt32LE(20);
+  // The playable part follows the names, whose lengths vary, so look for four numbers that fit.
+  let bounds = null;
+  for (let at = 24; at + 16 <= b.length && !bounds; at++) {
+    const [left, bottom, right, top] = [0, 4, 8, 12].map((n) => b.readInt32LE(at + n));
+    if (left >= 0 && right <= width && bottom >= 0 && top <= height && right - left > width / 2 && top - bottom > height * 0.4) {
+      bounds = [left, bottom, right, top];
+    }
+  }
+  const words = b.toString('latin1').match(/[ -~]{3,}/g) ?? [];
+  const loading = words.map((word) => word.match(/Assets\\Textures\\.*?\.(dds|tga)/i)?.[0]).filter(Boolean);
+  return { width, height, bounds: bounds ?? [0, 0, width, height], loading: loading.at(-1) ?? null, words };
+}
+
+/** The game's own id for the battleground, out of those it knows. Its file has it with a byte or two after it. */
+export const idAmong = (ids, words) =>
+  ids
+    .filter((id) => words.some((word) => word.startsWith(id) && word.length <= id.length + 2))
+    .sort((a, b) => b.length - a.length)[0] ?? null;
+
+const REACH = 12; // how far the drawing may sit from where it should, in half cells
+const SURE = 0.2; // how well walls must match the drawing before it is moved
+
+/**
+ * Where the minimap picture lies on the map. The picture has two dots to a cell and is centred
+ * on the playable part. It is painted by hand, often a cell or two off, so its light walls are
+ * then lined up with the walls of the map. {left, top} are the map coordinates of its corner.
+ */
+export function placeMinimap({ width, height, pixels }, info, [walls, noUnits]) {
+  const scale = Math.max(1, Math.round(width / info.width)); // picture dots to a cell
+  const { width: w, height: h, bounds } = info;
+  let dx = Math.round((width / scale) - (bounds[0] + bounds[2]));
+  let dy = Math.round((height / scale) - (2 * h - bounds[1] - bounds[3]));
+  let match = 0;
+  if (walls?.length >= w * h + 4 && noUnits?.length >= w * h + 4) {
+    const light = lightness(width, height, pixels, scale);
+    const cells = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const at = 4 + (h - 1 - y) * w + x; // these grids start at the bottom
+        if (!noUnits[at]) cells.push(x, y, walls[at] ? 1 : -0.35);
+      }
+    }
+    let best = [dx, dy];
+    for (let oy = dy - REACH; oy <= dy + REACH; oy++) {
+      for (let ox = dx - REACH; ox <= dx + REACH; ox++) {
+        let sum = 0;
+        let own = 0;
+        let square = 0;
+        for (let i = 0; i < cells.length; i += 3) {
+          const value = light.at(2 * cells[i] + ox, 2 * cells[i + 1] + oy);
+          sum += value * cells[i + 2];
+          own += cells[i + 2] ** 2;
+          square += value ** 2;
+        }
+        const score = sum / (Math.sqrt(own * square) || 1);
+        if (score > match) [match, best] = [score, [ox, oy]];
+      }
+    }
+    if (match >= SURE) [dx, dy] = best;
+  }
+  return { left: -dx / 2, top: h + dy / 2, scale, match: Math.round(match * 100) / 100 };
+}
+
+/** How light each cell of the picture is next to its middling ground, from -1 to 1. */
+function lightness(width, height, pixels, scale) {
+  const step = scale / 2;
+  const w = Math.floor(width / step);
+  const h = Math.floor(height / step);
+  const values = new Float32Array(w * h).fill(NaN);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const at = (Math.floor(y * step) * width + Math.floor(x * step)) * 4;
+      if (pixels[at + 3] > 128) values[y * w + x] = pixels[at] + pixels[at + 1] + pixels[at + 2];
+    }
+  }
+  const sorted = values.filter((v) => !Number.isNaN(v)).sort();
+  const middle = sorted[sorted.length >> 1] ?? 0;
+  const one = (x, y) => {
+    const v = x >= 0 && y >= 0 && x < w && y < h ? values[y * w + x] : NaN;
+    return Number.isNaN(v) ? 0 : Math.max(-1, Math.min(1, (v - middle) / 80));
+  };
+  return { at: (x, y) => (one(x, y) + one(x + 1, y) + one(x, y + 1) + one(x + 1, y + 1)) / 4 };
+}

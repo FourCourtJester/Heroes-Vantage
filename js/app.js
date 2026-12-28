@@ -1,8 +1,10 @@
 // Ties the page together: opens a replay, keeps the clock, and redraws from it.
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { heroesAt } from './model/moment.js';
+import { artFor } from './pack.js';
 import { locale, locales, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
+import { usePictures } from './view/dom.js';
 import { Hud } from './view/hud.js';
 import { MapView } from './view/map.js';
 import { Scoreboard } from './view/scoreboard.js';
@@ -50,13 +52,14 @@ function open(file) {
     document.body.classList.remove('loading');
     job.terminate();
   };
-  job.onmessage = ({ data }) => {
+  job.onmessage = async ({ data }) => {
     if (job !== worker) return;
     if (data.error) fail(data.error);
     else if (data.stage) $('status').textContent = `${t('loading')} ${data.stage}/${data.stages}`;
     else {
-      start(data);
       job.terminate();
+      const art = await artFor(data.model);
+      if (job === worker) start(data, art);
     }
   };
   job.onerror = () => fail('error.load');
@@ -71,9 +74,10 @@ function tellProblem(key) {
   $('problem').textContent = key ? t(key) : '';
 }
 
-function start({ model: next, bounds, ground }) {
+function start({ model: next, bounds, ground }, art) {
   model = next;
-  map.show(model, ground);
+  usePictures(art);
+  map.show(model, ground, art);
   hud.show(model);
   scoreboard.show(model);
   showScores(false, false);

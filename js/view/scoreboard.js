@@ -4,7 +4,7 @@ import { BLUE, RED } from '../model/constants.js';
 import { deathAt, scoreAt, xpAt } from '../model/moment.js';
 import { SOURCES } from '../model/score.js';
 import { heroName, t } from '../text.js';
-import { make, tintFace, write } from './dom.js';
+import { dressFace, make, write } from './dom.js';
 import { monograms } from './monogram.js';
 
 const SIDE = ['blue', 'red'];
@@ -60,7 +60,7 @@ export class Scoreboard {
         button.type = 'button';
         const chip = make('span', 'chip', names[i]);
         chip.setAttribute('aria-hidden', 'true');
-        tintFace(chip, player);
+        if (dressFace(chip, player)) chip.textContent = '';
         const words = make('span', 'who');
         words.append(make('b', '', heroName(player)), make('small', '', player.ai ? t('computer') : player.name));
         button.append(chip, words);

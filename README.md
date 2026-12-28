@@ -16,6 +16,35 @@ Then open <http://localhost:8000>.
 
 To host it on GitHub Pages, open the repository's **Settings → Pages** and publish the branch from its root folder.
 
+## Use the game's own pictures
+
+The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. You need [Node.js](https://nodejs.org) 20 or newer.
+
+To read the installed game, add the one package that opens its files, then run the script:
+
+```bash
+npm install --no-save @jamiephan/casclib
+```
+
+```bash
+node tools/extract_assets.mjs "C:\Program Files (x86)\Heroes of the Storm"
+```
+
+Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed. Reload the page when it is done.
+
+Everything goes into `pack/`:
+
+| Path | What it holds |
+| --- | --- |
+| `pack/art/` | Hero portraits, talent and ability icons, minimap signs, and each battleground's loading-screen painting |
+| `pack/maps/` | Each battleground's minimap, replay preview and selection picture |
+| `pack/manifest.json` | Which picture belongs to which hero, unit, talent and battleground, by the names replays use |
+| `pack/missing.txt` | What could not be had, and why |
+
+To take other pictures as well, add part of their name, such as `--also homescreenbackground`. Run the script again after a game patch.
+
+**Keep `pack/` to yourself.** The pictures are Blizzard's. Git ignores the folder, and a viewer hosted on `github.io` never looks for it.
+
 ## Controls
 
 | Action | Mouse or touch | Keyboard |
@@ -53,7 +82,7 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Objective banners.** Banners slide in on the side of the team that gained something. The line under the clock shows the objective that is coming, open or won, with a countdown where the replay gives the moment. Each battleground records its objective differently. Cursed Hollow, Tomb of the Spider Queen, Sky Temple, Garden of Terror, Haunted Mines and Alterac Pass have only been checked with made-up records, not a full match.
 - **Scoreboard.** Kills, assists, deaths and regeneration globes follow the match. Damage, healing, damage taken and each hero's experience are only recorded when the match ends, so their columns appear then. The game's own final counts take over at the same moment. Until then, a kill can lack an owner when a tower or minion struck last and several heroes had helped, and assists on D.Va can be one or two short.
 - **Team experience** is recorded once a minute, by where it came from. Between two records the viewer lets it grow evenly.
-- **The ground** is not Blizzard's map art. It is drawn from where units walked during the match, so rarely visited corners can be missing.
+- **The ground** is drawn from where units walked during the match, so rarely visited corners can be missing. With [the game's own pictures](#use-the-games-own-pictures), it is the battleground's real minimap instead.
 - **Fog of war.** Replays don't record vision, so the viewer works it out from how far each hero, building and minion can see in the game. Enemy heroes and minions outside that range disappear, while buildings and captured mercenaries stay on the map, as they do in the game. Walls, bushes, stealth and abilities that reveal are left out, so this is an estimate. In the test replays, 99% of the enemy heroes that players clicked were in range by this measure. A hero you pick out stays faintly visible through the fog, and the portraits, banners and timeline always show both teams.
 
 Replays from a newer game version than the viewer has been checked with still open, with a notice.
@@ -66,10 +95,12 @@ Replays from a newer game version than the viewer has been checked with still op
 | `js/decode/` | Opens the replay archive and decodes its events |
 | `js/model/` | Turns events into a timeline that can be read at any moment |
 | `js/view/` | Camera, map drawing and the panels around it |
+| `js/pack.js` | Finds the game's own pictures for a match, if you have taken them |
 | `js/text.js` | The words on screen, in the chosen language |
 | `js/app.js` | The clock and the controls |
 | `text/` | Words, map names and hero names for each language, as JSON |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
+| `tools/` | Scripts that take pictures, words and event layouts from the game's files |
 
 Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
 

@@ -12,9 +12,18 @@ export const write = (node, value) => {
   if (node.textContent !== value) node.textContent = value;
 };
 
-/** Gives a portrait its hero's colours. */
-export function tintFace(node, player) {
+let pictures = null;
+
+/** The pictures for the match now showing, if there are any. */
+export const usePictures = (art) => (pictures = art);
+
+/** Gives a portrait its hero's picture or, without one, its colours. True if there was a picture. */
+export function dressFace(node, player) {
+  const picture = pictures?.players[player.index].face;
   const hue = heroHue(player.heroId ?? player.hero);
   node.style.setProperty('--hue-lit', `hsl(${hue} 34% 34%)`);
   node.style.setProperty('--hue-dark', `hsl(${hue} 42% 13%)`);
+  if (picture) node.style.setProperty('--picture', `url("${picture.src}")`);
+  node.classList.toggle('pictured', !!picture);
+  return !!picture;
 }
