@@ -32,6 +32,8 @@
     </div>
     <ol id="feed" data-label="kills"></ol>
 
+    <section id="scoreboard" data-label="scoreboard" hidden></section>
+
     <section id="replay-box" data-label="controls">
       <div id="timeline">
         <canvas id="marks" aria-hidden="true"></canvas>
@@ -48,6 +50,7 @@
         </div>
         <div class="right">
           <label class="language" data-label="language"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 100 20 10 10 0 000-20zM9 4.600C8 6 7.500 8 7.300 11H4.100A8 8 0 019 4.600zM4.100 13h3.200c.2 3 .7 5 1.700 6.400A8 8 0 014.100 13zM12 20c-1.300 0-2.500-2.700-2.700-7h5.400c-.2 4.300-1.400 7-2.700 7zM9.300 11C9.500 6.700 10.700 4 12 4s2.500 2.700 2.700 7zM15 19.400c1-1.400 1.500-3.400 1.700-6.400h3.200a8 8 0 01-4.900 6.400zM16.700 11c-.2-3-.7-5-1.700-6.400A8 8 0 0119.900 11z"/></svg><select data-label="language"></select></label>
+          <button id="scores" type="button" data-label="scoreboard" aria-expanded="false" aria-controls="scoreboard"><svg viewBox="0 0 24 24"><path d="M3 4h5v4H3zM10 4h11v4H10zM3 10h5v4H3zM10 10h11v4H10zM3 16h5v4H3zM10 16h11v4H10z"/></svg></button>
           <button id="open" type="button" data-label="another"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v11H3zM5 10v7h14v-7z"/></svg></button>
           <button id="home" type="button" data-label="wholeMap" data-key="0"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5zM9 9h6v6H9z"/></svg></button>
           <button id="full" type="button" data-label="fullscreen" data-key="F"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4l4 4L10 11.4l-4-4V10H4zM20 20h-6v-2h2.6l-4-4 1.4-1.4 4 4V14h2z"/></svg></button>

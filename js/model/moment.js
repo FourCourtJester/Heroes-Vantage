@@ -112,13 +112,54 @@ export const teamAt = (thing, loop) => {
 
 export const levelAt = (team, loop) => latest(team.levels, loop)?.level ?? 1;
 
+/** A team's kills, as the game counts them: an easily killed hero is not worth a whole one. */
 export function killsAt(model, team, loop) {
+  const at = Math.min(loop, model.over);
   let n = 0;
-  for (const e of model.events) {
-    if (e.loop > loop) break;
-    if (e.type === 'kill' && e.team === team) n++;
+  for (const { team: side, deaths, worth } of model.players) {
+    if (side !== team) for (const d of deaths) if (d.loop <= at && !d.alone) n += worth;
   }
-  return n;
+  return Math.floor(n);
+}
+
+/**
+ * Every player's row of the scoreboard: {kills, takedowns, deaths, globes, totals}. When the
+ * match ends the game's own count takes over, along with the totals it gives only then.
+ */
+export function scoreAt(model, loop) {
+  const at = Math.min(loop, model.over);
+  const rows = model.players.map((p) => ({
+    kills: 0,
+    takedowns: 0,
+    deaths: countUpTo(p.deaths, at) * p.worth,
+    globes: p.globes && countUpTo(p.globes, at),
+    totals: null,
+  }));
+  for (const { deaths, worth } of model.players) {
+    for (const { loop: when, killer, killers } of deaths) {
+      if (when > at) break;
+      if (rows[killer]) rows[killer].kills += worth;
+      for (const k of killers) rows[k].takedowns += worth;
+    }
+  }
+  return rows.map((row, i) => {
+    const totals = loop >= model.over ? model.players[i].totals : null;
+    const count = (key) => totals?.[key] ?? Math.floor(row[key]);
+    return { ...row, kills: count('kills'), takedowns: count('takedowns'), deaths: count('deaths'), totals };
+  });
+}
+
+/**
+ * A team's experience by source, in the order of SOURCES, or null when it was not recorded.
+ * It is counted once a minute; between two counts it is taken to grow evenly.
+ */
+export function xpAt({ xp }, loop) {
+  if (!xp.length) return null;
+  const next = countUpTo(xp, loop);
+  const after = xp[next] ?? xp.at(-1);
+  const before = xp[next - 1] ?? { loop: 0, by: after.by.map(() => 0) };
+  const f = after.loop > before.loop ? (loop - before.loop) / (after.loop - before.loop) : 0;
+  return before.by.map((v, i) => Math.round(v + (after.by[i] - v) * Math.max(0, Math.min(1, f))));
 }
 
 export const campUp = (camp, loop) => camp.up.some(([from, to]) => from <= loop && loop < to);

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { ReplayError, openReplay } from '../js/decode/replay.js';
 import { buildModel } from '../js/model/build.js';
-import { heroesAt } from '../js/model/moment.js';
+import { heroesAt, scoreAt } from '../js/model/moment.js';
 import { EMBLEMS } from '../js/view/emblems.js';
 
 const loadJson = async (name) => JSON.parse(readFileSync(new URL(`../protocols/${name}`, import.meta.url)));
@@ -46,6 +46,13 @@ test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of 
           for (const hero of [cue.by, cue.on]) if (hero) assert.ok(model.players[hero[0]].bodies[hero[1]]);
         });
       }
+      // What was counted along the way must lead up to what the game counted itself.
+      scoreAt(model, model.over - 1).forEach(({ takedowns, deaths }, i) => {
+        const { totals, hero } = model.players[i];
+        if (!totals) return;
+        assert.ok(Math.abs(takedowns - totals.takedowns) <= 2, `${hero} takedowns: ${takedowns}, not ${totals.takedowns}`);
+        assert.ok(Math.abs(deaths - totals.deaths) <= 2, `${hero} deaths: ${deaths}, not ${totals.deaths}`);
+      });
       for (const player of model.players) {
         assert.ok((player.drinks ?? []).every((d, i, all) => !i || d.loop > all[i - 1].loop), 'drinks are out of order');
         for (const body of player.bodies) {

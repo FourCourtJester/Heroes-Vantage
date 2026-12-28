@@ -9,9 +9,10 @@ import { buildTrack, paceOf } from './movement.js';
 import { TELLING, readObjectives, stats } from './objectives.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
+import { readTotals, xpSample } from './score.js';
 import { inferTerrain } from './terrain.js';
 import { announce } from './story.js';
-import { VIKINGS, classifyUnit, heroId, isHero, structureKind } from './units.js';
+import { VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
 import { findDrinks } from './wells.js';
 
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
@@ -40,6 +41,8 @@ export function readTracker(replay) {
     alive: new Map(), // unit index -> latest unit with that index
     halls: [null, null],
     levels: [[], []],
+    xp: [[], []], // each side's experience by source, a sample a minute
+    score: null, // the last score event, which holds the final totals
     camps: new Map(),
     mapId: null,
     records: [], // the game's own notes on camps and objectives
@@ -66,6 +69,7 @@ export function readTracker(replay) {
           heroes: [],
           deaths: [],
           talents: [],
+          globes: [],
         };
         ctx.players.push(player);
         ctx.byId.set(e.m_playerId, player);
@@ -108,6 +112,9 @@ export function readTracker(replay) {
       }
       case 'SStatGameEvent':
         gameStat(ctx, e);
+        break;
+      case 'SScoreResultEvent':
+        ctx.score = e;
         break;
     }
   }
@@ -183,6 +190,13 @@ function gameStat(ctx, e) {
     if (levels && (levels.at(-1)?.level ?? 0) < s.Level) levels.push({ loop: e.loop, level: s.Level });
   } else if (name === 'TalentChosen') {
     ctx.byId.get(s.PlayerID)?.talents.push({ loop: e.loop, name: s.PurchaseName });
+  } else if (name === 'RegenGlobePickedUp') {
+    ctx.byId.get(s.PlayerID)?.globes.push({ loop: e.loop });
+  } else if (name === 'PeriodicXPBreakdown' || name === 'EndOfGameXPBreakdown') {
+    // At the end the game writes a team's count once for each of its players.
+    const samples = ctx.xp[name === 'PeriodicXPBreakdown' ? s.Team - 1 : ctx.byId.get(s.PlayerID)?.team];
+    const sample = xpSample(e.loop, s);
+    if (samples && sample && samples.at(-1)?.loop !== e.loop) samples.push(sample);
   } else if (name === 'JungleCampInit') {
     ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, boss: false, captures: [], up: [] });
   } else if (name === 'JungleCampCapture') {
@@ -265,14 +279,16 @@ function assemble(replay, ctx, input) {
   const all = [...ctx.units.values()];
   const walkers = [];
   const heroes = [];
+  const totals = readTotals(ctx.score, ctx.players.length);
+  // Old replays count neither globes nor experience, which is not the same as having none.
+  const counted = ctx.xp.some((x) => x.length) || ctx.players.some((p) => p.globes.length);
   const playersOut = ctx.players.map((p, index) => {
     const bodies = bodiesOf(p);
     // A death ends when any of the player's heroes revives or a new one is born.
     const returns = p.heroes.flatMap((u) => [u.born, ...u.revivals]).sort((a, b) => a - b);
     for (const d of p.deaths) {
       d.until = returns.find((l) => l > d.loop) ?? Infinity;
-      const unit = p.heroes.find((u) => u.kills.has(d.loop));
-      d.killer = lastHit(ctx, unit, d);
+      Object.assign(d, lastBlow(ctx, p, d));
     }
     // Who a command was for is not worked out when a player has several heroes.
     const commands = bodies.length === 1 ? input.get(p) : [];
@@ -283,7 +299,10 @@ function assemble(replay, ctx, input) {
       heroId: p.heroId ?? null,
       team: p.team,
       ai: p.ai,
+      worth: WORTH[p.heroId] ?? 1,
       deaths: p.deaths,
+      globes: counted ? p.globes : null,
+      totals: totals?.[index] ?? null, // what is only counted when the match ends
       drinks: null, // stays so when there is nothing to tell from
       bodies: bodies.map((body, n) => {
         const deaths = bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx);
@@ -340,6 +359,7 @@ function assemble(replay, ctx, input) {
     step: STEP,
     teams: [BLUE, RED].map((t) => ({
       levels: ctx.levels[t],
+      xp: ctx.xp[t],
       won: ctx.players.some((p) => p.team === t && p.won),
       hall: ctx.halls[t],
     })),
@@ -372,6 +392,7 @@ function assemble(replay, ctx, input) {
   });
   model.events = announce(model, events, ctx.records);
   const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;
+  model.over = over;
   model.spans = spans.filter((s) => s.from < over).map((s) => ({ ...s, to: Math.min(s.to, over) }));
   return model;
 }
@@ -385,10 +406,20 @@ function vikingDeaths(body, ctx) {
   );
 }
 
-function lastHit(ctx, unit, death) {
-  const killer = unit?.kills.get(death.loop);
-  const index = killer === undefined ? -1 : ctx.players.indexOf(ctx.byId.get(killer));
-  return index >= 0 ? index : death.killers[0] ?? -1;
+/**
+ * Who landed the last blow: `killer`, or -1 when a tower or minion did and several heroes had
+ * helped. `alone` marks a death no enemy had a hand in, which gives the other team nothing.
+ */
+export function lastBlow(ctx, player, { loop, killers }) {
+  // The hero's unit dies a moment before the game writes the death down.
+  const [, id] = player.heroes.flatMap((u) => [...u.kills])
+    .find(([at]) => at <= loop && at > loop - LOOPS_PER_SECOND) ?? [];
+  const index = ctx.players.indexOf(ctx.byId.get(id));
+  const enemy = index >= 0 && ctx.players[index].team !== player.team;
+  return {
+    killer: enemy ? index : killers.length === 1 ? killers[0] : -1,
+    alone: !enemy && !killers.length && sideOf(id) === null,
+  };
 }
 
 function nearest(list, x, y, within) {

@@ -2,7 +2,7 @@
 
 Watch a Heroes of the Storm replay from above, in the browser, without the game.
 
-Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages. The replay is read on your own computer and is never uploaded.
+Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages, and Tab brings up the scoreboard. The replay is read on your own computer and is never uploaded.
 
 ## Run it
 
@@ -25,6 +25,7 @@ To host it on GitHub Pages, open the repository's **Settings → Pages** and pub
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
 | Go to a hero and pick them out | Click their portrait or their marker | |
 | Stop picking them out | Click empty ground | Esc |
+| See the scoreboard | List button | Hold Tab |
 | Zoom and pan | Wheel or pinch, and drag | |
 | Show the whole map | Map button | 0 |
 | Full screen | Full-screen button | F |
@@ -33,6 +34,8 @@ To host it on GitHub Pages, open the repository's **Settings → Pages** and pub
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
 
 The viewer starts in your browser's language if the game has it, and remembers the one you choose.
+
+Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the keyboard. From there Tab moves between them as usual. Esc also closes the scoreboard.
 
 ## What is recorded and what is worked out
 
@@ -46,6 +49,8 @@ The viewer starts in your browser's language if the game has it, and remembers t
 - **Crowds.** Markers that would overlap are moved apart, with a thread back to the hero's real place.
 - **Deaths, levels, buildings, camps and objectives** come straight from the replay's events.
 - **Objective banners.** Banners slide in on the side of the team that gained something. The line under the clock shows the objective that is coming, open or won, with a countdown where the replay gives the moment. Each battleground records its objective differently. Cursed Hollow, Tomb of the Spider Queen, Sky Temple, Garden of Terror, Haunted Mines, Alterac Pass and recent versions of Towers of Doom have only been checked with made-up records, not a full match.
+- **Scoreboard.** Kills, assists, deaths and regeneration globes follow the match. Damage, healing, damage taken and each hero's experience are only recorded when the match ends, so their columns appear then. The game's own final counts take over at the same moment. Until then, a kill can lack an owner when a tower or minion struck last and several heroes had helped, and assists on D.Va can be one or two short.
+- **Team experience** is recorded once a minute, by where it came from. Between two records the viewer lets it grow evenly.
 - **The ground** is not Blizzard's map art. It is drawn from where units walked during the match, so rarely visited corners can be missing.
 - **Fog of war** is not shown yet. Replays don't record vision.
 

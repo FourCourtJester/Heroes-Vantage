@@ -3,8 +3,9 @@ import { BLUE, LOOPS_PER_SECOND, RED } from '../model/constants.js';
 import { clockText, killsAt, levelAt } from '../model/moment.js';
 import { heroName, mapName, t } from '../text.js';
 import { SLOTS, bannerKind, bannersAt, objectivesAt, planBanners } from './alerts.js';
+import { make, tintFace, write } from './dom.js';
 import { emblem } from './emblems.js';
-import { heroHue, monograms } from './monogram.js';
+import { monograms } from './monogram.js';
 import { portraitAt, portraits } from './portrait.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,16 +15,6 @@ const FEED_SECONDS = 7;
 
 // The layers of a portrait, from the back. A picture of the hero would go in 'face'.
 const LAYERS = ['halo', 'rim', 'charge', 'face', 'tint', 'rise', 'wave'];
-
-const make = (tag, className, content) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (content !== undefined) node.textContent = content;
-  return node;
-};
-const write = (node, value) => {
-  if (node.textContent !== value) node.textContent = value;
-};
 
 /** An event's headline. */
 function headline(e, players) {
@@ -75,9 +66,7 @@ export class Hud {
       const button = make('button', 'hero');
       button.type = 'button';
       const hex = make('span', 'hex');
-      const hue = heroHue(player.heroId ?? player.hero);
-      hex.style.setProperty('--hue-lit', `hsl(${hue} 34% 34%)`);
-      hex.style.setProperty('--hue-dark', `hsl(${hue} 42% 13%)`);
+      tintFace(hex, player);
       const mark = make('b', '', names[i]);
       const well = make('span', 'well');
       hex.append(...LAYERS.map((name) => make('i', name)), mark, well);

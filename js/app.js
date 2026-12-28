@@ -5,6 +5,7 @@ import { locale, locales, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
 import { Hud } from './view/hud.js';
 import { MapView } from './view/map.js';
+import { Scoreboard } from './view/scoreboard.js';
 
 const RATES = [0.5, 1, 2, 4, 8, 16];
 const SKIP = 10 * LOOPS_PER_SECOND;
@@ -15,6 +16,7 @@ const canvas = $('map');
 const camera = new Camera();
 const map = new MapView(canvas, camera);
 const hud = new Hud(goToHero);
+const scoreboard = new Scoreboard($('scoreboard'), goToHero);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 let model = null;
@@ -25,6 +27,9 @@ let dirty = true;
 let lastFrame = 0;
 let lastMove = 0;
 let worker = null;
+let held = false; // the scoreboard is up for as long as Tab is down
+let pinned = false; // or until it is put away
+let touring = false; // the keyboard is moving through the controls
 let problem = null; // the key of what went wrong opening a replay
 
 // Opening a replay
@@ -70,6 +75,8 @@ function start({ model: next, bounds, ground }) {
   model = next;
   map.show(model, ground);
   hud.show(model);
+  scoreboard.show(model);
+  showScores(false, false);
   $('landing').hidden = true;
   $('hud').hidden = false;
   canvas.hidden = false;
@@ -109,6 +116,7 @@ function frame(now) {
   dirty = false;
   map.draw(time, devicePixelRatio || 1, rate, calm.matches);
   hud.update(time, rate, calm.matches);
+  if (held || pinned) scoreboard.update(time);
 }
 
 function seek(loop) {
@@ -149,6 +157,7 @@ function layout() {
     top: $('top').offsetHeight + 48, // clear of the objective line too
     bottom: $('replay-box').offsetHeight + 22,
   });
+  $('hud').style.setProperty('--over', `${$('replay-box').offsetHeight + 24}px`);
   hud.drawMarks(ratio);
   dirty = true;
 }
@@ -157,6 +166,7 @@ function layout() {
 function pick(body) {
   map.picked = body;
   hud.pick(body);
+  scoreboard.pick(body);
   dirty = true;
 }
 
@@ -169,6 +179,15 @@ function goToHero(player) {
 
 function flyTo(target) {
   camera.flyTo(target, performance.now(), calm.matches);
+  dirty = true;
+}
+
+function showScores(hold, pin) {
+  [held, pinned] = [hold, pin];
+  const on = held || pinned;
+  $('scoreboard').hidden = !on;
+  $('scores').setAttribute('aria-expanded', on);
+  document.body.classList.toggle('scores', on);
   dirty = true;
 }
 
@@ -244,6 +263,7 @@ $('slower').addEventListener('click', () => shiftRate(-1));
 $('faster').addEventListener('click', () => shiftRate(1));
 $('home').addEventListener('click', () => flyTo(camera.home()));
 $('full').addEventListener('click', toggleFull);
+$('scores').addEventListener('click', () => showScores(false, !pinned));
 $('open').addEventListener('click', () => $('file').click());
 $('seek').addEventListener('input', (e) => seek(Number(e.target.value)));
 $('timeline').addEventListener('pointermove', (e) => hud.hint(e.clientX - $('timeline').getBoundingClientRect().left));
@@ -260,17 +280,37 @@ const KEYS = {
   '=': () => shiftRate(1),
   0: () => flyTo(camera.home()),
   f: toggleFull,
-  Escape: () => pick(null),
+  Escape: () => (held || pinned ? showScores(false, false) : pick(null)),
 };
 
 addEventListener('keydown', (e) => {
   if (!model || !$('landing').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (key === 'Tab') {
+    // Tab holds the scoreboard up, as in the game. Shift+Tab steps into the controls, and
+    // from there Tab moves on as it does on any page, until the keyboard leaves them again.
+    if (e.shiftKey) touring = true;
+    if (touring) return;
+    e.preventDefault();
+    if (!e.repeat) showScores(true, pinned);
+    return;
+  }
   // Space on a focused button already presses that button.
   if (key === ' ' && e.target.closest?.('button')) return;
   if (!KEYS[key]) return;
   e.preventDefault();
   KEYS[key]();
+});
+
+addEventListener('keyup', (e) => {
+  if (e.key === 'Tab' && held) showScores(false, false);
+});
+addEventListener('blur', () => held && showScores(false, pinned));
+addEventListener('pointerdown', () => (touring = false));
+// A button clicked with the mouse gives the keyboard back, so its keys work as before.
+addEventListener('click', (e) => e.detail && e.target.closest?.('#hud button')?.blur());
+addEventListener('focusout', (e) => {
+  if (!e.relatedTarget) touring = false;
 });
 
 $('file').addEventListener('change', (e) => {
@@ -298,6 +338,7 @@ function writeWords() {
   if (!model) return;
   map.name(model);
   hud.show(model);
+  scoreboard.show(model);
   pick(map.picked);
   layout();
 }

@@ -131,6 +131,45 @@ ol { list-style: none; padding: 0; }
 #feed svg { width: 14px; height: 14px; fill: var(--quiet); }
 #feed small { font-size: 13px; color: var(--quiet); }
 
+/* The scoreboard: over the map while it is up, between the top bar and the controls. */
+#scoreboard { position: absolute; top: var(--under, 118px); bottom: var(--over, 124px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); height: max-content; max-height: calc(100% - var(--under, 118px) - var(--over, 124px)); margin-block: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; padding: 12px 18px 14px; overflow: auto; pointer-events: auto; background: rgba(20, 15, 46, 0.95); border: 1px solid var(--edge); font-family: var(--head); font-weight: 600; }
+.scores #alerts, .scores #feed { visibility: hidden; }
+#scoreboard table { border-collapse: collapse; }
+#scoreboard .scroll { max-width: 100%; overflow-x: auto; }
+#scoreboard th { font-weight: 600; }
+#scoreboard td { font-variant-numeric: tabular-nums; }
+.players thead th { width: 76px; padding: 0 5px 6px; vertical-align: bottom; font-size: 13px; line-height: 1.1; color: var(--quiet); text-transform: uppercase; text-align: center; hyphens: auto; overflow-wrap: break-word; }
+:lang(ko) { word-break: keep-all; }
+.players thead .final { width: 92px; }
+.players .final { display: none; }
+.over .players .final { display: table-cell; }
+.players .team { padding: 5px 10px 3px; border-left: 4px solid var(--team); background: linear-gradient(90deg, var(--team-deep), transparent); font-size: 15px; line-height: 1.2; text-align: left; text-transform: uppercase; }
+.players tbody + tbody .team { border-top: 8px solid transparent; background-clip: padding-box; }
+.player th { padding: 0; text-align: left; }
+.player button { display: flex; align-items: center; gap: 9px; width: 232px; padding: 2px 8px 2px 6px; text-align: left; }
+.player button:focus-visible { outline-offset: -2px; }
+.player td { padding: 0 6px; text-align: center; font-size: 19px; line-height: 1; }
+.player { border-top: 1px solid rgba(90, 74, 166, 0.35); border-left: 4px solid var(--team); }
+.player:hover, .player.picked { background: rgba(156, 134, 255, 0.2); }
+.player.picked b { color: #fff; }
+.player.dead .chip, .player.dead .who { opacity: 0.5; }
+.chip { flex: none; display: grid; place-items: center; width: 32px; height: 34px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(var(--hue-lit), var(--hue-dark)); font: 700 13px/1 var(--head); }
+.who { min-width: 0; display: grid; line-height: 1.12; }
+.who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who b { font-weight: 700; font-size: 17px; }
+.who small { font: 500 13px/1.15 var(--body); color: var(--quiet); }
+.sources h2 { font: 600 15px/1.2 var(--head); text-transform: uppercase; text-align: center; padding: 4px 0 8px; }
+.sources thead th { padding: 0 0 4px; text-align: left; font-size: 14px; text-transform: uppercase; border-bottom: 3px solid var(--team); }
+.sources thead .blue { text-align: right; }
+.sources tbody th { min-width: 108px; padding: 0 10px; text-align: center; font-size: 15px; line-height: 1.1; color: var(--quiet); }
+.sources td { position: relative; width: 118px; height: 38px; padding: 0 0 8px; vertical-align: bottom; font-size: 17px; line-height: 1.2; }
+.sources td.blue { text-align: right; }
+.sources .total td { font: 700 24px/1.2 var(--head); }
+.sources .total th { color: var(--text); }
+.sources i { position: absolute; bottom: 2px; height: 5px; width: calc(var(--part, 0) * 100%); background: var(--team); }
+.sources .blue i { right: 0; border-radius: 3px 0 0 3px; }
+.sources .red i { left: 0; border-radius: 0 3px 3px 0; }
+
 #replay-box { position: absolute; left: 50%; bottom: 14px; width: min(880px, calc(100% - 24px)); transform: translateX(-50%); background: var(--panel); border: 1px solid var(--edge); padding: 8px 16px 8px; pointer-events: auto; transition: opacity 0.35s; }
 .idle #replay-box { opacity: 0; }
 .idle, .idle #map { cursor: none; }
@@ -191,6 +230,20 @@ h1 { font: 700 clamp(44px, 9vw, 84px)/0.95 var(--head); }
 a { color: #c3b5ff; }
 
 @media (max-width: 1120px) { #feed { top: calc(var(--under, 118px) + 204px); } }
+@media (max-width: 1420px) {
+  #scoreboard { gap: 0 20px; padding-inline: 14px; }
+  .players thead th { width: 62px; padding-inline: 2px; font-size: 12px; }
+  .players thead .final { width: 80px; }
+  .player button { width: 186px; }
+  .player td { font-size: 18px; padding: 0 2px; }
+  .sources td { width: 108px; }
+}
+@media (max-height: 800px) {
+  #scoreboard { padding-block: 8px; }
+  .player button { padding-block: 1px; }
+  .chip { width: 29px; height: 31px; }
+  .who b { font-size: 16px; line-height: 1.05; }
+}
 @media (max-width: 760px) {
   #top { flex-wrap: wrap; gap: 4px; padding: 0 4px; }
   #score { order: -1; margin: 0 20%; flex: 1 0 60%; justify-content: center; }
@@ -212,11 +265,24 @@ a { color: #c3b5ff; }
   .sub { font-size: 12px; }
   .sub > * + *::before { margin: 0 3px; }
   #feed { top: auto; bottom: 128px; right: 4px; }
+  #scoreboard { padding: 8px 6px 10px; }
+  .players thead th { width: 46px; min-width: 46px; padding: 0 2px 5px; font-size: 11px; }
+  .players thead .final { width: 74px; min-width: 74px; }
+  .player button { width: 148px; gap: 6px; padding: 2px 4px; }
+  .player td { font-size: 17px; padding: 0 3px; }
+  .player th { position: sticky; left: 0; background: #17113a; }
+  .player:hover th, .player.picked th { background: #302760; }
+  .chip { width: 26px; height: 28px; font-size: 11px; }
+  .who b { font-size: 15px; }
+  .who small { font-size: 12px; }
+  .sources { margin-top: 10px; }
   #replay-box { padding: 6px 8px; }
   .controls button { width: 36px; }
-  .controls .left { font-size: 14px; }
+  .controls .left { font-size: 14px; display: grid; gap: 3px; }
+  #total::before { content: none; }
   .controls { grid-template-columns: auto 1fr auto; }
   .controls .centre { justify-content: center; gap: 0; }
+  .controls .right { gap: 0; }
   .controls .right button, .controls .language { width: 32px; }
   #rate { position: static; min-width: 28px; }
 }

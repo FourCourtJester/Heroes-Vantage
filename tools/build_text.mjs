@@ -32,6 +32,7 @@ const FROM_GAME = {
     fullscreen: 'UI/Fullscreen',
     language: 'UI/Language',
     loading: 'UI/Loading',
+    scoreboard: 'UI/HelpControl_Scoreboard_Name',
     time: 'UI/VictoryPanelTimeHeading',
     computer: 'AI/Name/Computer',
     defeated: 'UI/PlayerMessage/WasDefeated',
@@ -46,6 +47,22 @@ const FROM_GAME = {
     level: 'ScoreValue/Name/Level',
     teamLevel: 'ScoreValue/Name/TeamLevel',
     heroic: 'UI/HeroicAbility',
+    'score.kills': 'ScoreValue/Name/SoloKill',
+    'score.assists': 'ScoreValue/Name/Assists',
+    'score.deaths': 'ScoreValue/Name/Deaths',
+    'score.globes': 'ScoreValue/Name/RegenGlobes',
+    'score.heroDamage': 'ScoreValue/Name/HeroDamage',
+    'score.siegeDamage': 'ScoreValue/Name/SiegeDamage',
+    'score.healing': 'ScoreValue/Name/Healing',
+    'score.damageTaken': 'ScoreValue/Name/DamageTaken',
+    'score.xp': 'ScoreValue/Name/ExperienceContribution',
+    'xp.title': 'UI/XPContribution/Title',
+    'xp.total': 'UI/XPContribution/Total',
+    'xp.minions': 'UI/XPContribution/Minions',
+    'xp.camps': 'UI/XPContribution/Mercenaries',
+    'xp.structures': 'UI/XPContribution/Structures',
+    'xp.heroes': 'UI/XPContribution/Heroes',
+    'xp.passive': 'UI/XPContribution/Passive',
     dead: 'Param/Value/lib_UIUI_5CE53894',
     fort: 'Unit/Name/TownTownHallL2',
     keep: 'Unit/Name/TownTownHallL3',
@@ -172,6 +189,8 @@ const MAPS = {
 /** The game's own markup: styles, line breaks and colours, none of which are ours. */
 const plain = (value) =>
   value
+    .replace(/-<[nN]\s*\/?>(?=\p{Ll})/gu, '\u00ad') // a word broken over two lines
+    .replace(/([-/])<n\s*\/?>/gi, '$1\u200b')
     .replace(/<n\s*\/?>/gi, ' ')
     .replace(/<[^>]*>/g, '')
     .replace(/%(\w+)%/g, '{$1}')

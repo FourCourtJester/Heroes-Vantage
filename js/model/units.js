@@ -78,6 +78,9 @@ export function classifyUnit(type) {
 export const VIKINGS = { HeroOlaf: 'olaf', HeroErik: 'erik', HeroBaleog: 'baleog' };
 export const isHero = (type) => type.startsWith('Hero') && type !== 'HeroLostVikingsController';
 
+/** What killing a hero counts for on the scoreboard, where the game makes it less than one. */
+export const WORTH = { Murky: 0.25, LostVikings: 0.25 };
+
 /** The game's own id for the hero a unit belongs to, which no language changes. */
 export const heroId = (type) =>
   type in VIKINGS || type === 'HeroLostVikingsController' ? 'LostVikings' : type.replace(/^Hero/, '').replace(/^DVa(Mech|Pilot)$/, 'DVa');
