@@ -9,6 +9,7 @@ import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt 
 import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
 import { clarity, eyesAt, plainInFog, reachOf } from '../js/model/sight.js';
+import { anchorsAboard, findStints, seatGunners, vehiclePath, without } from '../js/model/vehicles.js';
 import { RECHARGE, findDrinks } from '../js/model/wells.js';
 import { Camera } from '../js/view/camera.js';
 import { nudges, placeLabels, settle } from '../js/view/crowd.js';
@@ -230,6 +231,17 @@ test('the heroic is the slow ability first used after the fourth talent', () => 
   assert.equal(findHeroic(commands, picks('TracerTalent', 5, 100, 200, 400, 600)), null);
 });
 
+test('a heroic saved until after the next talent is still found', () => {
+  const press = (link, ...seconds) => seconds.map((t) => ({ kind: 'cast', link, loop: t * 16 }));
+  const basics = [300, 301].flatMap((link) => press(link, ...Array.from({ length: 10 }, (_, i) => 10 + i * 9)));
+  const talents = [5, 100, 200, 400, 600].map((t) => ({ loop: t * 16, name: 'Hero' }));
+  const late = press(302, 700, 900);
+  assert.equal(findHeroic([...basics, ...late], talents), 302);
+  // A cancel button turns up first, but is not worth a wait; a far number is someone else's.
+  assert.equal(findHeroic([...basics, ...press(304, 650), ...late], talents), 302);
+  assert.equal(findHeroic([...basics, ...press(900, 650, 800)], talents), null);
+});
+
 test('pressing a heroic again straight away is still one use', () => {
   const presses = [100, 130, 600].map((loop) => ({ loop, kind: 'cast', link: 302 }));
   const { casts } = findFights([], [{ team: 0, deaths: [], bodies: 1, commands: presses, heroic: 302 }]);
@@ -308,4 +320,30 @@ test('how far things see, and what fog hides', () => {
   assert.equal(plainInFog('minion', 'FootmanMinion'), false);
   assert.equal(plainInFog('merc', 'ZergZergling'), false);
   assert.equal(plainInFog('boss', 'TerranArchangelLaner'), true);
+});
+
+test('a vehicle waits for its rider, then the two move as one', () => {
+  const rider = {};
+  const dragon = {
+    type: 'VehicleDragon', died: 900,
+    points: [0, 50, 50, 560, 60, 50, 720, 80, 50, 900, 90, 50],
+    owners: [{ loop: 100, player: null }, { loop: 480, player: rider }],
+  };
+  const [stint, ...rest] = findStints([dragon], 2000);
+  assert.deepEqual([stint.player, stint.from, stint.to, rest.length], [rider, 480, 900, 0]);
+  const aboard = anchorsAboard(stint);
+  assert.deepEqual([aboard[0].loop, aboard[0].x, aboard.length], [480, 50, 4]);
+  const { track } = buildTrack({ anchors: [{ loop: 0, x: 45, y: 50, spawn: true }, ...aboard] }, 2000);
+  const path = vehiclePath(dragon.points, [{ ...stint, track }]);
+  near(pathAt(path, 470), 50, 50, 0.01);
+  for (const loop of [480, 560, 640, 720, 900]) near(pathAt(path, loop), at(track, loop).x, at(track, loop).y, 0.01);
+  near(pathAt(path, 720), 80, 50, 0.01);
+  assert.deepEqual(without([[0, 100], [450, 500], [600, 700], [880, 950]], [stint]), [[0, 100], [450, 480], [900, 950]]);
+});
+
+test('a gunner goes where the driver goes', () => {
+  const seat = (type, from, to, x) => ({ unit: { type }, from, to, track: new Float32Array(22).fill(x) });
+  const gunner = seat('VolskayaVehicleGunner', 8, 40, 1);
+  seatGunners([seat('VolskayaVehicle', 0, 20, 5), gunner]);
+  assert.deepEqual([4, 8, 20, 24].map((loop) => at(gunner.track, loop).x), [1, 5, 5, 1]);
 });

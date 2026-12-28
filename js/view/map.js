@@ -1,7 +1,7 @@
 // Draws one instant of the match onto the canvas.
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
 import {
-  campUp, doom, heroesAt, nextDeath, pathAt, recent, teamAt, trackAt, warning,
+  campUp, doom, heroesAt, nextDeath, pathAt, recent, ridingAt, teamAt, trackAt, warning,
 } from '../model/moment.js';
 import { clarity, eyesAt } from '../model/sight.js';
 import { nudges, placeLabels } from './crowd.js';
@@ -277,7 +277,8 @@ export class MapView {
         ctx.fill();
         ctx.stroke();
       } else {
-        const r = this.size(2.9, 14, 34);
+        // Wide enough to show round the marker of the hero riding it.
+        const r = this.size(2.9, 14, 34) * (ridingAt(u.ridden, loop) ? 1.6 : 1);
         polygon(ctx, x, y, r, 6, 0);
         ctx.fillStyle = team === null ? '#4a3510' : TEAM_DEEP[team];
         ctx.fill();

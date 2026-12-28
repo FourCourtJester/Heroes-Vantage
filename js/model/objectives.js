@@ -87,9 +87,13 @@ export function readObjectives({ units, records, gates, loops }) {
   const shrines = [...of(/^DragonShireShrineSun$/), ...of(/^DragonShireShrineMoon$/)].map((u) => u.owners);
   const knights = told('DragonKnightActivated');
   for (const r of knights) banner(r.loop, side(r.s.TeamID), 'dragon', 'dragon', [{ team: side(r.s.TeamID) }]);
+  // The first dragon stands there from the start, but nothing records when its shrines wake,
+  // so its line appears once a team takes one.
+  const firstTaken = Math.min(...shrines.flat().filter((o) => o.team !== null).map((o) => o.loop));
   for (const dragon of of(/^VehicleDragon$/)) {
     const ridden = knights.find((r) => r.loop >= dragon.born && r.loop <= (dragon.died ?? loops));
-    span(dragon.born, ridden?.loop ?? dragon.died, 'dragon', 'dragon', { marks: shrines });
+    const from = dragon.born > gates ? dragon.born : firstTaken;
+    span(from, ridden?.loop ?? dragon.died, 'dragon', 'dragon', { marks: shrines });
     if (ridden) span(ridden.loop, dragon.died, 'dragon', 'dragon', { team: side(ridden.s.TeamID) });
   }
 

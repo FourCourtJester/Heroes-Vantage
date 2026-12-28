@@ -33,19 +33,26 @@ export function findHeroic(commands, talents) {
   const own = [...uses].filter(([, loops]) => loops[0] < from && loops.length >= PRACTISED).map(([link]) => link);
   if (own.length < 2) return null; // too little to compare with, as in modes that start at level 10
 
-  // The heroic is first used after it is picked, and nearly always before the next talent.
-  const fresh = [...uses].filter(([, loops]) => loops[0] >= from && loops[0] < to).map(([link, loops]) => ({
-    link,
-    first: loops[0],
-    wait: usualWait(loops),
-    near: Math.min(...own.map((o) => Math.abs(o - link))) <= KIN,
-  }));
-  const kin = fresh.filter((c) => c.near);
-  const slow = kin.filter((c) => c.wait >= SLOW);
-  const stray = fresh.filter((c) => !c.near && c.wait >= STRAY[0] && c.wait <= STRAY[1]);
+  const debuts = (start, end) =>
+    [...uses].filter(([, loops]) => loops[0] >= start && loops[0] < end).map(([link, loops]) => ({
+      link,
+      first: loops[0],
+      wait: usualWait(loops),
+      near: Math.min(...own.map((o) => Math.abs(o - link))) <= KIN,
+    }));
   // Heroics with a second stage have a number for each; the first one used starts it.
-  const [best] = ([slow, kin, stray].find((list) => list.length) ?? []).sort((a, b) => a.first - b.first);
-  return best?.link ?? null;
+  const choose = (...lists) =>
+    (lists.find((list) => list.length) ?? []).sort((a, b) => a.first - b.first)[0]?.link ?? null;
+
+  // The heroic is first used after it is picked, and mostly before the next talent.
+  const fresh = debuts(from, to);
+  const kin = fresh.filter((c) => c.near);
+  const stray = fresh.filter((c) => !c.near && c.wait >= STRAY[0] && c.wait <= STRAY[1]);
+  // Some players save it for longer. Later talents bring abilities too, so only the
+  // hero's own numbers count by then.
+  const saved = debuts(to, Infinity).filter((c) => c.near);
+  const slow = (list) => list.filter((c) => c.wait >= SLOW);
+  return choose(slow(kin), kin, stray, slow(saved), saved);
 }
 
 /** The middle one of the waits between uses, or 0 if it was used once. */
