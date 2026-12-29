@@ -30,7 +30,7 @@ npm run preview
 
 ### Put it on GitHub Pages
 
-`.github/workflows/site.yml` tests and builds every push. To publish the site, open the repository's **Settings → Pages** and set **Source** to **GitHub Actions**. Then open **Actions → Site** and choose **Run workflow**. From then on, every push to the default branch updates the site.
+`.github/workflows/site.yml` tests and builds every push. To publish the site, open the repository's **Settings → Pages** and set **Source** to **GitHub Actions**. GitHub only publishes from the default branch unless told otherwise, so `main` should be that branch. Then open **Actions → Site** and choose **Run workflow** on `main`. From then on, every push to `main` updates the site.
 
 ## Use the game's own pictures
 

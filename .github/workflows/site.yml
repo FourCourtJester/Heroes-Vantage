@@ -1,4 +1,4 @@
-# Tests and builds every push. The default branch's site then goes to GitHub Pages, if the
+# Tests and builds every push. The site on main then goes to GitHub Pages, if the
 # repository has Pages switched on with "GitHub Actions" as its source.
 name: Site
 
@@ -28,7 +28,7 @@ jobs:
       - run: npm run build
       - name: See whether Pages takes this site
         id: pages
-        if: github.ref_name == github.event.repository.default_branch
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
