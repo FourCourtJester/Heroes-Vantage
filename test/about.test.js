@@ -105,6 +105,13 @@ test('a mine shaft says when the mines open, that they are open, and nothing in 
   assert.deepEqual(at(210), []);
 });
 
+test('the undead of the mines, their skulls and their boss each say what they are for', () => {
+  for (const [kind, label] of [['undead', 'undead'], ['pickup', 'skull'], ['titan', 'mines.boss']]) {
+    const { title, lines, texts } = aboutAt(model(), site(label, { kind }), 10 * S);
+    assert.deepEqual([title, lines, texts], [label, [], [`about.${label}`]]);
+  }
+});
+
 test('a place that is held says since when', () => {
   const shrine = site('shrine.sun', { owners: [{ loop: 200 * S, team: 1 }] });
   const { team, lines } = aboutAt(model(), shrine, 210 * S);

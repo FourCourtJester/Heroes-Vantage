@@ -114,7 +114,7 @@ export function coreAt(model, core, loop) {
 const TOLD = new Set([
   'shrine.sun', 'shrine.moon', 'dragon', 'tribute', 'temple', 'shrine', 'gems', 'point', 'beacon', 'altar',
   'blackheart', 'chest', 'seed', 'prison', 'warhead',
-  'skull', 'shaft', 'mines.boss',
+  'undead', 'skull', 'shaft', 'mines.boss',
 ]);
 const TOLD_OUT = new Set(['dragon', 'punisher', 'immortal', 'protector', 'payload', 'terror', 'golem', 'cavalry', 'webweaver']);
 

@@ -29,7 +29,7 @@ const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is ave
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
 const GHOST = 0.4; // how strongly the picked hero still shows where the fog hides them
 const HEART = { hurt: '#ffcf5c', critical: '#ff6a2b' }; // what glows inside a damaged core
-const SMALL = { minion: true, catapult: true, merc: true };
+const SMALL = { minion: true, undead: true, catapult: true, merc: true };
 const colour = (team) => (team === null ? GOLD : TEAM[team]);
 
 export class MapView {
@@ -354,9 +354,14 @@ export class MapView {
       ctx.fillStyle = last ? OMEN : c;
       ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
       ctx.lineWidth = 1;
-      if (u.kind === 'minion') {
+      if (u.kind === 'minion' || u.kind === 'undead') {
+        const r = this.size(0.45, 1.9, 6);
+        if (u.kind === 'undead') {
+          this.marks.push({ x, y, r, thing: u });
+          if (!last) ctx.fillStyle = '#f4efff';
+        }
         ctx.beginPath();
-        ctx.arc(x, y, this.size(0.45, 1.9, 6), 0, TAU);
+        ctx.arc(x, y, r, 0, TAU);
         ctx.fill();
         ctx.stroke();
       } else if (u.kind === 'catapult' || u.kind === 'merc') {

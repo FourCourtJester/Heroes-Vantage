@@ -29,7 +29,7 @@ const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 // The game names a few battlegrounds differently in its records than in its files.
 const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
 
-const FIXED_SPOTS = ['site', 'pickup', 'shaft'];
+const STAYING = ['site', 'pickup', 'shaft', 'undead']; // these see nothing and walk no lane
 
 /** @param ground {bytes, size} the battleground's walls, for readWalls, when the viewer has them */
 export function buildModel(replay, onProgress = () => {}, ground = null) {
@@ -392,9 +392,9 @@ function assemble(replay, ctx, input, walls = null) {
     const shown = {
       kind, label, team: u.team, born: u.born, died: u.died,
       owners: u.owners.map(({ loop, team }) => ({ loop, team })),
-      reach: FIXED_SPOTS.includes(kind) ? 0 : reachOf(u.type), // how far it sees
+      reach: STAYING.includes(kind) ? 0 : reachOf(u.type), // how far it sees
       plain: plainInFog(kind, u.type), // shown to the enemy even through fog
-      path: followLanes(u.points, FIXED_SPOTS.includes(kind) || kind === 'watch' ? [] : lanes),
+      path: followLanes(u.points, STAYING.includes(kind) || kind === 'watch' ? [] : lanes),
       ridden: stints.filter((s) => s.unit === u).map((s) => [s.from, s.to]), // by a hero
     };
     units.push(shown);

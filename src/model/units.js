@@ -47,6 +47,8 @@ const OBJECTIVES = {
   DocksTreasureChest: ['pickup', 'chest'],
   UnderworldSummonedBoss: ['titan', 'golem'],
   UnderworldBoss: ['titan', 'mines.boss'],
+  UnderworldMinion: ['undead', 'undead'],
+  UnderworldRangedMinion: ['undead', 'undead'],
   ItemUnderworldPowerup: ['pickup', 'skull'],
   HoleLadderDown: ['shaft', 'shaft'],
   HoleLadderUp: ['shaft', 'shaft'],
