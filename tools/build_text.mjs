@@ -39,6 +39,8 @@ const FROM_GAME = {
     scoreboard: 'UI/HelpControl_Scoreboard_Name',
     time: 'UI/VictoryPanelTimeHeading',
     computer: 'AI/Name/Computer',
+    atLevel: 'UI/ScoreScreen/Level',
+    gameTime: 'UI/ScreenScore/GameTime',
     defeated: 'UI/PlayerMessage/WasDefeated',
     fog: 'UI/HelpGameMechanic_FogofWar_Name',
   },
@@ -60,8 +62,19 @@ const FROM_GAME = {
     'score.heroDamage': 'ScoreValue/Name/HeroDamage',
     'score.siegeDamage': 'ScoreValue/Name/SiegeDamage',
     'score.healing': 'ScoreValue/Name/Healing',
+    'score.selfHealing': 'ScoreValue/Name/SelfHealing',
     'score.damageTaken': 'ScoreValue/Name/DamageTaken',
     'score.xp': 'ScoreValue/Name/ExperienceContribution',
+    'about.score.kills': 'ScoreValue/Tooltip/SoloKill',
+    'about.score.assists': 'ScoreValue/Tooltip/Assists',
+    'about.score.deaths': 'ScoreValue/Tooltip/Deaths',
+    'about.score.heroDamage': 'ScoreValue/Tooltip/HeroDamage',
+    'about.score.siegeDamage': 'ScoreValue/Tooltip/SiegeDamage',
+    'about.score.healing': 'ScoreValue/Tooltip/Healing',
+    'about.score.selfHealing': 'ScoreValue/Tooltip/SelfHealing',
+    'about.score.damageTaken': 'ScoreValue/Tooltip/DamageTaken',
+    'about.score.xp': 'ScoreValue/Tooltip/ExperienceContribution',
+    stats: 'UI/HeroLeaderPanel/StatsToggleButton',
     'xp.title': 'UI/XPContribution/Title',
     'xp.total': 'UI/XPContribution/Total',
     'xp.minions': 'UI/XPContribution/Minions',
@@ -426,7 +439,9 @@ async function build(root) {
   for (const locale of Object.keys(LOCALES)) {
     const words = {};
     const put = (key, value) => {
-      const text = UNTRANSLATED[key]?.[locale] ?? (value === undefined ? '' : plain(value));
+      // What a column counts has the column's name in the line above, which is on the card already.
+      const said = key.startsWith('about.score.') ? value?.split(/<n\s*\/?>/i).at(-1) : value;
+      const text = UNTRANSLATED[key]?.[locale] ?? (said === undefined ? '' : plain(said));
       if (text) words[key] = text;
       else missing.push(`${locale} ${key}`);
     };

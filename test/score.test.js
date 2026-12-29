@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { lastBlow } from '../src/model/build.js';
 import { killsAt, scoreAt, talentLead, xpAt } from '../src/model/moment.js';
-import { SOURCES, readTotals, settleKills, xpSample } from '../src/model/score.js';
-import { FINAL, LIVE } from '../src/model/score.js';
+import { COLUMNS, LATE, SOURCES, readTotals, settleKills, xpSample } from '../src/model/score.js';
+import { bests, nextSort, ranked } from '../src/view/tally.js';
 
 const death = (loop, killers, killer = -1, alone = false) => ({ loop, killers, killer, alone });
 const player = (team, deaths = [], more = {}) => ({ team, deaths, worth: 1, globes: [], totals: null, ...more });
@@ -90,7 +90,7 @@ test('final totals skip the seats nobody played from', () => {
 
 test('every column and source has a name', () => {
   const { words } = JSON.parse(readFileSync(new URL('../text/enUS.json', import.meta.url)));
-  for (const key of [...LIVE, ...FINAL].map((k) => `score.${k}`)) assert.ok(words[key], key);
+  for (const key of [...COLUMNS.map((k) => `score.${k}`), ...LATE.map((k) => `about.score.${k}`), 'score.late']) assert.ok(words[key], key);
   for (const key of ['title', 'total', ...SOURCES].map((k) => `xp.${k}`)) assert.ok(words[key], key);
 });
 
@@ -100,4 +100,25 @@ test('a team leads in talents only while the other has yet to reach the same one
   const seen = [0, 100, 200, 300, 400, 500].map((loop) => talentLead(model, loop));
   assert.deepEqual(seen, [null, 0, null, null, 1, null]);
   assert.equal(talentLead({ teams: [levels([0, 22]), levels([0, 20])] }, 0), null);
+});
+
+test('the scoreboard sorts by a column, with ties in the order of the seats', () => {
+  const rows = [5, 9, null, 5, 0].map((kills) => ({ kills }));
+  const seats = [3, 0, 1, 2, 4];
+  assert.deepEqual(ranked(seats, rows, null), seats);
+  assert.deepEqual(ranked(seats, rows, { key: 'kills', up: false }), [1, 3, 0, 4, 2]);
+  assert.deepEqual(ranked(seats, rows, { key: 'kills', up: true }), [4, 3, 0, 1, 2]);
+  assert.deepEqual(ranked(seats, rows.map(() => ({ kills: null })), { key: 'kills', up: true }), seats);
+});
+
+test('clicks on a column go from the most to the fewest and back to the teams', () => {
+  const first = nextSort(null, 'xp');
+  const second = nextSort(first, 'xp');
+  assert.deepEqual([first, second, nextSort(second, 'xp')], [{ key: 'xp', up: false }, { key: 'xp', up: true }, null]);
+  assert.deepEqual(nextSort(second, 'kills'), { key: 'kills', up: false });
+});
+
+test('the best of each team, if anyone has done anything', () => {
+  const rows = [4, 9, null, 0].map((healing) => ({ healing }));
+  assert.deepEqual(bests(rows, [0, 0, 1, 1], 'healing'), [9, null]);
 });

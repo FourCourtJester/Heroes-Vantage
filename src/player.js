@@ -45,6 +45,8 @@ class Player {
     about: null, // {thing, pinned}: what on the map has its card up, and whether it stays
     held: false, // the scoreboard is up for as long as Tab is down
     pinned: false, // or until it is put away
+    sheet: 'stats', // which of its pages is open; 'xp' is the other
+    sort: null, // {key, up}: the column it is sorted by, or null for team by team
     help: false, // the help is up
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes

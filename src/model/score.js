@@ -77,6 +77,7 @@ function canShare(deaths, left) {
   return deaths.every((death) => place(death, new Set()));
 }
 
-/** The scoreboard's columns: what the replay tells all along, and what it tells at the end. */
-export const LIVE = ['kills', 'assists', 'deaths', 'globes'];
-export const FINAL = ['heroDamage', 'siegeDamage', 'healing', 'damageTaken', 'xp'];
+/** The scoreboard's columns in the game's order, with two more at the end. */
+export const COLUMNS = ['kills', 'assists', 'deaths', 'siegeDamage', 'heroDamage', 'healing', 'selfHealing', 'xp', 'damageTaken', 'globes'];
+/** Those the replay only has a figure for when the match ends. */
+export const LATE = ['siegeDamage', 'heroDamage', 'healing', 'selfHealing', 'xp', 'damageTaken'];

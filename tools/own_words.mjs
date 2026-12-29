@@ -21,6 +21,13 @@ export const OWN = {
   skulls: [
     'Schädel', 'Skulls', 'Calaveras', 'Calaveras', 'Crânes', 'Teschi', '해골', 'Czaszki', 'Crânios', 'Черепа', '诅咒精华', '頭骨',
   ],
+  // Under the scoreboard, after a dash like those in the columns it is about.
+  'score.late': [
+    'Wird erst am Ende des Spiels aufgezeichnet', 'Only recorded when the match ends', 'Solo se registra al terminar la partida',
+    'Solo se registra al terminar la partida', 'Enregistré seulement à la fin de la partie', 'Registrato solo alla fine della partita',
+    '경기가 끝날 때만 기록됩니다', 'Zapisywane dopiero na koniec meczu', 'Registrado apenas no fim da partida',
+    'Записывается только в конце матча', '仅在比赛结束时记录', '僅在比賽結束時記錄',
+  ],
   choose: [
     'Replay auswählen', 'Choose a replay', 'Elegir una repetición', 'Elegir una repetición', 'Choisir un replay',
     'Scegli un replay', '리플레이 선택', 'Wybierz powtórkę', 'Escolher um replay', 'Выбрать повтор', '选择录像', '選擇戰鬥錄影',
