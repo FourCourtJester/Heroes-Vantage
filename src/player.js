@@ -189,8 +189,8 @@ class Player {
     this.#liftCover();
   }
 
-  /** Ten seconds before the gates open. */
-  #opening = ({ loops, gates }) => Math.max(0, Math.min(loops, gates - 10 * LOOPS_PER_SECOND));
+  /** Before the gates open by as long as it takes to read what the battleground is about. */
+  #opening = ({ loops, gates }) => Math.max(0, Math.min(loops, gates - 15 * LOOPS_PER_SECOND));
 
   async #showCover(map) {
     this.#dropCover();

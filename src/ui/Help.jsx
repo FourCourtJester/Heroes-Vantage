@@ -1,10 +1,11 @@
 // The help: every key, what the mouse or a finger does instead, and how to read what is drawn.
 import { useEffect, useRef } from 'react';
 import { player as viewer } from '../player.js';
-import { t } from '../text.js';
+import { goalsOf, mapName, t } from '../text.js';
 import { SECTIONS, SIGNS, keyCap } from '../view/help.js';
 import { named } from './IconButton.jsx';
 import Key from './Key.jsx';
+import { Goals } from './Goals.jsx';
 import { Emblem, Icon } from './icons.jsx';
 
 const HEADING = 'mb-1.5 border-b border-edge pb-1 font-head text-[17px]/[1.2] font-bold text-gold';
@@ -44,7 +45,8 @@ const DRAWN = {
   guess: <svg viewBox="0 0 24 18" className="w-[24px] fill-none stroke-quiet stroke-[2.500]"><path d="M2 6q5-6 10-2t10-2M2 15q5-6 10-2t10-2" /></svg>,
 };
 
-export default function Help() {
+export default function Help({ map }) {
+  const goals = goalsOf(map);
   const node = useRef(null);
   useEffect(() => {
     const dialog = node.current;
@@ -90,6 +92,12 @@ export default function Help() {
               ))}
             </ul>
           </section>
+          {goals.length > 0 && (
+            <section className="min-[700px]:col-span-2">
+              <h3 className={HEADING}>{mapName(map)}</h3>
+              <Goals goals={goals} className="gap-x-8 gap-y-2.5 pt-1 min-[700px]:auto-cols-fr min-[700px]:grid-flow-col" />
+            </section>
+          )}
         </div>
       </div>
     </dialog>

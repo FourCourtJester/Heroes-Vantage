@@ -287,6 +287,276 @@
   "PunisherArena": "Arena: Punitori",
   "TempleArena": "Arena: Tempio"
  },
+ "goals": {
+  "AlteracPass": [
+   [
+    "Campi di prigionia",
+    "Conquistate il campo di prigionia nemico per richiamare la cavalleria. I campi possono essere riconquistati da eroi e servitori, difendeteli!"
+   ],
+   [
+    "Cavalleria",
+    "I soldati della cavalleria caricano su tutte le corsie, fornendo un bonus a danni e velocità di movimento agli eroi alleati vicini."
+   ],
+   [
+    "Generali",
+    "Il nucleo è stato sostituito da un generale che combatte i nemici. Distruggere le fortezze riduce la resistenza del generale."
+   ]
+  ],
+  "BattlefieldOfEternity": [
+   [
+    "Scontro fra Immortali",
+    "Il Luogotenente Angelico Ilarian e il Signore dei Demoni Beleth si affrontano in un conflitto eterno."
+   ],
+   [
+    "Sconfiggete il nemico",
+    "Aiutate l'Immortale alleato per ottenere la vittoria."
+   ],
+   [
+    "Distruggete i forti",
+    "Proteggete l'Immortale mentre semina distruzione sulle strutture nemiche!"
+   ]
+  ],
+  "BlackheartsBay": [
+   [
+    "Raccogliete i dobloni",
+    "Attaccate forzieri e mercenari per ottenere dobloni."
+   ],
+   [
+    "Consegnate i dobloni",
+    "Consegnate i dobloni a Cuornero... o li perderete tutti alla morte!"
+   ],
+   [
+    "Bombardate i nemici",
+    "Dopo che la vostra squadra avrà consegnato abbastanza dobloni, Cuornero bombarderà le strutture nemiche!"
+   ]
+  ],
+  "BraxisHoldout": [
+   [
+    "Conquistate i segnalatori",
+    "Periodicamente due segnalatori si attivano. Conquistateli per riempire di zerg la vostra gabbia di contenimento."
+   ],
+   [
+    "Riempite le gabbie di contenimento",
+    "Quando una delle gabbie è piena, entrambe si aprono, liberando ondate di zerg contro la base nemica."
+   ],
+   [
+    "Assalto zerg",
+    "Resistete alle ondate di zerg nemiche mentre aiutate le vostre. Gli zerg attaccano gli eroi, per cui ingaggiateli con cautela."
+   ]
+  ],
+  "CursedHollow": [
+   [
+    "Conquistate i tributi",
+    "Il Signore dei Corvi crea periodicamente dei tributi. Conquistateli per la squadra!"
+   ],
+   [
+    "Maledite i nemici",
+    "Dopo che avrete conquistato tre tributi, il Signore dei Corvi maledirà i vostri nemici."
+   ],
+   [
+    "Forti e servitori maledetti",
+    "Le strutture maledette non possono attaccare e la Salute dei servitori maledetti è ridotta a 1."
+   ]
+  ],
+  "DragonShire": [
+   [
+    "Controllate gli altari",
+    "La vostra squadra deve controllare due altari per attivare la statua del Drago Cavaliere."
+   ],
+   [
+    "Liberate il Drago Cavaliere",
+    "Durante l'attivazione, portate un eroe alla statua per liberarlo dalla sua prigione."
+   ],
+   [
+    "Devastate i forti nemici",
+    "Sfruttate l'immenso potere del Drago per abbattere le strutture nemiche!"
+   ]
+  ],
+  "GardenOfTerror": [
+   [
+    "Generazione dei semi",
+    "La Regina Ombranera evoca periodicamente dei semi. Sconfiggete i Mutanti e raccoglieteli per la vostra squadra!"
+   ],
+   [
+    "Raccogliete i semi",
+    "Una volta raccolti tre semi, i Terrori Arborei compaiono all'istante in ogni corsia."
+   ],
+   [
+    "Terrori Arborei",
+    "I Terrori Arborei possono disattivare le strutture nemiche, per cui combattete al loro fianco!"
+   ]
+  ],
+  "Hanamura": [
+   [
+    "Un solo carico",
+    "A intervalli regolari, al centro della mappa compare un carico che può essere conteso dalle squadre."
+   ],
+   [
+    "Scorta del carico",
+    "Rimanete accanto al carico per portarlo a destinazione. Impedite al nemico di fare lo stesso."
+   ],
+   [
+    "Bombardate il nemico",
+    "Una volta che il carico raggiunge la destinazione, aprirà il fuoco sulle strutture nemiche!"
+   ]
+  ],
+  "HauntedMines": [
+   [
+    "Avventuratevi sottoterra",
+    "Le Miniere Infestate saranno periodicamente accessibili e un'armata di non morti attende al loro interno."
+   ],
+   [
+    "Raccogliete i teschi",
+    "Eliminate i non morti e raccogliete i loro teschi per potenziare il Golem della vostra squadra!"
+   ],
+   [
+    "Scatenate i Golem",
+    "Quando una squadra raccoglie 55 teschi, sorgerà un Golem per squadra. La sua forza dipende dal numero di teschi raccolti dalla squadra: maggiore è il numero, maggiore sarà la forza del Golem!"
+   ]
+  ],
+  "InfernalShrines": [
+   [
+    "Attivate gli Altari",
+    "Gli Altari Infernali accumulano periodicamente potere. Attivateli e preparatevi allo scontro."
+   ],
+   [
+    "Sconfiggete i guardiani",
+    "Uccidete 40 guardiani prima dei nemici per evocare un possente Punitore."
+   ],
+   [
+    "Attenzione ai Punitori",
+    "I Punitori dispongono di uno tra tre poteri. Attenzione, attaccheranno per primi gli eroi."
+   ]
+  ],
+  "SkyTemple": [
+   [
+    "Conquistate i templi",
+    "I templi si attivano periodicamente. Rimanete al loro interno per conquistarne il potere."
+   ],
+   [
+    "Controllate i templi",
+    "Mantenete la posizione e il tempio scatenerà un potente attacco contro le strutture nemiche!"
+   ],
+   [
+    "Difendete i templi",
+    "I Guardiani tenteranno di strapparvi il controllo dei templi. Teneteli a bada per conservare il potere ottenuto!"
+   ]
+  ],
+  "TombOfTheSpiderQueen": [
+   [
+    "Raccogliete i gioielli",
+    "I servitori ragni nemici e gli eroi rilasciano gioielli alla morte. Raccoglietene il più possibile."
+   ],
+   [
+    "Consegnate i gioielli",
+    "Portate i gioielli presso uno degli altari della Regina Ragno o li perderete tutti alla morte!"
+   ],
+   [
+    "Evocate le Tessitrici",
+    "La squadra che per prima consegnerà abbastanza gioielli scatenerà le Tessitrici contro le difese nemiche."
+   ]
+  ],
+  "TowersOfDoom": [
+   [
+    "Nuclei protetti",
+    "I nuclei sono protetti da una barriera invulnerabile agli attacchi degli eroi. Per ottenere la vittoria, dovete attivare gli altari."
+   ],
+   [
+    "Attivate gli altari",
+    "Periodicamente, degli altari emergeranno nel campo di battaglia. Attivateli per fare in modo che le vostre torri aprano il fuoco sul nucleo nemico."
+   ],
+   [
+    "Conquistate le torri",
+    "Distruggete le torri nemiche per conquistarle. Se possedete più torri, conquistare un altare consentirà di infliggere più danni."
+   ]
+  ],
+  "Volskaya": [
+   [
+    "Punti di conquista",
+    "Alcuni punti si attivano periodicamente. Rimanete al loro interno per conquistarli e ottenere un mech gigante."
+   ],
+   [
+    "Controllate il Protettore",
+    "Il Protettore Triglav è comandato da due giocatori: un pilota e un mitragliere. Collaborate al meglio."
+   ],
+   [
+    "Distruggete ogni cosa",
+    "Le abilità dei Protettori infliggono terribili danni a strutture ed eroi. Sfruttateli per abbattere il nemico."
+   ]
+  ],
+  "WarheadJunction": [
+   [
+    "Generazione degli ordigni",
+    "Diversi ordigni nucleari vengono generati periodicamente sul campo di battaglia."
+   ],
+   [
+    "Raccolta degli ordigni",
+    "Raccogliete un ordigno per preparare un lancio nucleare. Sfruttatelo o sarà perso alla morte!"
+   ],
+   [
+    "Richiamate il tuono",
+    "Lanciate le testate per devastare le strutture nemiche."
+   ]
+  ],
+  "LostCavern": [
+   [
+    "Azione costante",
+    "Gli eroi non rigenerano Salute nell'area iniziale. La Pietra del Ritorno è disabilitata."
+   ],
+   [
+    "Globi rigeneranti",
+    "Dei globi rigeneranti appaiono periodicamente sulla mappa. Raccoglieteli per curarvi."
+   ],
+   [
+    "Distruggete il nucleo",
+    "Questo campo di battaglia non ha obiettivi aggiuntivi. Distruggete il nucleo dei nemici per vincere."
+   ]
+  ],
+  "SilverCity": [
+   [
+    "Azione costante",
+    "Gli eroi non rigenerano Salute nell'area iniziale. La Pietra del Ritorno è disabilitata."
+   ],
+   [
+    "Globi rigeneranti",
+    "Dei globi rigeneranti appaiono periodicamente sulla mappa. Raccoglieteli per curarvi."
+   ],
+   [
+    "Distruggete il nucleo",
+    "Questo campo di battaglia non ha obiettivi aggiuntivi. Distruggete il nucleo dei nemici per vincere."
+   ]
+  ],
+  "GardenArena": [
+   [
+    "Sconfiggete i Terrori Notturni",
+    "Uccidete le creature dei giardini per ottenere semi!"
+   ],
+   [
+    "",
+    "Raccogliete 100 semi per vincere."
+   ]
+  ],
+  "PunisherArena": [
+   [
+    "Attenzione ai Punitori",
+    "I Punitori attaccano altri Punitori o gli eroi. A ogni round le loro abilità cambiano."
+   ],
+   [
+    "Uccidete per vincere",
+    "Gli eroi nemici valgono 4 punti. Il Punitore nemico vale 10 punti."
+   ]
+  ],
+  "TempleArena": [
+   [
+    "Templi in continuo cambiamento",
+    "A ogni round, un diverso numero di templi si attiva durante lo scontro."
+   ],
+   [
+    "Scatenate il loro potere",
+    "Conquistate i templi per distruggere il nucleo nemico."
+   ]
+  ]
+ },
  "heroes": {
   "Abathur": "Abathur",
   "Alarak": "Alarak",

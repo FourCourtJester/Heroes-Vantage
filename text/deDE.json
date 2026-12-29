@@ -287,6 +287,276 @@
   "PunisherArena": "Bestraferarena",
   "TempleArena": "Tempelarena"
  },
+ "goals": {
+  "AlteracPass": [
+   [
+    "Gefängnisse",
+    "Nehmt das gegnerische Gefängnis ein, um eure Kavallerie auf den Weg zu bringen. Gefängnisse können von Helden und Dienern zurückerobert werden, also bewacht sie gut!"
+   ],
+   [
+    "Kavallerie",
+    "Die Kavallerie stürmt alle Wege entlang und erhöht den Schaden und die Bewegungsgeschwindigkeit naher verbündeter Helden."
+   ],
+   [
+    "Generäle",
+    "Statt Zitadellen gibt es Generäle, die sich gegen Angreifer zur Wehr setzen. Zerstörte Festungen verringern die Panzerung des jeweiligen Generals."
+   ]
+  ],
+  "BattlefieldOfEternity": [
+   [
+    "Ein endloser Kampf",
+    "Der himmlische Leutnant Ilarian und der Dämonenfürst Beleth bekämpfen sich in einem Krieg, der schon Jahrtausende währt."
+   ],
+   [
+    "Nimm es mit Unsterblichen auf",
+    "Verhilf dem Unsterblichen an deiner Seite zum Sieg über seinen Widersacher."
+   ],
+   [
+    "Verwüste gegnerische Forts",
+    "Stehe deinem Unsterblichen bei seinem vernichtenden Angriff auf die gegnerischen Gebäude bei!"
+   ]
+  ],
+  "BlackheartsBay": [
+   [
+    "Sammle Dublonen",
+    "Greif Schatztruhen und Söldner an, um Dublonen zu ergattern."
+   ],
+   [
+    "Gib Dublonen ab",
+    "Gib deine Dublonen bei Käpt'n Schwarzherz ab, sonst verlierst du sie alle, wenn dein Held stirbt!"
+   ],
+   [
+    "Bombardiere deine Gegner",
+    "Wenn er genug Dublonen von deinem Team erhalten hat, bombardiert Schwarzherz die Gebäude deiner Gegner!"
+   ]
+  ],
+  "BraxisHoldout": [
+   [
+    "Nimm die Signale ein",
+    "Zwei Signale werden in regelmäßigen Abständen aktiviert. Nimm mit deinem Team beide ein, um Zerg in euren Käfig zu locken."
+   ],
+   [
+    "Locke Zerg an",
+    "Sobald einer der zwei Käfige voll ist, öffnen sich beide und Wellen von Zerg strömen auf beide Basen zu."
+   ],
+   [
+    "Die Zerg sind los!",
+    "Wehre die gegnerischen Zerg ab und unterstütze deine eigenen. Sie greifen auch Helden an, also sei vorsichtig."
+   ]
+  ],
+  "CursedHollow": [
+   [
+    "Sammle Tribute",
+    "Der Rabenfürst erschafft regelmäßig Tribute. Sammle sie für dein Team!"
+   ],
+   [
+    "Verfluche deine Gegner",
+    "Wenn dein Team sich drei Tribute erkämpft hat, wird der Rabenfürst eure Gegner verfluchen!"
+   ],
+   [
+    "Verfluchte Forts und Diener",
+    "Verfluchte Gebäude greifen nicht an und verfluchte Diener haben nur 1 Lebenspunkt."
+   ]
+  ],
+  "DragonShire": [
+   [
+    "Kontrolliere die Schreine",
+    "Um die Statue des Drachenritters zu aktivieren, muss dein Team zwei Schreine kontrollieren!"
+   ],
+   [
+    "Befreie den Drachenritter",
+    "Ist die Statue aktiviert, kann ein Held den Drachenritter aus seinem Gefängnis befreien."
+   ],
+   [
+    "Verwüste gegnerische Forts",
+    "Mit der gewaltigen Macht des Drachen kannst du gegnerische Gebäude einstampfen!"
+   ]
+  ],
+  "GardenOfTerror": [
+   [
+    "Aussaat",
+    "Königin Nachtschatten lässt in regelmäßigen Abständen einen Samen erscheinen. Besiege die Unkrautler, die ihn verteidigen, und sammle ihn für dein Team ein!"
+   ],
+   [
+    "Sammle Samen ein",
+    "Wenn drei Samen eingesammelt wurden, erscheinen sofort drei Gartenungeheuer, die sich durch alle drei Wege wuchern."
+   ],
+   [
+    "Gartenungeheuer",
+    "Gartenungeheuer können gegnerische Gebäude außer Gefecht setzen, also greife gemeinsam mit ihnen an!"
+   ]
+  ],
+  "Hanamura": [
+   [
+    "Fracht sichern",
+    "In regelmäßigen Abständen erscheint eine Fracht in der Mitte des Schlachtfelds, die von beiden Teams gesichert werden kann."
+   ],
+   [
+    "Fracht begleiten",
+    "Bleib in der Nähe eurer Fracht und bring sie zu ihrem Ziel. Hindere den Gegner daran, dasselbe zu tun."
+   ],
+   [
+    "Gegner bombardieren",
+    "Sobald ein Team eine Fracht zu ihrem Ziel gebracht hat, bombardiert sie die gegnerischen Gebäude."
+   ]
+  ],
+  "HauntedMines": [
+   [
+    "Wage dich unter Tage",
+    "Von Zeit zu Zeit öffnen sich die Geisterminen und geben eine Armee aus Untoten frei!"
+   ],
+   [
+    "Sammle Schädel",
+    "Vernichte die Untoten und sammle ihre Schädel, um dem Golem deines Teams mehr Macht zu verleihen!"
+   ],
+   [
+    "Entfessle einen Golem",
+    "Sobald ein Team 55 Schädel gesammelt hat, erheben sich Golems für beide Teams. Je mehr Schädel dein Team sammelt, desto stärker wird euer Golem!"
+   ]
+  ],
+  "InfernalShrines": [
+   [
+    "Aktiviere die Schreine",
+    "Die Höllenschreine sammeln regelmäßig Energie an. Aktiviere sie und stell dich auf einen Kampf ein."
+   ],
+   [
+    "Bezwinge ihre Wächter",
+    "Töte mit deinem Team schneller als eure Gegner 40 Wächter, damit ein mächtiger Bestrafer eure Reihen stärkt."
+   ],
+   [
+    "Nimm dich vor den Bestrafern in Acht",
+    "Bestrafer haben eine von drei vernichtenden Kräften. Achtung: Helden werden von ihnen sofort aufs Korn genommen."
+   ]
+  ],
+  "SkyTemple": [
+   [
+    "Erobere die Tempel",
+    "Die Tempel werden in regelmäßigen Abständen aktiviert. Solange dein Held auf der Tempelplattform steht, kannst du ihre Macht nutzen!"
+   ],
+   [
+    "Halte die Tempel",
+    "Halte die Stellung, um einen vernichtenden Beschuss auf gegnerische Gebäude loszulassen."
+   ],
+   [
+    "Verteidige die Tempel",
+    "Die Wächter werden versuchen, deinem Team die Herrschaft über die Tempel zu entreißen. Schlage sie zurück, um die Macht der Tempel ungehindert zu nutzen!"
+   ]
+  ],
+  "TombOfTheSpiderQueen": [
+   [
+    "Sammle Juwelen",
+    "Gegnerische Spinnendiener und Helden lassen beim Tod magische Juwelen zurück. Sammle so viele, wie du kannst."
+   ],
+   [
+    "Gib Juwelen ab",
+    "Gib deine Juwelen an den Altären der Spinnenkönigin ab, sonst verlierst du sie alle, wenn dein Held stirbt!"
+   ],
+   [
+    "Rufe Netzweber herbei",
+    "Die Netzweber werden für das Team, das zuerst genügend Juwelen abgibt, die gegnerische Verteidigung in Schutt und Asche legen!"
+   ]
+  ],
+  "TowersOfDoom": [
+   [
+    "Geschützte Zitadellen",
+    "Beide Zitadellen sind durch eine Barriere geschützt, die von Helden nicht angegriffen werden kann. Um zu siegen, muss dein Team die Altäre aktivieren."
+   ],
+   [
+    "Aktiviere die Altäre",
+    "Altäre erscheinen regelmäßig an verschiedenen Orten auf dem Schlachtfeld. Aktiviere sie, damit die Türme deines Teams auf die gegnerische Zitadelle feuern."
+   ],
+   [
+    "Erobere die Glockentürme",
+    "Zerstöre gegnerische Türme, um sie zu erobern. Je mehr Türme dein Team kontrolliert, desto mehr Kugeln werden gefeuert, wenn du einen Altar aktivierst."
+   ]
+  ],
+  "Volskaya": [
+   [
+    "Kontrollpunkte",
+    "Kontrollpunkte werden ab und zu aktiviert. Stell dich auf einen Punkt, um ihn einzunehmen und die Kontrolle über einen riesigen Mech zu erlangen."
+   ],
+   [
+    "Steuert den Protektor",
+    "Im Triglav-Protektor haben zwei Spieler Platz, ein Pilot und ein Richtschütze. Arbeitet zusammen!"
+   ],
+   [
+    "Zerstört alles!",
+    "Der Protektor fügt Gebäuden und Helden unglaublich hohen Schaden zu. Vernichtet damit das gegnerische Team."
+   ]
+  ],
+  "WarheadJunction": [
+   [
+    "Nukleare Kriegsführung",
+    "Regelmäßig erscheinen mehrere Sprengköpfe auf dem Schlachtfeld."
+   ],
+   [
+    "Sammle Sprengköpfe",
+    "Sammle Sprengköpfe ein, um Nuklearraketen anfordern zu können. Setze Sprengköpfe rasch ein, denn sie gehen verloren, wenn dein Held stirbt!"
+   ],
+   [
+    "Fordere Nuklearschläge an",
+    "Feuere Nuklearraketen ab und zerstöre damit die Gebäude des Gegners."
+   ]
+  ],
+  "LostCavern": [
+   [
+    "Konstante Action",
+    "Helden werden im Startbereich nicht geheilt und Ruhesteine funktionieren nicht."
+   ],
+   [
+    "Regenerationskugeln",
+    "Auf dem Schlachtfeld erscheinen immer wieder Regenerationskugeln. Sammle sie ein, um geheilt zu werden."
+   ],
+   [
+    "Zerstöre die Zitadelle",
+    "Auf diesem Schlachtfeld gibt es keine zusätzlichen Ziele. Zerstöre einfach die Zitadelle des Gegners, um zu gewinnen!"
+   ]
+  ],
+  "SilverCity": [
+   [
+    "Konstante Action",
+    "Helden werden im Startbereich nicht geheilt und Ruhesteine funktionieren nicht."
+   ],
+   [
+    "Regenerationskugeln",
+    "Auf dem Schlachtfeld erscheinen immer wieder Regenerationskugeln. Sammle sie ein, um geheilt zu werden."
+   ],
+   [
+    "Zerstöre die Zitadelle",
+    "Auf diesem Schlachtfeld gibt es keine zusätzlichen Ziele. Zerstöre einfach die Zitadelle des Gegners, um zu gewinnen!"
+   ]
+  ],
+  "GardenArena": [
+   [
+    "Töte die Unkrautler",
+    "Töte die Gartenungeheuer und sammle ihre Samen."
+   ],
+   [
+    "",
+    "Sammle 100 Samen für dein Team, um zu gewinnen!"
+   ]
+  ],
+  "PunisherArena": [
+   [
+    "Vorsicht vor den Bestrafern",
+    "Die Bestrafer greifen abwechselnd einander oder die Helden an. Jede Runde wechseln die magischen Fähigkeiten der Bestrafer."
+   ],
+   [
+    "Kills sind der Schlüssel",
+    "Gegnerische Helden sind 4 Punkte wert. Der gegnerische Bestrafer ist 10 wert."
+   ]
+  ],
+  "TempleArena": [
+   [
+    "Sich verändernde Tempel",
+    "In jeder Runde kann eine andere Anzahl Tempel aktiviert werden."
+   ],
+   [
+    "Entfessle ihre Macht",
+    "Nimm die Tempel ein und zerstöre die Zitadelle des Gegners."
+   ]
+  ]
+ },
  "heroes": {
   "Abathur": "Abathur",
   "Alarak": "Alarak",

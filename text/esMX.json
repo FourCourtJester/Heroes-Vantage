@@ -287,6 +287,276 @@
   "PunisherArena": "Arena del castigador",
   "TempleArena": "Arena del Templo"
  },
+ "goals": {
+  "AlteracPass": [
+   [
+    "Campamentos de prisioneros",
+    "Captura el campamento de prisioneros enemigo para invocar a tu caballería. Los campamentos pueden ser recapturados por héroes y esbirros, ¡así que vigílalos bien!"
+   ],
+   [
+    "Caballería",
+    "Los soldados de la caballería cargan por cada vía cuando son invocados otorgando un incremento de daño y velocidad de movimiento a los héroes aliados cercanos."
+   ],
+   [
+    "Generales",
+    "El núcleo de cada equipo ha sido reemplazado por un general que lucha contra los enemigos atacantes. Destruir una fortaleza reduce la Armadura del general."
+   ]
+  ],
+  "BattlefieldOfEternity": [
+   [
+    "Lucha contra inmortales",
+    "El lugarteniente angelical Ilarian y el señor demoníaco Beleth están trabados en una batalla sin fin."
+   ],
+   [
+    "Derrota a los enemigos",
+    "Ayuda a tu inmortal aliado a luchar contra su enemigo y alzarse con la victoria."
+   ],
+   [
+    "Devasta los fuertes",
+    "¡Lucha codo a codo con tu inmortal mientras desata el caos contra las estructuras enemigas!"
+   ]
+  ],
+  "BlackheartsBay": [
+   [
+    "Junta doblones",
+    "Ataca cofres del tesoro y mercenarios para recoger doblones."
+   ],
+   [
+    "Entrega los doblones",
+    "¡Entrega tus doblones a Almanegra, o los dejarás caer cuando mueras!"
+   ],
+   [
+    "Bombardea a tus enemigos",
+    "Después de recibir suficientes doblones de tu equipo, Almanegra bombardeará las estructuras de tu enemigo."
+   ]
+  ],
+  "BraxisHoldout": [
+   [
+    "Captura los faros",
+    "Se activarán dos faros periódicamente. Captura los dos para llenar tu celda de contención con zerg."
+   ],
+   [
+    "Llena las celdas de contención",
+    "Cuando alguna de las celdas de contención esté llena, las dos se abrirán y liberarán oleadas de zerg contra la base de los equipos."
+   ],
+   [
+    "Acometida zerg",
+    "Resiste contra los zerg enemigos y ayuda a los tuyos. Ellos atacarán a los héroes, así que enfréntalos con cuidado."
+   ]
+  ],
+  "CursedHollow": [
+   [
+    "Recolecta Tributos",
+    "Lord Cuervo crea Tributos periódicamente. ¡Reúnelos para tu equipo!"
+   ],
+   [
+    "Maldice a tus enemigos",
+    "¡Después de capturar tres Tributos, Lord Cuervo maldecirá a tus enemigos!"
+   ],
+   [
+    "Fuertes y esbirros malditos",
+    "Las estructuras malditas no atacan, y la salud de los esbirros malditos se reduce a 1 de salud."
+   ]
+  ],
+  "DragonShire": [
+   [
+    "Controla los sagrarios",
+    "¡Hay dos sagrarios que tu equipo debe controlar para activar la estatua del Caballero dragón!"
+   ],
+   [
+    "Libera al Caballero dragón",
+    "Mientras está activada, ¡lleva a un héroe a la estatua para liberarlo de su prisión!"
+   ],
+   [
+    "Devasta los fuertes enemigos",
+    "¡Utiliza el inmenso poder del Dragón para arrasar con las estructuras enemigas!"
+   ]
+  ],
+  "GardenOfTerror": [
+   [
+    "Engendración de semillas",
+    "La Reina Sombranegra invocará una semilla periódicamente. ¡Derrota a sus defensores reptantes y consíguela para tu equipo!"
+   ],
+   [
+    "Recoge semillas",
+    "Tras conseguir tres semillas, los Terrores agrestes inmediatamente avanzarán bajo tierra por cada vía."
+   ],
+   [
+    "Terrores agrestes",
+    "¡Los Terrores agrestes neutralizan las estructuras enemigas, así que lucha junto a ellos!"
+   ]
+  ],
+  "Hanamura": [
+   [
+    "Una sola carga",
+    "A intervalos regulares, aparece una carga en el centro del campo de batalla que puede ser disputada por ambos equipos."
+   ],
+   [
+    "Escolta la carga",
+    "Quédate cerca de la carga para moverla a su destino. Evita que el enemigo intente hacer lo mismo."
+   ],
+   [
+    "Bombardea al enemigo",
+    "Una vez que un equipo escolte la carga hasta su destino, ¡esta disparará a las estructuras del enemigo!"
+   ]
+  ],
+  "HauntedMines": [
+   [
+    "Aventúrate bajo tierra",
+    "¡Las Minas embrujadas se abrirán periódicamente con un ejército de no-muertos al acecho!"
+   ],
+   [
+    "Recoge las calaveras",
+    "¡Destruye a los no-muertos y recoge sus calaveras para fortalecer a tus gólems!"
+   ],
+   [
+    "Libera a los gólems",
+    "Una vez que un equipo recoja 55 calaveras, surgirán gólems para los dos equipos. ¡Cuantas más calaveras junte tu equipo, más fuerte será tu gólem!"
+   ]
+  ],
+  "InfernalShrines": [
+   [
+    "Activa los sagrarios",
+    "Los Sagrarios Infernales reúnen poder periódicamente. Actívalos y prepárate para la pelea."
+   ],
+   [
+    "Derrota a los guardianes",
+    "Asesina a 40 Guardianes antes que el enemigo para invocar un poderoso Castigador."
+   ],
+   [
+    "Cuídate del Castigador",
+    "Cada Castigador tiene uno de tres poderes devastadores posibles. Pero ten cuidado, pues concentran sus ataques sobre los héroes."
+   ]
+  ],
+  "SkyTemple": [
+   [
+    "Captura los templos",
+    "Los templos se activan regularmente. Quédate cerca de ellos para capturar su poder."
+   ],
+   [
+    "Conserva el control de los templos",
+    "¡Mantén tu posición y el templo desatará una descarga abrasadora sobre las estructuras de tus enemigos!"
+   ],
+   [
+    "Defiende los templos",
+    "Los guardianes se enfrentarán a tu equipo por el control de los templos. Mantenlos a raya para que el poder de los templos sea tuyo."
+   ]
+  ],
+  "TombOfTheSpiderQueen": [
+   [
+    "Recoge las gemas",
+    "Las arañas y héroes enemigos sueltan gemas mágicas cuando mueren. Reúne la mayor cantidad posible."
+   ],
+   [
+    "Entrega las gemas",
+    "¡Entrega tus gemas en uno de los altares de la Reina araña! Si mueres, las dejarás caer."
+   ],
+   [
+    "Invoca las tejerredes",
+    "El primer equipo que entregue la cantidad requerida de gemas liberará a las tejerredes, que los ayudarán a destruir las defensas enemigas."
+   ]
+  ],
+  "TowersOfDoom": [
+   [
+    "Núcleos protegidos",
+    "Ambos núcleos están protegidos por una barrera impenetrable para los héroes. Para alzarte con la victoria, debes activar los altares."
+   ],
+   [
+    "Activa los altares",
+    "Los altares se alzarán periódicamente por el campo de batalla. Actívalos para que tus campanarios disparen sobre el núcleo enemigo."
+   ],
+   [
+    "Captura los campanarios",
+    "Destruye los campanarios enemigos y captúralos para tu equipo. Cuantos más campanarios tengas, más daño infligirán los altares."
+   ]
+  ],
+  "Volskaya": [
+   [
+    "Puntos de captura",
+    "Los puntos de control se activan ocasionalmente. Párate dentro de ellos para capturarlos. La captura te otorga el control de un meca gigante."
+   ],
+   [
+    "Controla el Protector",
+    "El meca Protector Triglav es controlado por dos jugadores: un piloto y un artillero. ¡Trabajen conjuntamente!"
+   ],
+   [
+    "Destruye todo",
+    "Las habilidades del Protector infligen gran cantidad de daño tanto a héroes como a estructuras. Úsalo para devastar a tus enemigos."
+   ]
+  ],
+  "WarheadJunction": [
+   [
+    "Activación de ojivas nucleares",
+    "Varias ojivas nucleares aparecen periódicamente por el campo de batalla."
+   ],
+   [
+    "Recoge las ojivas nucleares",
+    "Recoge una ojiva nuclear para activar tu misil nuclear. ¡Úsala o la perderás al morir!"
+   ],
+   [
+    "El poder del trueno en tus manos",
+    "Lanza misiles nucleares para devastar las estructuras del equipo enemigo."
+   ]
+  ],
+  "LostCavern": [
+   [
+    "Acción constante",
+    "Los héroes no pueden sanarse en el área inicial. Las Piedras de hogar no funcionan."
+   ],
+   [
+    "Esferas de regeneración",
+    "Las esferas de regeneración aparecen por todo el campo de batalla. Recógelas para sanarte."
+   ],
+   [
+    "Destruye el Núcleo",
+    "No hay objetivos adicionales en el campo de batalla. Destruye el Núcleo del enemigo y gana."
+   ]
+  ],
+  "SilverCity": [
+   [
+    "Acción constante",
+    "Los héroes no pueden sanarse en el área inicial. Las Piedras de hogar no funcionan."
+   ],
+   [
+    "Esferas de regeneración",
+    "Las esferas de regeneración aparecen por todo el campo de batalla. Recógelas para sanarte."
+   ],
+   [
+    "Destruye el Núcleo",
+    "No hay objetivos adicionales en el campo de batalla. Destruye el Núcleo del enemigo y gana."
+   ]
+  ],
+  "GardenArena": [
+   [
+    "Derrota a los Terrores nocturnos",
+    "¡Mata a los monstruos del jardín para conseguir semillas!"
+   ],
+   [
+    "",
+    "¡Recoge 100 semillas para ganar!"
+   ]
+  ],
+  "PunisherArena": [
+   [
+    "Cuidado con los Castigadores",
+    "Los Castigadores se atacarán entre sí y a los héroes. Las habilidades mágicas del Castigador cambiarán en todas las rondas."
+   ],
+   [
+    "Asesinatos victoriosos",
+    "Los héroes enemigos valen 4 puntos. El Castigador enemigo vale 10."
+   ]
+  ],
+  "TempleArena": [
+   [
+    "Templos cambiantes",
+    "La cantidad de templos activados puede cambiar en todas las rondas."
+   ],
+   [
+    "Desata su poder",
+    "Captura los templos para destruir el núcleo de tu enemigo."
+   ]
+  ]
+ },
  "heroes": {
   "Abathur": "Abathur",
   "Alarak": "Alarak",

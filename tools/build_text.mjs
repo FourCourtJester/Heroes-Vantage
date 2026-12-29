@@ -266,6 +266,13 @@ const MAPS = {
   TempleArena: [GAME, loading('SkyTempleArena')],
 };
 
+// Where a battleground's loading screen goes by another name than its title.
+const GOALS = {
+  AlteracPass: loading('AlteracValley'),
+  BraxisHoldout: loading('HoldOut'),
+  GardenArena: loading('GardenOfTerrorArena'),
+};
+
 /** The game's own markup: styles, line breaks and colours, none of which are ours. */
 const plain = (value) =>
   value
@@ -441,6 +448,14 @@ async function build(root) {
         titles[title.toLowerCase()] = id;
       }
     }
+    // What the game tells of a battleground while it loads.
+    const goals = {};
+    for (const [id, [mod, name]] of Object.entries(MAPS)) {
+      const line = (part) => plain(strings(mod, locale).get(`${GOALS[id] ?? name}/${part}`) ?? '');
+      const told = [1, 2, 3].map((n) => [line(`Title${n}`), line(`Description${n}`)]).filter(([, text]) => text);
+      if (told.length) goals[id] = told;
+      else missing.push(`${locale} goals ${id}`);
+    }
     const heroes = {};
     for (const mod of heroMods) {
       for (const [name, value] of strings(mod, locale)) {
@@ -478,7 +493,7 @@ async function build(root) {
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
-      `${JSON.stringify({ words, maps, heroes: sorted(heroes), heroics: sorted(heroics), abilities: sorted(abilities) }, null, 1)}\n`
+      `${JSON.stringify({ words, maps, goals, heroes: sorted(heroes), heroics: sorted(heroics), abilities: sorted(abilities) }, null, 1)}\n`
     );
     writeFileSync(
       new URL(`../text/tips/${locale}.json`, import.meta.url),

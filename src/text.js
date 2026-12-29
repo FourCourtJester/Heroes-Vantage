@@ -5,7 +5,7 @@ import { spelled, tipOf } from './tips.js';
 
 const FALLBACK = 'enUS';
 
-let table = { words: {}, maps: {}, heroes: {}, heroics: {}, abilities: {} };
+let table = { words: {}, maps: {}, goals: {}, heroes: {}, heroics: {}, abilities: {} };
 let titles = {};
 let keys = {}; // ability -> the key it is on
 let tips = null; // what abilities do, once that is loaded
@@ -77,3 +77,6 @@ export function describe(which, level) {
   return tip ? spelled(tip, level, language()) : [];
 }
 export const mapName = ({ id, title }) => table.maps[id] ?? table.maps[titles[title.toLowerCase()]] ?? title;
+
+/** What a battleground is about: [title, text] for each of the game's lines, or none. */
+export const goalsOf = ({ id, title }) => table.goals[id] ?? table.goals[titles[title.toLowerCase()]] ?? [];

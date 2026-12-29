@@ -27,6 +27,14 @@ test('the help has words in every language', () => {
   }
 });
 
+test('every battleground of the usual modes is explained in every language', () => {
+  for (const locale of ['deDE', 'enUS', 'esES', 'esMX', 'frFR', 'itIT', 'koKR', 'plPL', 'ptBR', 'ruRU', 'zhCN', 'zhTW']) {
+    const { goals } = JSON.parse(readFileSync(new URL(`../text/${locale}.json`, import.meta.url), 'utf8'));
+    const whole = Object.values(goals).filter((lines) => lines.length === 3 && lines.every(([title, text]) => title && text));
+    assert.equal(whole.length, 17, locale);
+  }
+});
+
 test('keys are written as they are on the keyboard', () => {
   assert.deepEqual(['p', 'Ctrl+e', 'Alt+Enter', ' ', 'ArrowLeft', '-', 'Home'].map((key) => keyCap(key, 'Space')),
     ['P', 'Ctrl+E', 'Alt+Enter', 'Space', '←', '−', 'Home']);

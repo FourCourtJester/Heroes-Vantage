@@ -114,7 +114,7 @@ These are the game's own default keys for watching a replay, wherever a browser 
 - The game hides its timeline with Ctrl+T, which opens a tab in a browser. Here it is T.
 - V, S, L, H, Space, the arrows and Alt+Enter are this viewer's own.
 
-The help lists these keys and explains the signs the viewer draws, in your language. The match waits while it is open.
+The help lists these keys and explains the signs the viewer draws, in your language. The match waits while it is open. It ends with what the battleground is about, in the game's own words, which also stand over the map until the gates open.
 
 The replay box stays until you put it away, and then stays away until you bring it back. For a few seconds the tab it leaves behind says how. Every key works without it, and the viewer remembers your choice.
 

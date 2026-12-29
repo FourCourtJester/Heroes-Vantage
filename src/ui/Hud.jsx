@@ -6,6 +6,7 @@ import { t } from '../text.js';
 import About from './About.jsx';
 import Alerts from './Alerts.jsx';
 import Feed from './Feed.jsx';
+import Briefing from './Goals.jsx';
 import Help from './Help.jsx';
 import ReplayBox from './ReplayBox.jsx';
 import Scoreboard from './Scoreboard.jsx';
@@ -51,11 +52,12 @@ export default function Hud({ model, art }) {
       <TopBar model={model} art={art} covered={scores} />
       <Alerts model={model} covered={scores} />
       <Feed model={model} covered={scores} />
+      {!scores && <Briefing model={model} />}
       {scores && <Scoreboard model={model} art={art} />}
       <ReplayBox model={model} />
       <Notice model={model} />
       {!scores && <About model={model} />}
-      {help && <Help />}
+      {help && <Help map={model.map} />}
     </div>
   );
 }
