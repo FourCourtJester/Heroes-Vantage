@@ -7,14 +7,14 @@ export class Camera {
   constructor() {
     Object.assign(this, { x: 0, y: 0, zoom: 4, width: 1, height: 1, minZoom: 1, tween: null });
     this.box = { x0: 0, y0: 0, x1: 1, y1: 1 };
-    this.inset = { top: 0, bottom: 0 };
+    this.inset = { top: 0, bottom: 0, side: 0 };
   }
 
   /** The view that shows the whole battleground clear of the HUD. */
   home() {
     const { box, inset, width, height } = this;
     const room = Math.max(80, height - inset.top - inset.bottom);
-    const zoom = Math.min((width * 0.96) / (box.x1 - box.x0), room / (box.y1 - box.y0));
+    const zoom = Math.min((width - 2 * inset.side) / (box.x1 - box.x0), room / (box.y1 - box.y0));
     const shift = (inset.top - inset.bottom) / 2 / zoom;
     return { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 + shift, zoom };
   }

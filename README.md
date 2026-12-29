@@ -32,7 +32,7 @@ node tools/extract_assets.mjs "C:\Program Files (x86)\Heroes of the Storm"
 
 Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed.
 
-If you run the viewer from the same copy of the repository, reload the page and the pictures are there. On the public page, open **Use the game's own pictures** and choose your `pack/` folder. The few megabytes the viewer needs are kept in that browser and never uploaded. You can remove them in the same place.
+If you run the viewer from the same copy of the repository, reload the page and the pictures are there. On the public page, open **Use the game's own pictures** and choose your `pack/` folder. The 12 MB or so that the viewer needs are kept in that browser and never uploaded. You can remove them in the same place.
 
 Everything goes into `pack/`:
 
@@ -64,6 +64,10 @@ To take other pictures as well, add part of their name, such as `--also homescre
 | Change language | Globe button | |
 
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
+
+On a phone, hold it sideways for the largest map: the teams then stand on either side of it.
+
+While a replay opens, you see the name of its battleground, over the game's own loading-screen painting if you have [its pictures](#use-the-games-own-pictures).
 
 The viewer starts in your browser's language if the game has it, and remembers the one you choose.
 

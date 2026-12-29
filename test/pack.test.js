@@ -97,7 +97,7 @@ test('a minimap painted a little off is lined up with the walls', () => {
 const PACK = {
   heroes: { Vik: { portrait: 'vik.png' }, Bare: {} },
   units: { HeroErik: { portrait: 'erik.png', icon: 'x.png' }, HeroOlaf: { icon: 'olaf.png' } },
-  maps: { old: { minimap: { file: 'old.png' } }, now: { minimap: { file: 'now.png' } } },
+  maps: { old: { minimap: { file: 'old.png' } }, now: { minimap: { file: 'now.png' }, loading: 'now-painting.png' } },
   mapFiles: { abc: 'old' },
   titles: { 'dragon shire': 'now' },
 };
@@ -147,7 +147,7 @@ test('bushes are found among what stands on a map, and are packed behind the wal
 
 test('only what the viewer shows is kept of a pack', () => {
   const kept = useful(PACK);
-  const maps = Object.values(PACK.maps).flatMap((place) => [place.minimap?.file, place.ground]).filter(Boolean);
+  const maps = Object.values(PACK.maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]).filter(Boolean);
   assert.ok(maps.every((file) => kept.includes(file)));
   assert.ok(Object.values(PACK.heroes).every((hero) => !hero.portrait || kept.includes(hero.portrait)));
   assert.equal(new Set(kept).size, kept.length);

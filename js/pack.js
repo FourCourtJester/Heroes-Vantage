@@ -6,6 +6,7 @@ import { VIKINGS } from './model/units.js';
 const VERSION = 1;
 const HOME = new URL('../pack/', import.meta.url);
 const SHELF = 'pack'; // where a folder handed over is kept
+const PAINTING_WIDTH = 1600;
 const VIKING_UNITS = Object.fromEntries(Object.entries(VIKINGS).map(([type, label]) => [label, type]));
 
 const urlOf = (file) => new URL(file, HOME).href;
@@ -41,9 +42,31 @@ export function useful({ heroes, units, maps }) {
   const files = [
     ...Object.values(heroes).map((hero) => hero.portrait),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
-    ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground]),
+    ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
   ];
   return [...new Set(files.filter(Boolean))];
+}
+
+/**
+ * Paintings are far larger than any screen needs, and there is one for every battleground, so
+ * smaller copies are kept. One that can't be copied is left out: nothing depends on it.
+ */
+async function keepPaintings(files, put) {
+  const next = files.values();
+  const copy = async () => {
+    for (const [name, file] of next) {
+      try {
+        const image = await createImageBitmap(file, { resizeWidth: PAINTING_WIDTH, resizeQuality: 'high' });
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        image.close();
+        await put(name, await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.82 }));
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, copy)); // a few at a time, as each is big once opened
 }
 
 /** Keeps the pack in a folder the viewer chose. False when there is none in it. */
@@ -59,7 +82,10 @@ export async function keepPack(files) {
     await dropPack();
     const shelf = await caches.open(SHELF);
     const put = (file, from) => shelf.put(urlOf(file), new Response(from));
-    await Promise.all(useful(manifest).map((file) => byPath.has(folder + file) && put(file, byPath.get(folder + file))));
+    const paintings = new Set(Object.values(manifest.maps).map((place) => place.loading));
+    const found = useful(manifest).filter((file) => byPath.has(folder + file)).map((file) => [file, byPath.get(folder + file)]);
+    await Promise.all(found.filter(([file]) => !paintings.has(file)).map(([file, from]) => put(file, from)));
+    await keepPaintings(found.filter(([file]) => paintings.has(file)), put);
     await put('manifest.json', byPath.get(path)); // last, so that half a pack does not count
     return true;
   }
@@ -103,6 +129,13 @@ async function load(pack, file, made) {
   } catch {
     return null;
   }
+}
+
+/** The painting the game shows while a battleground loads, as {image, release}, or null. */
+export async function paintingFor(pack, map) {
+  const made = [];
+  const image = pack && (await load(pack, placeOf(pack.manifest, map)?.loading, made));
+  return image && { image, release: () => made.forEach((url) => URL.revokeObjectURL(url)) };
 }
 
 /** The pictures for a match, or null where there is none. */

@@ -122,7 +122,7 @@ test('the clock counts up to the gates opening', () => {
 test('the camera keeps the point under the pointer when zooming', () => {
   const camera = new Camera();
   camera.box = { x0: 0, y0: 0, x1: 200, y1: 180 };
-  camera.resize(1000, 700, { top: 100, bottom: 100 });
+  camera.resize(1000, 700, { top: 100, bottom: 100, side: 0 });
   camera.flyTo(camera.home(), 0, true);
   const before = camera.toMap(600, 400);
   camera.zoomAt(600, 400, 2);
@@ -131,6 +131,18 @@ test('the camera keeps the point under the pointer when zooming', () => {
   const [, north] = camera.toScreen(100, 180);
   const [, south] = camera.toScreen(100, 0);
   assert.ok(north < south, 'north is up');
+});
+
+test('the whole battleground stays clear of what stands around it', () => {
+  const camera = new Camera();
+  camera.box = { x0: 0, y0: 0, x1: 200, y1: 100 };
+  for (const [width, height] of [[600, 400], [900, 300]]) {
+    camera.resize(width, height, { top: 40, bottom: 60, side: 120 });
+    camera.flyTo(camera.home(), 0, true);
+    const [left, top] = camera.toScreen(0, 100);
+    const [right, bottom] = camera.toScreen(200, 0);
+    assert.ok(left > 119.9 && right < width - 119.9 && top > 39.9 && bottom < height - 59.9);
+  }
 });
 
 test('heroes in one match get different letters', () => {

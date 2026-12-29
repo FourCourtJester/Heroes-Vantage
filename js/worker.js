@@ -18,8 +18,8 @@ self.onmessage = async ({ data: buffer }) => {
   try {
     postMessage({ stages: STAGES, stage: 1 });
     const replay = await openReplay(buffer, loadJson);
-    postMessage({ stages: STAGES, stage: 2 });
     const map = { title: text(replay.details.m_title).trim(), file: replay.mapFile };
+    postMessage({ stages: STAGES, stage: 2, map });
     const walls = await groundFor(await openPack(), map);
     const report = (step) => postMessage({ stages: STAGES, stage: step === 'orders' ? 3 : 4 });
     const model = buildModel(replay, report, walls);

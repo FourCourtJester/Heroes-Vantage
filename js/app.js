@@ -1,9 +1,10 @@
 // Ties the page together: opens a replay, keeps the clock, and redraws from it.
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { heroesAt } from './model/moment.js';
-import { artFor, dropPack, keepPack, openPack } from './pack.js';
-import { locale, locales, startText, t, useLocale, writePage } from './text.js';
+import { artFor, dropPack, keepPack, openPack, paintingFor } from './pack.js';
+import { locale, locales, mapName, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
+import { Cover } from './view/cover.js';
 import { usePictures } from './view/dom.js';
 import { Hud } from './view/hud.js';
 import { MapView } from './view/map.js';
@@ -12,6 +13,7 @@ import { Scoreboard } from './view/scoreboard.js';
 const RATES = [0.5, 1, 2, 4, 8, 16];
 const SKIP = 10 * LOOPS_PER_SECOND;
 const IDLE_MS = 2800;
+const LOW = '(max-height: 500px) and (min-width: 560px)'; // a phone on its side, as in the stylesheet
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('map');
@@ -19,7 +21,9 @@ const camera = new Camera();
 const map = new MapView(canvas, camera);
 const hud = new Hud(goToHero);
 const scoreboard = new Scoreboard($('scoreboard'), goToHero);
+const cover = new Cover($('cover'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const low = matchMedia(LOW);
 
 let model = null;
 let time = 0; // game loops; the only clock there is
@@ -41,6 +45,7 @@ function open(file) {
   if (!file) return;
   setPlaying(false);
   worker?.terminate();
+  cover.drop();
   $('landing').hidden = false;
   tellProblem(null);
   $('status').textContent = t('loading');
@@ -48,6 +53,8 @@ function open(file) {
   const job = (worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
   const fail = (key) => {
     if (job !== worker) return;
+    cover.drop();
+    $('landing').hidden = false;
     $('status').textContent = '';
     tellProblem(key);
     document.body.classList.remove('loading');
@@ -56,8 +63,15 @@ function open(file) {
   job.onmessage = async ({ data }) => {
     if (job !== worker) return;
     if (data.error) fail(data.error);
-    else if (data.stage) $('status').textContent = `${t('loading')} ${data.stage}/${data.stages}`;
-    else {
+    else if (data.stage) {
+      const status = `${t('loading')} ${data.stage}/${data.stages}`;
+      $('status').textContent = status;
+      if (data.map) {
+        cover.show(mapName(data.map), paintingFor(pack, data.map));
+        $('landing').hidden = true;
+      }
+      cover.tell(status, data.stage / data.stages);
+    } else {
       job.terminate();
       const art = await artFor(pack, data.model);
       if (job === worker) start(data, art);
@@ -96,6 +110,7 @@ function start({ model: next, bounds, ground }, art) {
   setRate(1);
   setPlaying(true);
   document.activeElement?.blur();
+  cover.lift(calm.matches);
 }
 
 // The clock
@@ -159,12 +174,12 @@ function layout() {
   const ratio = devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
-  $('hud').style.setProperty('--under', `${$('top').offsetHeight + 10}px`);
-  camera.resize(width, height, {
-    top: $('top').offsetHeight + 48, // clear of the objective line too
-    bottom: $('replay-box').offsetHeight + 22,
-  });
-  $('hud').style.setProperty('--over', `${$('replay-box').offsetHeight + 24}px`);
+  const [top, bottom] = [$('top').offsetHeight, $('replay-box').offsetHeight];
+  $('hud').style.setProperty('--under', `${top + 10}px`);
+  $('hud').style.setProperty('--over', `${bottom + 24}px`);
+  // On a phone on its side the teams stand beside the map, and the objective beside the clock.
+  if (low.matches) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: document.querySelector('.roster').offsetWidth + 8 });
+  else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
   hud.drawMarks(ratio);
   dirty = true;
 }
