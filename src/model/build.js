@@ -9,7 +9,7 @@ import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
 import { trail } from './misha.js';
-import { deathAt, trackAt } from './moment.js';
+import { deathAt, pathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats, waiting } from './objectives.js';
 import { coreHealth, coresTally } from './shots.js';
 import { sieges } from './siege.js';
@@ -31,13 +31,14 @@ const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 // The game names a few battlegrounds differently in its records than in its files.
 const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
 
+const AWAY = 30 * LOOPS_PER_SECOND; // how long Misha may be off somewhere on an order
 const STAYING = ['site', 'pickup', 'shaft', 'undead']; // these see nothing and walk no lane
 
 /** @param ground {bytes, size} the battleground's walls, for readWalls, when the viewer has them */
 export function buildModel(replay, onProgress = () => {}, ground = null, abilities = null) {
   const ctx = readTracker(replay);
   onProgress('orders');
-  const input = readOrders(replay, ctx);
+  const input = readOrders(replay, ctx, namesFor(abilities, [replay.version?.m_build, replay.build]));
   onProgress('paths');
   // Not every mode records how large its map is.
   if (ground?.size.w) ctx.size ??= ground.size;
@@ -354,7 +355,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
       bodies: bodies.map((body, n) => {
         const deaths = lives[n];
         const aboard = [...rider].flatMap(([stint, who]) => (who === n ? [stint] : []));
-        const anchors = anchorsOf(body, deaths, [...aboard.flatMap(anchorsAboard), ...besideMisha(all, p)]);
+        const anchors = anchorsOf(body, deaths, [...aboard.flatMap(anchorsAboard), ...besideMisha(all, p, input.get(p))]);
         const commands = bodies.length === 1 ? input.get(p) : ordersFor(body, aboard, input.get(p));
         const out = {
           label: body.label,
@@ -456,7 +457,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
   const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
   const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
-  units.push(...mishas(all, { players: ctx.players, playersOut, input, names, walls, loops }));
+  units.push(...mishas(all, { players: ctx.players, playersOut, input, walls, loops }));
   units.sort((a, b) => a.born - b.born);
   const heroics = ctx.players.map((p, i) => {
     const commands = input.get(p).filter((c) => !aboardAt(p, c.loop)); // a vehicle's abilities are not the hero's
@@ -514,8 +515,29 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   return model;
 }
 
+/** What one of Rexxar's orders has his bear do, as trail in misha.js takes it. */
+function told(c, player, chase) {
+  if (c.pet === 'Charge') return { does: 'charge' };
+  if (c.pet) {
+    if (c.foe) return { does: 'fight', at: chase(c) };
+    if (player.heroes.includes(c.unit)) return { does: 'heel' };
+    return { does: c.unit?.type === MISHA && c.unit.player === player ? 'hold' : 'wait' };
+  }
+  if (c.kind === 'follow' && c.foe) return { does: 'join', at: chase(c) };
+  return { does: ['aim', 'cast'].includes(c.kind) ? null : 'leave' };
+}
+
 /** Every life of Rexxar's bear, as units to draw. */
-function mishas(all, { players, playersOut, input, names, walls, loops }) {
+function mishas(all, { players, playersOut, input, walls, loops }) {
+  const tracks = new Map(players.flatMap((p, i) => bodiesOf(p).flatMap((body, n) =>
+    body.parts.map(({ unit }) => [unit, playersOut[i].bodies[n]]))));
+  // Where something she attacks is, for as long as it stands.
+  const chase = (c) => {
+    const hero = tracks.get(c.unit);
+    if (hero) return (loop) => (deathAt(hero.deaths, loop) ? null : trackAt(hero.track, STEP, loop));
+    const gone = c.unit?.died ?? loops;
+    return (loop) => (loop >= gone ? null : c.unit?.points.length ? pathAt(c.unit.points, loop) : c);
+  };
   const lives = all.filter((u) => u.type === MISHA && u.player);
   return lives.flatMap((u) => {
     const i = players.indexOf(u.player);
@@ -525,7 +547,7 @@ function mishas(all, { players, playersOut, input, names, walls, loops }) {
       points: u.points,
       end: u.died ?? loops,
       owner: (loop) => (deathAt(body.deaths, loop) ? null : trackAt(body.track, STEP, loop)),
-      orders: input.get(u.player).filter((c) => c.x !== undefined && /^RexxarMisha/.test(abilityOf(names[i], c) ?? '')),
+      orders: input.get(u.player).map((c) => ({ loop: c.loop, x: c.x, y: c.y, ...told(c, u.player, chase) })).filter((o) => o.does),
       open: walls ? (x, y) => nearestOpen(walls, x, y, 6) ?? { x, y } : undefined,
     });
     return [{
@@ -536,12 +558,17 @@ function mishas(all, { players, playersOut, input, names, walls, loops }) {
 }
 
 /** Where Misha is recorded and Rexxar is not. He is never far from her, so it is as good as a sight of him. */
-function besideMisha(all, player) {
+function besideMisha(all, player, commands) {
+  const sent = commands.filter((c) => c.pet === 'Focus');
+  const beside = (loop) => {
+    const last = sent.findLast((c) => c.loop <= loop);
+    return !last || last.loop < loop - AWAY || player.heroes.includes(last.unit);
+  };
   const own = new Set(player.heroes.flatMap((u) => u.points.filter((_, i) => i % 3 === 0)));
   return all.filter((u) => u.type === MISHA && u.player === player).flatMap(({ points }) => {
     const seen = [];
     for (let i = 3; i < points.length; i += 3) { // the first is where she was born
-      if (!own.has(points[i])) seen.push({ loop: points[i], x: points[i + 1], y: points[i + 2] });
+      if (!own.has(points[i]) && beside(points[i])) seen.push({ loop: points[i], x: points[i + 1], y: points[i + 2] });
     }
     return seen;
   });

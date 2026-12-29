@@ -177,8 +177,10 @@ test('an attack made on the move is not taken for an ability', () => {
   const heal = Array.from({ length: 12 }, (_, i) => ({
     loop: i * 8, kind: 'aim', link: 300, slot: 0, x: 1, y: 1, foe: i % 3 ? false : undefined,
   }));
-  const commands = [...shots, ...heal];
+  const bear = shots.map((c) => ({ ...c, link: 150, pet: 'Focus' })); // Rexxar's orders to Misha
+  const commands = [...shots, ...heal, ...bear];
   nameAttacks(commands);
+  assert.ok(bear.every((c) => c.kind === 'aim'));
   assert.deepEqual([shots[0].kind, shots[1].kind], ['fight', 'follow']);
   assert.ok(heal.every((c) => c.kind === 'aim'));
 });

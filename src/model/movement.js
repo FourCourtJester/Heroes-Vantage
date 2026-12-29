@@ -79,9 +79,10 @@ function act(start, from, until, { commands, pace, route, walls }, haste = 1) {
       else if (c.kind === 'follow') {
         aimFor({ x: c.x, y: c.y, reach: c.foe ? pace.reach : FRIEND_REACH, speed: 1, foe: c.foe });
       } else if (c.kind === 'stop') aimFor(null);
+      else if (c.pet === 'Focus') continue; // he calls it out as he goes
       else if (c.kind === 'aim') {
         ride(false, loop);
-        aimFor(Math.hypot(c.x - x, c.y - y) > CAST_REACH ? { x: c.x, y: c.y, reach: CAST_REACH, speed: 1 } : null);
+        aimFor(!c.pet && Math.hypot(c.x - x, c.y - y) > CAST_REACH ? { x: c.x, y: c.y, reach: CAST_REACH, speed: 1 } : null);
         busy = Math.max(busy, loop + CAST_LOOPS);
       } else if (c.kind === 'cast') ride(false, loop);
       else if (c.kind === 'hearth') aimFor(null);
