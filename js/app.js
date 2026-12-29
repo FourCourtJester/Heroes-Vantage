@@ -1,6 +1,6 @@
 // Ties the page together: opens a replay, keeps the clock, and redraws from it.
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
-import { heroesAt } from './model/moment.js';
+import { deathAt, whereIs } from './model/moment.js';
 import { artFor, dropPack, keepPack, openPack, paintingFor } from './pack.js';
 import { locale, locales, mapName, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
@@ -13,13 +13,14 @@ import { Scoreboard } from './view/scoreboard.js';
 const RATES = [0.5, 1, 2, 4, 8, 16];
 const SKIP = 10 * LOOPS_PER_SECOND;
 const IDLE_MS = 2800;
+const HOLD_MS = 400; // how long a press on a hero is before it holds the camera on them
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // a phone on its side, as in the stylesheet
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('map');
 const camera = new Camera();
 const map = new MapView(canvas, camera);
-const hud = new Hud(goToHero);
+const hud = new Hud(goToHero, () => setLock(!locked));
 const scoreboard = new Scoreboard($('scoreboard'), goToHero);
 const cover = new Cover($('cover'));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,10 +33,12 @@ let playing = false;
 let dirty = true;
 let lastFrame = 0;
 let lastMove = 0;
+let gliding = false; // the camera is still on its way to whoever it follows
 let worker = null;
 let held = false; // the scoreboard is up for as long as Tab is down
 let pinned = false; // or until it is put away
 let touring = false; // the keyboard is moving through the controls
+let locked = false; // the camera stays on whoever is picked
 let pack = null; // the game's own pictures, if the viewer has them
 let problem = null; // the key of what went wrong opening a replay
 
@@ -98,6 +101,8 @@ function start({ model: next, bounds, ground }, art) {
   scoreboard.show(model);
   showScores(false, false);
   setSide(null);
+  pick(null);
+  setLock(false);
   $('landing').hidden = true;
   $('hud').hidden = false;
   canvas.hidden = false;
@@ -120,6 +125,8 @@ function frame(now) {
   const elapsed = Math.min(250, now - lastFrame);
   lastFrame = now;
   if (!model) return;
+  if (gliding) dirty = true;
+  gliding = false;
   if (playing) {
     time += (elapsed / 1000) * LOOPS_PER_SECOND * rate;
     if (time >= model.loops) {
@@ -131,6 +138,10 @@ function frame(now) {
   if (camera.tween) {
     camera.update(now);
     dirty = true;
+  }
+  if (dirty && locked && map.picked) {
+    const at = placeOf(map.picked);
+    if (at && camera.follow(at, now, calm.matches)) gliding = true;
   }
   const busy = document.querySelector('#replay-box:hover');
   document.body.classList.toggle('idle', playing && !busy && now - lastMove > IDLE_MS);
@@ -192,11 +203,45 @@ function pick(body) {
   dirty = true;
 }
 
+/** Where a hero body is, or lies, or will first appear. */
+function placeOf(body) {
+  const { team } = model.players.find((p) => p.bodies.includes(body));
+  return whereIs(body, model.step, time) ?? model.teams[team].hall;
+}
+
+/** Picks a hero out and goes to them: once, or for as long as the camera is locked. */
+function goTo(body) {
+  pick(body);
+  const at = placeOf(body);
+  if (locked) camera.release(); // to glide over to someone new
+  else if (at) flyTo({ x: at.x, y: at.y, zoom: camera.jumpZoom() });
+}
+
+/** Picks nobody. */
+function drop() {
+  letGo();
+  pick(null);
+}
+
+/** Of a hero with several bodies, the first that is alive. */
 function goToHero(player) {
-  pick(player.bodies[0]);
-  // A dead hero has no position, so go to where they fell or, later, to their hall.
-  const at = heroesAt(model, time).find((h) => h.player.index === player.index) ?? model.teams[player.team].hall;
-  if (at) flyTo({ x: at.x, y: at.y, zoom: camera.jumpZoom() });
+  goTo(player.bodies.find((b) => !deathAt(b.deaths, time)) ?? player.bodies[0]);
+}
+
+/** With nobody picked, the lock waits for whoever is picked next. */
+function setLock(on) {
+  locked = on;
+  camera.release();
+  hud.lock(on);
+  dirty = true;
+}
+
+/** Lets go of whoever is being followed. */
+const letGo = () => locked && map.picked && setLock(false);
+
+function goHome() {
+  letGo();
+  flyTo(camera.home());
 }
 
 function flyTo(target) {
@@ -225,15 +270,28 @@ function toggleFull() {
   else document.documentElement.requestFullscreen().catch(() => {});
 }
 
-// Pointer: drag to pan, pinch or wheel to zoom, click a hero to go there
+// Pointer: drag to pan, pinch or wheel to zoom, click a hero to go there, hold to stay there
 
 const pointers = new Map();
 let travelled = 0;
+let holding = 0; // the timer of a press that may become a hold
+let kept = false; // it did, so the rest of the press does nothing
 
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 1) travelled = 0;
+  clearTimeout(holding);
+  if (pointers.size > 1) return;
+  travelled = 0;
+  kept = false;
+  const hero = e.button === 0 && map.heroAt([e.clientX, e.clientY]);
+  if (!hero) return;
+  holding = setTimeout(() => {
+    if (travelled > 4) return;
+    kept = true;
+    setLock(true);
+    goTo(hero.body);
+  }, HOLD_MS);
 });
 
 canvas.addEventListener('pointermove', (e) => {
@@ -246,9 +304,10 @@ canvas.addEventListener('pointermove', (e) => {
       const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
       const was = Math.hypot(before[0] - other[0], before[1] - other[1]);
       const is = Math.hypot(spot[0] - other[0], spot[1] - other[1]);
-      camera.panBy(dx / 2, dy / 2);
+      if (!camera.trail) camera.panBy(dx / 2, dy / 2);
       if (was > 0) camera.zoomAt((spot[0] + other[0]) / 2, (spot[1] + other[1]) / 2, is / was);
-    } else if (travelled > 4) {
+    } else if (travelled > 4 && !kept) {
+      letGo();
       camera.panBy(dx, dy);
       canvas.classList.add('dragging');
     }
@@ -261,12 +320,13 @@ canvas.addEventListener('pointermove', (e) => {
 
 for (const type of ['pointerup', 'pointercancel']) {
   canvas.addEventListener(type, (e) => {
-    const click = type === 'pointerup' && pointers.size === 1 && travelled <= 4;
+    clearTimeout(holding);
+    const click = type === 'pointerup' && pointers.size === 1 && travelled <= 4 && !kept;
     const hero = click && map.heroAt([e.clientX, e.clientY]);
     pointers.delete(e.pointerId);
     canvas.classList.remove('dragging');
-    if (click) pick(hero?.body ?? null);
-    if (hero) flyTo({ x: hero.x, y: hero.y, zoom: camera.jumpZoom() });
+    if (hero) goTo(hero.body);
+    else if (click) drop();
   });
 }
 
@@ -290,7 +350,8 @@ for (const type of ['pointermove', 'pointerdown', 'keydown']) {
 $('play').addEventListener('click', () => setPlaying(!playing));
 $('slower').addEventListener('click', () => shiftRate(-1));
 $('faster').addEventListener('click', () => shiftRate(1));
-$('home').addEventListener('click', () => flyTo(camera.home()));
+$('home').addEventListener('click', goHome);
+$('lock').addEventListener('click', () => setLock(!locked));
 $('full').addEventListener('click', toggleFull);
 $('scores').addEventListener('click', () => showScores(false, !pinned));
 for (const team of [BLUE, RED]) $(`see-${team}`).addEventListener('click', () => setSide(map.side === team ? null : team));
@@ -308,10 +369,11 @@ const KEYS = {
   '-': () => shiftRate(-1),
   '+': () => shiftRate(1),
   '=': () => shiftRate(1),
-  0: () => flyTo(camera.home()),
+  0: goHome,
+  l: () => setLock(!locked),
   f: toggleFull,
   v: () => setSide(map.side === null ? BLUE : map.side === BLUE ? RED : null),
-  Escape: () => (held || pinned ? showScores(false, false) : pick(null)),
+  Escape: () => (held || pinned ? showScores(false, false) : drop()),
 };
 
 addEventListener('keydown', (e) => {
@@ -402,6 +464,7 @@ function writeWords() {
   hud.show(model);
   scoreboard.show(model);
   pick(map.picked);
+  hud.lock(locked);
   layout();
 }
 

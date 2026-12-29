@@ -5,7 +5,7 @@ import { LOOPS_PER_SECOND, STEP } from '../js/model/constants.js';
 import { buildTrack } from '../js/model/movement.js';
 import { findFights } from '../js/model/fights.js';
 import { findHeroic } from '../js/model/heroics.js';
-import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt } from '../js/model/moment.js';
+import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt, whereIs } from '../js/model/moment.js';
 import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
 import { RAYS, clarity, eyesAt, outline, plainInFog, reachOf } from '../js/model/sight.js';
@@ -485,4 +485,52 @@ test('the walls settle how far the painted ground goes', () => {
   assert.deepEqual(walled(31), [true, false], 'the wall is wild rock');
   assert.deepEqual(walled(36), [false, false]);
   assert.deepEqual(walled(60), [false, false], 'the far side of the wall');
+});
+
+const watching = () => {
+  const camera = new Camera();
+  camera.box = { x0: 0, y0: 0, x1: 200, y1: 200 };
+  camera.resize(1000, 800, { top: 0, bottom: 0, side: 0 });
+  return camera;
+};
+
+test('a camera that follows glides over, then moves exactly as its hero does', () => {
+  const camera = watching();
+  assert.ok(camera.follow({ x: 40, y: 60 }, 0));
+  assert.ok(camera.follow({ x: 41, y: 60 }, 200), 'still on its way');
+  assert.ok(!camera.follow({ x: 42, y: 61 }, 1000), 'there');
+  near(camera, 42, 61, 1e-9);
+  assert.equal(camera.zoom, camera.jumpZoom());
+  camera.follow({ x: 43, y: 62 }, 1016);
+  near(camera, 43, 62, 1e-9);
+});
+
+test('a camera that follows glides again when its hero jumps, unless motion is unwelcome', () => {
+  const camera = watching();
+  camera.follow({ x: 40, y: 60 }, 0, true);
+  near(camera, 40, 60, 1e-9);
+  assert.ok(camera.follow({ x: 140, y: 60 }, 16));
+  near(camera, 40, 60, 1e-9);
+  assert.ok(!camera.follow({ x: 140, y: 60 }, 1000));
+  near(camera, 140, 60, 1e-9);
+  camera.follow({ x: 20, y: 20 }, 1016, true);
+  near(camera, 20, 20, 1e-9);
+});
+
+test('zooming keeps whoever is followed in the middle, and keeps the zoom', () => {
+  const camera = watching();
+  camera.follow({ x: 40, y: 60 }, 0, true);
+  const before = camera.zoom;
+  camera.zoomAt(10, 10, 1.25);
+  camera.follow({ x: 40, y: 60 }, 16);
+  near(camera, 40, 60, 1e-9);
+  assert.ok(Math.abs(camera.zoom - before * 1.25) < 1e-9);
+  camera.release();
+  assert.equal(camera.trail, null);
+});
+
+test('a dead hero is where they fell until they return', () => {
+  const body = { track: buildTrack({ anchors: [{ loop: 0, x: 5, y: 5, spawn: true }], commands: [] }, 160).track, deaths: [{ loop: 64, until: 128, x: 9, y: 9 }] };
+  near(whereIs(body, STEP, 32), 5, 5);
+  near(whereIs(body, STEP, 100), 9, 9);
 });

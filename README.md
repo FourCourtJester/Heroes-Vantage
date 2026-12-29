@@ -65,6 +65,8 @@ To take other pictures as well, add part of their name, such as `--also homescre
 | Skip 10 seconds | Click the timeline | ← → |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
 | Go to a hero and pick them out | Click their portrait or their marker | |
+| Follow a hero | Hold on their marker, or click the padlock | L |
+| Stop following | Drag the map, or click the padlock again | L |
 | Stop picking them out | Click empty ground | Esc |
 | See the scoreboard | List button | Hold Tab |
 | See what one team could see | Eye under that team's score | V |
@@ -72,6 +74,8 @@ To take other pictures as well, add part of their name, such as `--also homescre
 | Show the whole map | Map button | 0 |
 | Full screen | Full-screen button | F |
 | Change language | Globe button | |
+
+With the padlock shut, clicking another hero moves the camera on to them, and zooming keeps them in the middle. When they die the camera waits where they fell, then goes to where they return.
 
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
 

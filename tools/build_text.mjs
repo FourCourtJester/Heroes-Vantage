@@ -40,6 +40,7 @@ const FROM_GAME = {
   },
   [GAME]: {
     close: 'UI/Wheel/Close',
+    lock: 'UI/Tooltip/LockCamera',
     'team.0': 'UI/HeroLeaderPanel/BlueTeam',
     'team.1': 'UI/HeroLeaderPanel/RedTeam',
     'wins.0': 'Param/Value/lib_UIUI_33023126',
@@ -197,6 +198,7 @@ const plain = (value) =>
     .replace(/%(\w+)%/g, '{$1}')
     .replace(/\s+/g, ' ')
     .replace(/\s*[:：]\s*$/, '')
+    .replace(/\s*[(（]\s*(Ctrl|Control) ?\+ ?\w\s*[)）]\s*$/i, '') // the game's shortcut, not ours
     .trim();
 
 /** Some names carry "(Mod)" in one wording or another, and some a stray capital. */

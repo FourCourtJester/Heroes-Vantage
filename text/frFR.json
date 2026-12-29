@@ -13,6 +13,7 @@
   "defeated": "{player} a perdu !",
   "fog": "Brouillard de guerre",
   "close": "Fermer",
+  "lock": "Activer/désactiver le verrouillage caméra",
   "team.0": "Équipe bleue",
   "team.1": "Équipe rouge",
   "wins.0": "L’ÉQUIPE BLEUE L’EMPORTE !",

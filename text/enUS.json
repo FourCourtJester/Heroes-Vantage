@@ -13,6 +13,7 @@
   "defeated": "{player} was defeated!",
   "fog": "Fog of War",
   "close": "Close",
+  "lock": "Toggle Camera Locking",
   "team.0": "Blue Team",
   "team.1": "Red Team",
   "wins.0": "BLUE TEAM WINS!",

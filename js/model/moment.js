@@ -90,6 +90,9 @@ export function pathAt(path, loop) {
   };
 }
 
+/** Where a hero body is, or where it lies until it returns, or null before it first appears. */
+export const whereIs = (body, step, loop) => deathAt(body.deaths, loop) ?? trackAt(body.track, step, loop);
+
 /** Every hero body on the map: alive ones, and the dead for as long as they fade. */
 export function heroesAt(model, loop) {
   const out = [];

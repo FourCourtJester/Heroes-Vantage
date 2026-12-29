@@ -1,7 +1,7 @@
 // The panels around the map. Like the map, each is redrawn from the current time alone.
 import { BLUE, LOOPS_PER_SECOND, RED } from '../model/constants.js';
 import { clockText, killsAt, levelAt } from '../model/moment.js';
-import { heroName, mapName, t } from '../text.js';
+import { heroName, mapName, t, writePage } from '../text.js';
 import { SLOTS, bannerKind, bannersAt, objectivesAt, planBanners } from './alerts.js';
 import { dressFace, make, write } from './dom.js';
 import { emblem } from './emblems.js';
@@ -40,6 +40,8 @@ function details(parts) {
   return line;
 }
 
+const padlock = () => $('lock').querySelector('svg').cloneNode(true);
+
 const crest = (name) => {
   const node = make('span', 'crest');
   node.append(emblem(name));
@@ -47,8 +49,10 @@ const crest = (name) => {
 };
 
 export class Hud {
-  constructor(onHero) {
+  /** `onHero(player)` runs when a portrait is chosen, `onLock()` when its padlock is. */
+  constructor(onHero, onLock) {
     this.onHero = onHero;
+    this.onLock = onLock;
     $('notice').querySelector('button').addEventListener('click', () => ($('notice').hidden = true));
     this.shown = {};
   }
@@ -74,10 +78,17 @@ export class Hud {
       button.title = `${heroName(player)}, ${player.ai ? t('computer') : player.name}`;
       button.addEventListener('click', () => this.onHero(player));
       const item = make('li');
-      item.append(button);
+      const lock = make('button', 'lock');
+      lock.type = 'button';
+      lock.dataset.label = 'lock';
+      lock.dataset.key = 'L';
+      lock.append(padlock());
+      lock.addEventListener('click', () => this.onLock());
+      item.append(button, lock);
       lists[player.team].append(item);
-      return { button, hex, mark, well, name, set: {} };
+      return { button, lock, hex, mark, well, name, set: {} };
     });
+    for (const list of lists) writePage(list);
     this.heroes = portraits(model);
     const map = mapName(model.map);
     write($('map-name'), map);
@@ -98,6 +109,11 @@ export class Hud {
       this.slots[i].button.classList.toggle('picked', on);
       this.slots[i].button.setAttribute('aria-pressed', on);
     });
+  }
+
+  /** Shows whether the camera is held on whoever is picked. */
+  lock(on) {
+    for (const node of [$('lock'), ...this.slots.map((s) => s.lock)]) node.setAttribute('aria-pressed', on);
   }
 
   update(loop, rate, calm) {

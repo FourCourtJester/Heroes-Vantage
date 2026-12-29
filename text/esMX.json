@@ -13,6 +13,7 @@
   "defeated": "¡{player} fue derrotado!",
   "fog": "Niebla de guerra",
   "close": "Cerrar",
+  "lock": "Activar y desactivar el bloqueo de cámara",
   "team.0": "Equipo azul",
   "team.1": "Equipo rojo",
   "wins.0": "¡EL EQUIPO AZUL GANA!",

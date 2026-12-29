@@ -1,11 +1,14 @@
 // Map coordinates to screen pixels, with zoom, pan and eased jumps. North is up.
 
 const TWEEN_MS = 550;
+const LEAP = 8; // map units; further than this between two frames is a jump, not a walk
 const MAX_ZOOM = 26; // pixels per map unit
+
+const ease = (t) => 1 - (1 - t) ** 3;
 
 export class Camera {
   constructor() {
-    Object.assign(this, { x: 0, y: 0, zoom: 4, width: 1, height: 1, minZoom: 1, tween: null });
+    Object.assign(this, { x: 0, y: 0, zoom: 4, width: 1, height: 1, minZoom: 1, tween: null, trail: null });
     this.box = { x0: 0, y0: 0, x1: 1, y1: 1 };
     this.inset = { top: 0, bottom: 0, side: 0 };
   }
@@ -48,9 +51,13 @@ export class Camera {
     this.clamp();
   }
 
-  /** Zooms while keeping the map point under (sx, sy) in place. */
+  /** Zooms while keeping the map point under (sx, sy) in place, or whoever is being followed. */
   zoomAt(sx, sy, factor) {
     this.tween = null;
+    if (this.trail) {
+      [sx, sy] = [this.width / 2, this.height / 2];
+      this.trail.zoom = null;
+    }
     const [mx, my] = this.toMap(sx, sy);
     this.zoom = Math.max(this.minZoom, Math.min(MAX_ZOOM, this.zoom * factor));
     const [nx, ny] = this.toMap(sx, sy);
@@ -65,6 +72,39 @@ export class Camera {
     else this.tween = { from: { x: this.x, y: this.y, zoom: this.zoom }, to, start: now };
   }
 
+  /**
+   * Keeps `at` in the middle of the screen; call it on every frame. The camera glides over
+   * at first, and again whenever `at` jumps, and otherwise moves exactly as `at` does.
+   * Returns whether it is still gliding.
+   */
+  follow(at, now, instant = false) {
+    this.tween = null;
+    const { trail } = this;
+    if (!trail || Math.hypot(at.x - trail.x, at.y - trail.y) > LEAP) {
+      this.trail = {
+        dx: this.x - at.x,
+        dy: this.y - at.y,
+        from: this.zoom,
+        zoom: trail ? trail.zoom : this.jumpZoom(),
+        start: now,
+      };
+    }
+    const { dx, dy, from, zoom, start } = this.trail;
+    const t = instant ? 1 : Math.min(1, (now - start) / TWEEN_MS);
+    const e = ease(t);
+    Object.assign(this.trail, { x: at.x, y: at.y });
+    this.x = at.x + dx * (1 - e);
+    this.y = at.y + dy * (1 - e);
+    if (zoom) this.zoom = from * (zoom / from) ** e;
+    if (t === 1) Object.assign(this.trail, { dx: 0, dy: 0, zoom: null });
+    return t < 1;
+  }
+
+  /** Stops following and stays where it is. */
+  release() {
+    this.trail = null;
+  }
+
   /** Close enough to follow a skirmish, but never zooms out. */
   jumpZoom() {
     return Math.max(this.zoom, Math.min(MAX_ZOOM, this.home().zoom * 2.2));
@@ -74,7 +114,7 @@ export class Camera {
     if (!this.tween) return;
     const { from, to, start } = this.tween;
     const t = Math.min(1, (now - start) / TWEEN_MS);
-    const e = 1 - (1 - t) ** 3;
+    const e = ease(t);
     this.x = from.x + (to.x - from.x) * e;
     this.y = from.y + (to.y - from.y) * e;
     this.zoom = from.zoom * (to.zoom / from.zoom) ** e;
