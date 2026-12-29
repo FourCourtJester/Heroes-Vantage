@@ -8,7 +8,7 @@ import { flushSync } from 'react-dom';
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { aboutAt } from './model/about.js';
 import { deathAt, whereIs } from './model/moment.js';
-import { artFor, dropPack, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
+import { artFor, dropPack, frontFor, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText, wantTips } from './text.js';
 import { twice } from './twice.js';
@@ -32,7 +32,8 @@ class Player {
     progress: null, // {stage, stages} of the replay being opened
     problem: null, // the key of what went wrong
     cover: null, // {map, painting, lifting}
-    pack: null, // the game's own pictures, if the viewer has them
+    pack: null, // the game's own pictures, if there are any
+    front: null, // the address of the one behind the first page
     model: null,
     art: null,
     playing: false,
@@ -485,6 +486,7 @@ class Player {
   async #findPack() {
     const pack = await openPack();
     this.set({ pack });
+    frontFor(pack).then((front) => this.set({ front }));
     await letterFrom(pack);
     this.map.widths.clear(); // of labels, as measured in the lettering before
     this.layout();

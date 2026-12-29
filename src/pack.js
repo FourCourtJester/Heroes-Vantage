@@ -1,6 +1,6 @@
-// Pictures, walls and lettering from the viewer's own copy of the game, as tools/extract_assets.mjs takes
-// them. They are Blizzard's, so the public page has none and never asks for them. A viewer can
-// hand over their own pack/ folder there: what is needed of it is kept in their browser.
+// Pictures, walls and lettering from the game, as tools/extract_assets.mjs takes them. They come
+// with the page, from public/pack/. A page without them has its own drawings to fall back on, and
+// a viewer can hand over a pack/ folder there: what is needed of it is kept in their browser.
 import { VIKINGS } from './model/units.js';
 
 const VERSION = 1;
@@ -12,26 +12,28 @@ const VIKING_UNITS = Object.fromEntries(Object.entries(VIKINGS).map(([type, labe
 const urlOf = (file) => new URL(file, HOME).href;
 const usable = (manifest) => (manifest?.version === VERSION ? manifest : null);
 
-/** The folder the viewer handed over, or else the one beside this page. Null without either. */
+/** The pack beside this page, or else the folder the viewer handed over. Null without either. */
 export async function openPack() {
-  try {
-    const shelf = (await self.caches?.has(SHELF)) && (await caches.open(SHELF));
-    const kept = shelf && (await shelf.match(urlOf('manifest.json')));
-    const manifest = kept && usable(await kept.json());
-    if (manifest) return { manifest, kept: true, read: (file) => shelf.match(urlOf(file)) };
-  } catch {
-    // Some private windows keep nothing.
-  }
-  if (HOME.hostname.endsWith('.github.io')) return null;
   try {
     const read = async (file) => {
       const response = await fetch(urlOf(file), { cache: 'no-cache' });
       return response.ok ? response : null;
     };
     const manifest = usable(await (await read('manifest.json'))?.json());
-    return manifest && { manifest, kept: false, read };
+    if (manifest) {
+      self.caches?.delete(SHELF).catch(() => {}); // one handed over earlier only takes up room now
+      return { manifest, kept: false, read };
+    }
   } catch {
-    return null; // the viewer has its own drawings to fall back on
+    // There is none, or the page is offline.
+  }
+  try {
+    const shelf = (await self.caches?.has(SHELF)) && (await caches.open(SHELF));
+    const kept = shelf && (await shelf.match(urlOf('manifest.json')));
+    const manifest = kept && usable(await kept.json());
+    return manifest ? { manifest, kept: true, read: (file) => shelf.match(urlOf(file)) } : null;
+  } catch {
+    return null; // some private windows keep nothing
   }
 }
 
@@ -180,6 +182,16 @@ export async function paintingFor(pack, map) {
   const made = [];
   const image = pack && (await load(pack, placeOf(pack.manifest, map)?.loading, made));
   return image && { image, release: () => made.forEach((url) => URL.revokeObjectURL(url)) };
+}
+
+// Those of the game's paintings that suit a first page: a scene, with no writing in it.
+const FRONT = ['alterac-pass', 'braxis-holdout', 'volskaya-foundry', 'warhead-junction'];
+
+/** One of them for the first page, another on another visit. Null without any. */
+export async function frontFor(pack) {
+  const files = FRONT.map((key) => pack?.manifest.maps[key]?.loading).filter(Boolean);
+  const image = await load(pack, files[Math.floor(Math.random() * files.length)], []);
+  return image?.src ?? null;
 }
 
 /** The pictures for a match, or null where there is none. */

@@ -3,5 +3,6 @@ node_modules/
 # Replays carry real players' names.
 *.StormReplay
 *.StormR
-pack/
+# Everything taken from the game. What the site shows of it is in public/pack/.
+/pack/
 dist/

@@ -2,24 +2,29 @@
 // hero portraits, talent and ability icons, minimap signs, each battleground's minimap and art, and
 // the typeface of the game's own screens.
 //
-//   node tools/extract_assets.mjs [game folder] [--out pack] [--also pattern]
+//   node tools/extract_assets.mjs [game folder] [--out pack] [--also pattern] [--site-only]
 //
 // The game folder is where the game is installed (the usual places are tried when it is left
-// out), or a folder unpacked from it with CascView. Under WSL, a Windows path is fine. An
-// installed game also needs:
+// out), or a folder unpacked from it with CascView. Under WSL, a Windows path is fine. It needs
+// two more packages, though an unpacked folder only needs the second:
 //
-//   npm install --no-save @jamiephan/casclib
+//   npm install --no-save @jamiephan/casclib sharp
 //
 // --also takes every other picture whose name has the pattern in it, such as homescreenbackground.
 //
-// All of it is Blizzard's. It goes into pack/, which git ignores: keep it on your machine.
+// Everything goes into pack/, which git ignores. What the site shows of it is then made small and
+// put into public/pack/, which is committed and published. To make only that again, from the pack
+// you already have:
+//
+//   node tools/extract_assets.mjs --site-only
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readCatalog, wantedArt } from './extract/catalog.mjs';
 import { readImage, writePng } from './extract/image.mjs';
 import { idAmong, readMap } from './extract/maps.mjs';
+import { publish, readSharp } from './extract/site.mjs';
 import { asLocal, openSource } from './extract/source.mjs';
 
 const USUAL = [
@@ -30,6 +35,7 @@ const USUAL = [
   '/Applications/Heroes of the Storm',
 ];
 const VERSION = 1;
+const SITE = fileURLToPath(new URL('../public/pack', import.meta.url));
 // Metronic, as the game's fontstyles.stormstyle names it: for running text, and for headings.
 const FONTS = { text: 'UI/Fonts/MetronicforBlizzard.otf', head: 'UI/Fonts/MetronicforBlizzard-Bold.otf' };
 
@@ -158,19 +164,31 @@ export async function extract({ source, out, also = null, say = () => {} }) {
 }
 
 function options(args) {
-  const found = { out: 'pack', also: null, game: null };
+  const found = { out: 'pack', also: null, game: null, siteOnly: false };
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out' || args[i] === '--also') {
       if (!args[i + 1]) throw new Error(`${args[i]} needs something after it`);
       found[args[i].slice(2)] = args[++i];
-    } else if (args[i].startsWith('--')) throw new Error(`There is no option ${args[i]}`);
+    } else if (args[i] === '--site-only') found.siteOnly = true;
+    else if (args[i].startsWith('--')) throw new Error(`There is no option ${args[i]}`);
     else found.game = args[i];
   }
   return found;
 }
 
+async function forSite(pack, sharp) {
+  const { files, bytes } = await publish({ pack, out: SITE, sharp });
+  console.log(`For the site: ${files} files, ${(bytes / 1e6).toFixed(1)} MB, in ${SITE}`);
+}
+
 async function main() {
-  const { game, out, also } = options(process.argv.slice(2));
+  const { game, out, also, siteOnly } = options(process.argv.slice(2));
+  const sharp = await readSharp(); // before the long part, in case it isn't there
+  if (siteOnly) {
+    if (!existsSync(join(out, 'manifest.json'))) throw new Error(`There is no pack in ${resolve(out)} yet. Run this without --site-only first.`);
+    await forSite(out, sharp);
+    return;
+  }
   const folder = game ? asLocal(game) : USUAL.map((path) => asLocal(path)).find((path) => existsSync(path));
   if (!folder) throw new Error('The game is not in the usual places. Say where it is:\n\n  node tools/extract_assets.mjs "path to Heroes of the Storm"');
   const source = await openSource(folder);
@@ -182,6 +200,7 @@ async function main() {
     console.log(`\nDone: ${pictures} pictures, and ${maps.length} battlegrounds, ${maps.filter((m) => m.minimap).length} with a minimap, in ${resolve(out)}`);
     console.log(Object.keys(manifest.fonts).length === Object.keys(FONTS).length ? 'The typeface of the game is there too.' : 'The typeface of the game could not be had, so the viewer keeps its own.');
     if (missing.length) console.log(`${missing.length} things the game names could not be had, which is normal for a few; missing.txt there lists them.`);
+    await forSite(out, sharp);
   } finally {
     source.close?.();
   }

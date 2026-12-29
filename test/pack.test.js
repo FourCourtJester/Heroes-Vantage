@@ -8,6 +8,7 @@ import { useful, wanted } from '../src/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
 import { idAmong, placeMinimap, readBushes, readGround, readMap } from '../tools/extract/maps.mjs';
+import { publish } from '../tools/extract/site.mjs';
 import { Source, asLocal, standIn } from '../tools/extract/source.mjs';
 
 /** A DDS of one 4 by 4 block. */
@@ -169,6 +170,54 @@ test('only what the viewer shows is kept of a pack', () => {
   assert.ok(!kept.includes(undefined) && !kept.includes(null));
   const fonts = { text: 'fonts/a.otf', head: 'fonts/b.otf' };
   assert.deepEqual(useful({ ...PACK, fonts }), [...kept, 'fonts/a.otf', 'fonts/b.otf']); // PACK is from before there were any
+});
+
+test('the site gets the part of a pack it shows, under names that fit', async () => {
+  const pack = mkdtempSync(join(tmpdir(), 'pack-'));
+  const out = join(pack, 'site');
+  const asked = {};
+  const sharp = (from) => {
+    const image = { resize: (how) => ((asked[from] = how.width), image), webp: () => image, toBuffer: async () => Buffer.from(`small ${from}`) };
+    return image;
+  };
+  const put = (file, text) => {
+    mkdirSync(join(pack, file, '..'), { recursive: true });
+    writeFileSync(join(pack, file), text);
+    return file;
+  };
+  try {
+    const manifest = {
+      version: 1, build: 5, talents: { T: put('art/t.png', 't'), Gone: 'art/gone.png' },
+      heroes: { A: { portrait: put('art/a.png', 'a'), draft: put('art/draft.png', 'draft'), talents: [['T', 1, 1]], abilities: [{ id: 'Q', icon: 'art/t.png' }, { id: 'W', icon: 'art/gone.png' }] } },
+      units: { Minion: { icon: put('art/minion.png', 'minion') } },
+      maps: {
+        one: { title: 'One. A map', size: { w: 1, h: 1 }, minimap: { file: put('maps/one/minimap.png', 'mini'), left: 2 }, ground: put('maps/one/ground.bin', 'walls'), preview: put('maps/one/preview.png', 'p'), loading: put('art/one.png', 'one') },
+        two: { title: 'Two', minimap: { file: 'maps/two/minimap.png', left: 2 } },
+      },
+      mapFiles: { abc: 'one' }, titles: { one: 'one' }, fonts: { text: put('fonts/m.otf', 'letters') },
+    };
+    put('manifest.json', JSON.stringify(manifest));
+    put('site/old.webp', 'from the last time');
+    assert.equal((await publish({ pack, out, sharp })).files, 6);
+    const site = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
+    assert.deepEqual(site, {
+      version: 1, build: 5, talents: { T: 'art/t.webp' },
+      heroes: { A: { portrait: 'art/a.webp', talents: [['T', 1, 1]], abilities: [{ id: 'Q', icon: 'art/t.webp' }] } },
+      units: {},
+      maps: { one: { title: 'One. A map', size: { w: 1, h: 1 }, minimap: { file: 'maps/one/minimap.webp', left: 2 }, ground: 'maps/one/ground.bin', loading: 'art/one.webp' }, two: { title: 'Two' } },
+      mapFiles: { abc: 'one' }, titles: { one: 'one' }, fonts: { text: 'fonts/m.otf' },
+    });
+    assert.deepEqual(asked, { one: 1600 }); // only the painting
+    assert.equal(readFileSync(join(out, 'art/one.webp'), 'utf8'), 'small one');
+    assert.equal(readFileSync(join(out, 'maps/one/ground.bin'), 'utf8'), 'walls');
+    assert.deepEqual(readdirSync(join(out, 'art')).sort(), ['a.webp', 'one.webp', 't.webp']);
+    assert.ok(!existsSync(join(out, 'old.webp')));
+    put('manifest.json', JSON.stringify({ version: 1, heroes: {}, units: {}, maps: {} }));
+    await assert.rejects(publish({ pack, out, sharp }), /no pictures/);
+    assert.ok(existsSync(join(out, 'art/a.webp'))); // a pack without any changes nothing
+  } finally {
+    rmSync(pack, { recursive: true, force: true });
+  }
 });
 
 test('a Windows path is found under WSL', () => {

@@ -34,12 +34,14 @@ npm run preview
 
 ## Use the game's own pictures
 
-The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. Its text is set in Metronic, the game's own typeface. It also learns where the walls are, so heroes walk round them and nobody sees through them. You need a copy of this repository, [set up to run](#run-it).
+The viewer shows the game's own hero portraits, a face for each of The Lost Vikings, ability icons, minimaps and paintings, and sets its text in Metronic, the game's typeface. It also learns from the game where the walls are, so heroes walk round them and nobody sees through them. All of that is in `public/pack/`, which is part of the built site.
 
-To read the installed game, add the one package that opens its files, then run the script. A later `npm install` takes that package away again, so repeat the first step if you need the script again.
+A script takes it out of an installed copy of the game. Run it again after a game patch, in a copy of this repository that is [set up to run](#run-it).
+
+Add two packages, one that opens the game's files and one that makes the pictures small, then run the script. A later `npm install` takes them away again, so repeat the first step if you need the script again.
 
 ```bash
-npm install --no-save @jamiephan/casclib
+npm install --no-save @jamiephan/casclib sharp
 ```
 
 ```bash
@@ -53,14 +55,18 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -w /app \
   --mount type=bind,src="$PWD",dst=/app \
   --mount type=bind,src="/mnt/c/Program Files (x86)/Heroes of the Storm",dst=/game,readonly \
   node:26-trixie-slim \
-  sh -c "npm install --no-save @jamiephan/casclib && node tools/extract_assets.mjs /game"
+  sh -c "npm install --no-save @jamiephan/casclib sharp && node tools/extract_assets.mjs /game"
 ```
 
-Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed.
+Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then only `sharp` is needed.
 
-If you run the viewer from the same copy of the repository, with `npm run dev`, reload the page and the pictures are there. They never become part of the built site. On the public page, open **Use the game's own pictures** and choose your `pack/` folder. The 12 MB or so that the viewer needs are kept in that browser and never uploaded. You can remove them in the same place.
+The script fills two folders. `pack/` holds everything it took and stays on your computer, because Git ignores it. `public/pack/` holds only what the viewer shows, as small WebP files of about 13 MB in all. Commit that one to put it on the site. To make it again from the `pack/` you already have, run:
 
-Everything goes into `pack/`:
+```bash
+node tools/extract_assets.mjs --site-only
+```
+
+The full folder looks like this:
 
 | Path | What it holds |
 | --- | --- |
@@ -70,9 +76,9 @@ Everything goes into `pack/`:
 | `pack/manifest.json` | Which picture belongs to which hero, unit, talent and battleground, by the names replays use |
 | `pack/missing.txt` | What could not be had, and why |
 
-To take other pictures as well, add part of their name, such as `--also homescreenbackground`. Run the script again after a game patch, then choose the folder again if you use the public page.
+To take other pictures into `pack/` as well, add part of their name, such as `--also homescreenbackground`.
 
-**Keep `pack/` to yourself.** The pictures and the typeface are not ours to share. Git ignores the folder, and a viewer hosted on `github.io` never looks for one beside the page.
+**To publish without them,** delete `public/pack/`, or only `public/pack/fonts/` for the typeface. The viewer then draws the ground from the match, shows heroes by their initials and sets its text in Saira. The first page of such a site offers viewers **Use the game's own pictures**, where they can choose a `pack/` folder of their own. What the viewer needs of it is kept in their browser and never uploaded.
 
 ## Controls
 
@@ -167,13 +173,13 @@ Replays from a newer game version than the viewer has been checked with still op
 | `src/decode/` | Opens the replay archive and decodes its events |
 | `src/model/` | Turns events into a timeline that can be read at any moment |
 | `src/view/` | The camera, and everything drawn on a canvas |
-| `src/pack.js` | Finds the game's own pictures and walls for a match, if you have taken them, and keeps a folder chosen on the page |
+| `src/pack.js` | Finds the game's pictures and walls for a match, and keeps a folder chosen on a page that came without them |
 | `src/text.js` | The words on screen, in the chosen language |
 | `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`), for each language, as JSON |
 | `abilities.json` | What the numbers for abilities in replays stand for, in each game version |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
 | `tools/` | Scripts that take pictures, words and event layouts from the game's files |
-| `public/` | Files that go into the site as they are: the icon and the licences |
+| `public/` | Files that go into the site as they are: the icon, the licences and, in `public/pack/`, what the viewer shows of the game |
 
 The page is made with [React](https://react.dev), [Tailwind](https://tailwindcss.com) and [Vite](https://vite.dev). Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
 
@@ -222,7 +228,7 @@ node tools/build_abilities.mjs 98858=path/to/heroesofthestorm_gamedata
 - The archive and event decoders in `src/decode/vendor/` are from [HotSixors](https://github.com/k-jboon/hotsixors) by Klaas-Jan Boon, under the [MIT licence](public/licenses/hotsixors-MIT.txt). `mpq.js` derives from mpyq by Aku Kotkavuo, and its licence is in the file.
 - The event layouts are from [heroprotocol](https://github.com/Blizzard/heroprotocol) by Blizzard Entertainment, under the [MIT licence](public/licenses/heroprotocol-MIT.txt).
 - Hero, map and objective names, and most banner text, are Blizzard Entertainment's own wording from the game, by way of [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata).
-- The typeface on the site is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](public/licenses/saira-OFL.txt).
+- The typeface for whatever Metronic lacks is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](public/licenses/saira-OFL.txt).
 - The built site includes React, under the MIT licence. The build writes that licence, and those of any other package it includes, to `licenses/packages.md`.
 
-This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. It contains no game art.
+This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. The pictures and the typeface in `public/pack/` belong to Blizzard Entertainment and their other owners. They are shown here for fans of the game and are not offered for reuse.

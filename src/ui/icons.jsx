@@ -18,8 +18,14 @@ const ICONS = {
   follow: 'M12 5a7 7 0 100 14 7 7 0 000-14zm0 2.400a4.600 4.600 0 110 9.200 4.600 4.600 0 010-9.200zM10.900 1.500h2.200V7h-2.200zM10.900 17h2.200v5.500h-2.200zM1.500 10.900H7v2.200H1.500zM17 10.900h5.500v2.200H17zM10.400 10.400h3.200v3.200h-3.200z',
 };
 
-const Drawing = ({ d, className }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+// The same two as on the author's other sites, on a 16 by 16 grid.
+const SUPPORT = {
+  heart: 'M8 14.25s-5.6-3.35-6.7-6.75C.5 5 2.1 2.5 4.6 2.5 6 2.5 7.2 3.3 8 4.45 8.8 3.3 10 2.5 11.4 2.5c2.5 0 4.1 2.5 3.3 5-1.1 3.4-6.7 6.75-6.7 6.75Z',
+  mug: 'M2 3.25A.75.75 0 0 1 2.75 2.5h7.5a.75.75 0 0 1 .75.75V4h.75a2.75 2.75 0 0 1 0 5.5H11v1.25A2.75 2.75 0 0 1 8.25 13.5h-3.5A2.75 2.75 0 0 1 2 10.75Zm9 4.75h.75a1.25 1.25 0 0 0 0-2.5H11Z',
+};
+
+const Drawing = ({ d, className, grid = 24 }) => (
+  <svg viewBox={`0 0 ${grid} ${grid}`} aria-hidden="true" className={className}>
     <path d={d} fillRule="evenodd" />
   </svg>
 );
@@ -27,3 +33,5 @@ const Drawing = ({ d, className }) => (
 export const Icon = ({ name, className = 'size-[22px] fill-current' }) => <Drawing d={ICONS[name]} className={className} />;
 
 export const Emblem = ({ name, className }) => <Drawing d={PATHS[name]} className={className} />;
+
+export const SupportIcon = ({ name, className }) => <Drawing d={SUPPORT[name]} grid={16} className={className} />;
