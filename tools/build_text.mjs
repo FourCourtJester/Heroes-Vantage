@@ -6,7 +6,8 @@
 // https://github.com/jamiephan/HeroesOfTheStorm_Gamedata; its text and its tables are read.
 // Words come from the game wherever it has them, so the viewer says what the game says.
 // The rest are in tools/own_words.mjs.
-// text/tips/ has what each ability does, apart from the rest as only a replay needs it.
+// text/tips/ has what each ability does, apart from the rest as only a replay needs it, and
+// text/talents/ what each talent is called and does, which only the scoreboard needs.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { attributes, readCatalog } from './extract/catalog.mjs';
@@ -41,6 +42,7 @@ const FROM_GAME = {
     computer: 'AI/Name/Computer',
     atLevel: 'UI/ScoreScreen/Level',
     gameTime: 'UI/ScreenScore/GameTime',
+    summary: 'UI/ScreenScore/SummaryButton',
     defeated: 'UI/PlayerMessage/WasDefeated',
     fog: 'UI/HelpGameMechanic_FogofWar_Name',
   },
@@ -75,13 +77,8 @@ const FROM_GAME = {
     'about.score.damageTaken': 'ScoreValue/Tooltip/DamageTaken',
     'about.score.xp': 'ScoreValue/Tooltip/ExperienceContribution',
     stats: 'UI/HeroLeaderPanel/StatsToggleButton',
-    'xp.title': 'UI/XPContribution/Title',
-    'xp.total': 'UI/XPContribution/Total',
-    'xp.minions': 'UI/XPContribution/Minions',
+    talents: 'UI/HeroLeaderPanel/TalentsToggleButton',
     'xp.camps': 'UI/XPContribution/Mercenaries',
-    'xp.structures': 'UI/XPContribution/Structures',
-    'xp.heroes': 'UI/XPContribution/Heroes',
-    'xp.passive': 'UI/XPContribution/Passive',
     dead: 'Param/Value/lib_UIUI_5CE53894',
     fort: 'Unit/Name/TownTownHallL2',
     keep: 'Unit/Name/TownTownHallL3',
@@ -325,6 +322,12 @@ function heroicButtons(catalog) {
   return buttons;
 }
 
+/** Every talent with its button. Those no hero has any more are still in older replays. */
+function talentButtons(catalog) {
+  const current = new Set(catalog.ids('CHero').flatMap((id) => catalog.all('CHero', id, 'TalentTreeArray')).map(({ Talent }) => Talent));
+  return [...catalog.ids('CTalent')].map((id) => ({ id, button: catalog.value('CTalent', id, 'Face') ?? id, current: current.has(id) }));
+}
+
 /** The abilities that abilities.json can tell apart, each with its button. */
 function abilityButtons(catalog) {
   const { heroes, talents } = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8'));
@@ -394,16 +397,19 @@ function tip(value, numbers, locale) {
   // Some entries are written as a cell of a table, in quotes that double those inside.
   const text = value
     .replace(/^"(.*)"$/s, (all, inside) => inside.replaceAll('""', '"'))
+    .replace(/ ?»(?=\s*\/>)/g, '"') // French quotes have found their way into the markup
     .replace(/<d\s+(?:ref|const)\s*=\s*"([^"]*)"([^>]*)>/gi, (all, formula, more) => {
       const { value: base, grows, steady } = numbers.told(formula);
       if (!Number.isFinite(base) || !steady) lost.push(formula);
-      if (!grows) return rounded(base, more).toLocaleString(`${locale.slice(0, 2)}-${locale.slice(2)}`, { useGrouping: false, maximumFractionDigits: 4 });
+      // None falls with the level: a shield measured against the health beside it grows along with it.
+      if (!(grows > 0)) return rounded(base, more).toLocaleString(`${locale.slice(0, 2)}-${locale.slice(2)}`, { useGrouping: false, maximumFractionDigits: 4 });
       const places = /pre[ci]+sion\s*=\s*"([1-9])/i.exec(more)?.[1];
       return `${Number(base.toFixed(4))}~${Number((grows * 100).toFixed(3))}${places ? `~${places}` : ''}`;
     })
     .replace(/<lang\s+rule="(\w+)"[^>]*>([^<]*)<\/lang>/gi, (all, rule, forms, at, whole) =>
       agreeing(rule, forms.split(',').map((form) => form.replaceAll('|c|', ',')), whole.slice(0, at).replace(/<[^>]*>/g, ''), locale))
     .replace(/<\/?n\s*\/?>/gi, '\n')
+    .replace(/<(?=[\d<])/g, '') // a bracket too many before a number
     .replace(/<c\s[^>]*>/gi, '[')
     .replace(/<\/c>/gi, ']')
     .replace(/<[^>]*>/g, '')
@@ -421,8 +427,9 @@ async function build(root) {
   const numbers = await readNumbers(source);
   const heroicOnes = heroicButtons(catalog);
   const abilityOnes = abilityButtons(catalog);
+  const talentOnes = talentButtons(catalog);
   const keys = await abilityKeys(source, new Set(Object.keys(abilityOnes)));
-  mkdirSync(new URL('../text/tips/', import.meta.url), { recursive: true });
+  for (const folder of ['tips', 'talents']) mkdirSync(new URL(`../text/${folder}/`, import.meta.url), { recursive: true });
   const mods = existsSync(join(root, 'mods')) ? join(root, 'mods') : root;
   const cache = new Map();
   const strings = (mod, locale) => {
@@ -479,12 +486,12 @@ async function build(root) {
       }
     }
     const said = (name) => heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
-    const told = (button, whose) => {
+    const told = (button, whose, current = true) => {
       const value = said(tipEntry(catalog, button));
       if (!value) return;
       const { text, lost } = tip(value, numbers, locale);
       // Better nothing than a hole in a sentence.
-      if (lost.length) missing.push(...lost.map((formula) => `${locale} number for ${whose}: ${formula}`));
+      if (lost.length) missing.push(...(current ? lost : []).map((formula) => `${locale} number for ${whose}: ${formula}`));
       else return text;
     };
     const heroics = {};
@@ -505,6 +512,14 @@ async function build(root) {
       tips.heroics[talent] = same.has(text) ? `=${same.get(text)}` : text;
       if (!text) missing.push(`${locale} what ${talent} does`);
     }
+    const talents = { names: {}, tips: {} };
+    for (const { id, button, current } of talentOnes) {
+      const value = said(nameEntry(catalog, button));
+      const text = value && told(button, id, current);
+      if (value) talents.names[id] = plain(value);
+      if (text) talents.tips[id] = text;
+      if (current && !text) missing.push(`${locale} ${value ? 'what' : 'talent'} ${id}`);
+    }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
@@ -513,6 +528,10 @@ async function build(root) {
     writeFileSync(
       new URL(`../text/tips/${locale}.json`, import.meta.url),
       `${JSON.stringify({ abilities: sorted(tips.abilities), heroics: sorted(tips.heroics) }, null, 1)}\n`
+    );
+    writeFileSync(
+      new URL(`../text/talents/${locale}.json`, import.meta.url),
+      `${JSON.stringify({ names: sorted(talents.names), tips: sorted(talents.tips) }, null, 1)}\n`
     );
   }
   writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys }, null, 1)}\n`);

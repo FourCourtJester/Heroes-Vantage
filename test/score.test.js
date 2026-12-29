@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { lastBlow } from '../src/model/build.js';
-import { killsAt, scoreAt, talentLead, xpAt } from '../src/model/moment.js';
-import { COLUMNS, LATE, SOURCES, readTotals, settleKills, xpSample } from '../src/model/score.js';
+import { killsAt, picksAt, scoreAt, talentLead } from '../src/model/moment.js';
+import { COLUMNS, LATE, readTotals, settleKills } from '../src/model/score.js';
 import { bests, nextSort, ranked } from '../src/view/tally.js';
 
 const death = (loop, killers, killer = -1, alone = false) => ({ loop, killers, killer, alone });
@@ -66,13 +66,10 @@ test('the final totals say whose kill it was when a tower landed the last blow',
   assert.deepEqual(game([1, 0], [[-1, 0, 1]], { heroId: 'DVa' }), [-1]);
 });
 
-test('team experience grows evenly between two counts', () => {
-  const xp = [{ loop: 100, by: [10, 0, 0, 0, 100] }, { loop: 200, by: [30, 8, 0, 0, 200] }];
-  assert.deepEqual(xpAt({ xp }, 50), [5, 0, 0, 0, 50]);
-  assert.deepEqual(xpAt({ xp }, 150), [20, 4, 0, 0, 150]);
-  assert.deepEqual(xpAt({ xp }, 900), [30, 8, 0, 0, 200]);
-  assert.equal(xpAt({ xp: [] }, 50), null);
-  assert.equal(xpSample(1, { MinionXP: 3 }), null);
+test('a talent shows from the moment it is picked', () => {
+  const talents = [{ loop: 100, name: 'First' }, { loop: 900, name: 'Second' }];
+  assert.deepEqual([99, 100, 899, 900, 5000].map((loop) => picksAt({ talents }, loop)), [0, 1, 1, 2, 2]);
+  assert.equal(picksAt({ talents: [] }, 500), 0);
 });
 
 test('final totals skip the seats nobody played from', () => {
@@ -88,10 +85,9 @@ test('final totals skip the seats nobody played from', () => {
   assert.equal(readTotals(null, 2), null);
 });
 
-test('every column and source has a name', () => {
+test('every column has a name', () => {
   const { words } = JSON.parse(readFileSync(new URL('../text/enUS.json', import.meta.url)));
   for (const key of [...COLUMNS.map((k) => `score.${k}`), ...LATE.map((k) => `about.score.${k}`), 'score.late']) assert.ok(words[key], key);
-  for (const key of ['title', 'total', ...SOURCES].map((k) => `xp.${k}`)) assert.ok(words[key], key);
 });
 
 test('a team leads in talents only while the other has yet to reach the same ones', () => {

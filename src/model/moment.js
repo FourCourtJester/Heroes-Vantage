@@ -124,7 +124,7 @@ export const teamAt = (thing, loop) => {
 export const levelAt = (team, loop) => latest(team.levels, loop)?.level ?? 1;
 
 // The levels at which a team picks talents.
-const TALENTS = [1, 4, 7, 10, 13, 16, 20];
+export const TALENTS = [1, 4, 7, 10, 13, 16, 20];
 
 /** The team with talents the other has yet to reach, or null. */
 export function talentLead(model, loop) {
@@ -172,18 +172,8 @@ export function scoreAt(model, loop) {
   });
 }
 
-/**
- * A team's experience by source, in the order of SOURCES, or null when it was not recorded.
- * It is counted once a minute; between two counts it is taken to grow evenly.
- */
-export function xpAt({ xp }, loop) {
-  if (!xp.length) return null;
-  const next = countUpTo(xp, loop);
-  const after = xp[next] ?? xp.at(-1);
-  const before = xp[next - 1] ?? { loop: 0, by: after.by.map(() => 0) };
-  const f = after.loop > before.loop ? (loop - before.loop) / (after.loop - before.loop) : 0;
-  return before.by.map((v, i) => Math.round(v + (after.by[i] - v) * Math.max(0, Math.min(1, f))));
-}
+/** How many of their talents a player has picked. The game picks them in order, one for each of TALENTS. */
+export const picksAt = ({ talents }, loop) => countUpTo(talents, loop);
 
 export const campUp = (camp, loop) => camp.up.some(([from, to]) => from <= loop && loop < to);
 

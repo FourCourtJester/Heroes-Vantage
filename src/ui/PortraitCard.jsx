@@ -13,15 +13,15 @@ import Told, { CARD, PALE, TITLE } from './Told.jsx';
 
 const useLevel = (player) => useMoment((time, { model }) => levelAt(model.teams[player.team], time));
 
-/** `portrait` is a ref to the portrait's element; `late` keeps a tap from flashing it up. */
-function Card({ id, portrait, late, children }) {
+/** `portrait` is a ref to the portrait's element, `beside` finds the place next to it; `late` keeps a tap from flashing it up. */
+export function Card({ id, portrait, beside = besidePortrait, late, children }) {
   const node = useRef(null);
 
   // The words change with the level and may arrive late, and the card's size with them.
   useLayoutEffect(() => {
     const place = () => {
       const card = node.current;
-      const at = besidePortrait(portrait.current.getBoundingClientRect(), [card.offsetWidth, card.offsetHeight], [innerWidth, innerHeight], viewer.low);
+      const at = beside(portrait.current.getBoundingClientRect(), [card.offsetWidth, card.offsetHeight], [innerWidth, innerHeight], viewer.low);
       card.style.translate = `${Math.round(at[0])}px ${Math.round(at[1])}px`;
     };
     place();

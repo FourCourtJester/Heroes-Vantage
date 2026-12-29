@@ -17,7 +17,7 @@ import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
 import { pairShafts, shaftEnd } from './shafts.js';
-import { readTotals, settleKills, xpSample } from './score.js';
+import { readTotals, settleKills } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
 import { announce, campName } from './story.js';
@@ -59,7 +59,7 @@ export function readTracker(replay) {
     halls: [null, null],
     ladders: { top: [], bottom: [] },
     levels: [[], []],
-    xp: [[], []], // each side's experience by source, a sample a minute
+    breakdown: false, // the replay tells where experience comes from, as all but old ones do
     score: null, // the last score event, which holds the final totals
     camps: new Map(),
     mapId: null,
@@ -217,10 +217,7 @@ function gameStat(ctx, e) {
   } else if (name === 'RegenGlobePickedUp') {
     ctx.byId.get(s.PlayerID)?.globes.push({ loop: e.loop });
   } else if (name === 'PeriodicXPBreakdown' || name === 'EndOfGameXPBreakdown') {
-    // At the end the game writes a team's count once for each of its players.
-    const samples = ctx.xp[name === 'PeriodicXPBreakdown' ? s.Team - 1 : ctx.byId.get(s.PlayerID)?.team];
-    const sample = xpSample(e.loop, s);
-    if (samples && sample && samples.at(-1)?.loop !== e.loop) samples.push(sample);
+    ctx.breakdown = true;
   } else if (name === 'JungleCampInit') {
     ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, kind: null, boss: false, guards: [], captures: [], up: [] });
   } else if (name === 'JungleCampCapture') {
@@ -326,7 +323,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const heroes = [];
   const totals = readTotals(ctx.score, ctx.players.length);
   // Old replays count neither globes nor experience, which is not the same as having none.
-  const counted = ctx.xp.some((x) => x.length) || ctx.players.some((p) => p.globes.length);
+  const counted = ctx.breakdown || ctx.players.some((p) => p.globes.length);
   const playersOut = ctx.players.map((p, index) => {
     const bodies = bodiesOf(p);
     // A death ends when any of the player's heroes revives or a new one is born.
@@ -347,6 +344,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
       team: p.team,
       ai: p.ai,
       worth: WORTH[p.heroId] ?? 1,
+      talents: p.talents, // in the order they were picked, one for every tier
       deaths: p.deaths,
       globes: counted ? p.globes : null,
       totals: totals?.[index] ?? null, // what is only counted when the match ends
@@ -425,7 +423,6 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
     step: STEP,
     teams: [BLUE, RED].map((t) => ({
       levels: ctx.levels[t],
-      xp: ctx.xp[t],
       won: ctx.players.some((p) => p.team === t && p.won),
       hall: ctx.halls[t],
     })),

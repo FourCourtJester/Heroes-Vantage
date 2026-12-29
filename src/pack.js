@@ -145,14 +145,14 @@ export async function groundFor(pack, map) {
   return found ? { bytes: new Uint8Array(await found.arrayBuffer()), size: { w, h } } : null;
 }
 
-/** The files a match needs: a face for each hero and body, their abilities, and the ground. */
+/** The files a match needs: a face for each hero and body, their abilities and talents, and the ground. */
 export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
   const used = players.map(() => new Set());
   for (const { by, ability } of casts) if (ability) used[by[0]].add(ability);
   return {
     minimap: placeOf(manifest, map)?.minimap ?? null,
     misha: players.some((p) => p.heroId === 'Rexxar') ? mishaOf(manifest.units) : null,
-    players: players.map(({ heroId, bodies, heroic }, i) => {
+    players: players.map(({ heroId, bodies, heroic, talents = [] }, i) => {
       const face = manifest.heroes[heroId]?.portrait ?? null;
       const own = ({ label }) => faceOf(manifest.units[VIKING_UNITS[label]]);
       return {
@@ -160,6 +160,7 @@ export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
         bodies: bodies.map((body) => own(body) ?? (body.label ? null : face)),
         heroic: heroic ? heroicIcon(manifest, heroic.name) : null,
         abilities: Object.fromEntries([...used[i]].map((id) => [id, abilityIcon(manifest, heroId, id, abilities[id])])),
+        talents: Object.fromEntries(talents.map(({ name }) => [name, manifest.talents?.[name] ?? null])),
       };
     }),
   };
@@ -203,12 +204,13 @@ export async function artFor(pack, model) {
   const { minimap, misha, players } = wanted(pack.manifest, model);
   const made = [];
   const get = (file) => load(pack, file, made);
+  const named = async (files) => Object.fromEntries(await Promise.all(Object.entries(files).map(async ([id, file]) => [id, await get(file)])));
   const [ground, bear, ...faces] = await Promise.all([
     get(minimap?.file),
     get(misha),
-    ...players.map(async ({ face, bodies, heroic, abilities }) => ({
+    ...players.map(async ({ face, bodies, heroic, abilities, talents }) => ({
       face: await get(face), bodies: await Promise.all(bodies.map(get)), heroic: await get(heroic),
-      abilities: Object.fromEntries(await Promise.all(Object.entries(abilities).map(async ([id, file]) => [id, await get(file)]))),
+      abilities: await named(abilities), talents: await named(talents),
     })),
   ]);
   const release = () => {

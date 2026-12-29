@@ -31,6 +31,15 @@ export function placeCard({ x, y, r }, [w, h], camera, top) {
   return [across, y - top > height - y ? ceiling : Math.min(below, height - EDGE - h)];
 }
 
+/** The same for the card of a small thing on the scoreboard: under it, above it or at its side. */
+export function besideSlot({ left, right, top, bottom }, [w, h], [width, height]) {
+  const within = (v, room) => Math.max(EDGE, Math.min(v, room - EDGE));
+  const across = within((left + right - w) / 2, width - w);
+  if (bottom + NEAR + h <= height - EDGE) return [across, bottom + NEAR];
+  if (top - NEAR - h >= EDGE) return [across, top - NEAR - h];
+  return [right + NEAR + w <= width - EDGE ? right + NEAR : Math.max(EDGE, left - NEAR - w), within(top, height - h)];
+}
+
 /**
  * The same for the card of a portrait in the top bar, given the portrait's edges and the size of
  * the screen: always under it, and never above. With `sideways` the portraits stand along the

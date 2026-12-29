@@ -1,9 +1,6 @@
-// The numbers for the scoreboard. Deaths, takedowns and globes are recorded as they happen and
-// team experience once a minute; damage, healing and the like only once, when the match ends.
+// The numbers for the scoreboard. Deaths, takedowns and globes are recorded as they happen;
+// damage, healing and the like only once, when the match ends.
 import { text } from '../decode/replay.js';
-
-export const SOURCES = ['minions', 'camps', 'structures', 'heroes', 'passive'];
-const RECORDED_AS = ['MinionXP', 'CreepXP', 'StructureXP', 'HeroXP', 'TrickleXP'];
 
 const TOTALS = {
   kills: 'SoloKill',
@@ -17,12 +14,6 @@ const TOTALS = {
   xp: 'ExperienceContribution',
   altars: 'AltarDamageDone', // on Towers of Doom
 };
-
-/** One count of a team's experience by source, or null when part of it is missing. */
-export function xpSample(loop, s) {
-  const by = RECORDED_AS.map((key) => s[key]);
-  return by.every(Number.isFinite) ? { loop, by } : null;
-}
 
 /**
  * The last score the game recorded, as one row of totals per player. The game lists a value

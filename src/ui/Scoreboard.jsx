@@ -1,17 +1,21 @@
 // The scoreboard, set out like the one in the game: a line for each player and a column for each
-// count. A click on a column's head sorts by it.
-import { Fragment, memo, useState } from 'react';
+// count. A click on a column's head sorts by it. A second page has the talents each player picked.
+// Both follow the match, or with `final` show how it ended.
+import { memo, useEffect, useState } from 'react';
 import { useMoment, usePlayer } from '../hooks.js';
 import { BLUE, RED, SIDES } from '../model/constants.js';
-import { clockText, deathAt, killsAt, levelAt, scoreAt, xpAt } from '../model/moment.js';
-import { COLUMNS, LATE, SOURCES } from '../model/score.js';
+import { clockText, deathAt, killsAt, levelAt, picksAt, scoreAt, TALENTS } from '../model/moment.js';
+import { COLUMNS, LATE } from '../model/score.js';
 import { player as viewer } from '../player.js';
-import { heroName, t } from '../text.js';
+import { heroName, t, talentName } from '../text.js';
+import { besideSlot } from '../view/cards.js';
 import { monograms } from '../view/monogram.js';
 import { seated } from '../view/names.js';
 import { bests, nextSort, ranked } from '../view/tally.js';
 import { Emblem, Icon } from './icons.jsx';
 import { hues, painted } from './likeness.js';
+import { Card } from './PortraitCard.jsx';
+import Told from './Told.jsx';
 
 const NONE = '–';
 const written = (n) => (n === null ? NONE : new Intl.NumberFormat(document.documentElement.lang).format(n));
@@ -28,13 +32,21 @@ const SHADE = {
   damageTaken: 'bg-black/25',
   globes: 'bg-black/25',
 };
-const SPARE = 'w-9 min-w-9 bg-black/25 p-0 upright:w-8 upright:min-w-8 sideways:w-7 sideways:min-w-7'; // under the close button
 const PAGE = '[grid-area:1/1]';
+const TABLE = 'w-full border-separate border-spacing-x-0 border-spacing-y-[3px] low:border-spacing-y-[2px] sideways:border-spacing-y-px';
+const HEAD = 'sticky top-0 z-2 bg-[#1b1440]';
+const CORNER = 'h-(--head) w-(--name) max-w-(--name) min-w-(--name) p-0 pl-3 text-quiet upright:sticky upright:left-0 upright:z-1 upright:bg-[#1b1440] upright:pl-1.5';
 const PALE = 'text-[color-mix(in_srgb,var(--team)_52%,#fff)]';
 
-/** Each player's line at the moment on screen: {dead, and a figure or null for each column}. */
+/** Like useMoment, for the moment the scoreboard is about: the one on screen, or the end. */
+function useShown(model, read) {
+  const final = usePlayer((s) => s.final);
+  return useMoment((loop) => read(final ? Math.max(loop, model.over) : loop));
+}
+
+/** Each player's line at that moment: {dead, and a figure or null for each column}. */
 function useLines(model) {
-  return JSON.parse(useMoment((loop) => JSON.stringify(scoreAt(model, loop).map(({ kills, takedowns, deaths, globes, totals }, i) => {
+  return JSON.parse(useShown(model, (loop) => JSON.stringify(scoreAt(model, loop).map(({ kills, takedowns, deaths, globes, totals }, i) => {
     const { bodies } = model.players[i];
     return {
       ...Object.fromEntries(LATE.map((key) => [key, totals?.[key] ?? null])),
@@ -42,16 +54,15 @@ function useLines(model) {
       assists: Math.max(0, takedowns - kills),
       deaths,
       globes,
-      dead: bodies.length > 0 && bodies.every((b) => deathAt(b.deaths, loop)),
+      dead: loop < model.over && bodies.length > 0 && bodies.every((b) => deathAt(b.deaths, loop)),
     };
   }))));
 }
 
-const Row = memo(function Row({ player, initials, picture, line, best }) {
+/** A player's line on either page: who it is, then the cells. */
+function Line({ player, initials, picture, dead, children }) {
   const picked = usePlayer((s) => player.bodies.includes(s.picked));
   const followed = usePlayer((s) => s.following && player.bodies.includes(s.picked));
-  const { dead, ...values } = JSON.parse(line);
-  const most = JSON.parse(best);
   return (
     <tr
       className={`player ${SIDES[player.team]} ${picked ? 'picked bg-[color-mix(in_srgb,var(--team)_42%,transparent)]' : 'bg-[color-mix(in_srgb,var(--team-deep)_52%,transparent)] hover:bg-[color-mix(in_srgb,var(--team)_26%,transparent)]'} *:border-b *:border-b-[color-mix(in_srgb,var(--team)_38%,transparent)]`}
@@ -82,6 +93,16 @@ const Row = memo(function Row({ player, initials, picture, line, best }) {
           {dead && <span className="sr-only">{t('dead')}</span>}
         </button>
       </th>
+      {children}
+    </tr>
+  );
+}
+
+const Row = memo(function Row({ line, best, ...who }) {
+  const { dead, ...values } = JSON.parse(line);
+  const most = JSON.parse(best);
+  return (
+    <Line {...who} dead={dead}>
       {COLUMNS.map((key) => (
         <td
           key={key}
@@ -91,8 +112,7 @@ const Row = memo(function Row({ player, initials, picture, line, best }) {
           {figure(key, values[key])}
         </td>
       ))}
-      <td className={SPARE} />
-    </tr>
+    </Line>
   );
 });
 
@@ -124,13 +144,11 @@ function Head({ name, sort, empty, ask }) {
   );
 }
 
-function Players({ model, art, open }) {
+function Players({ model, art, lines, names, open }) {
   const { players } = model;
-  const lines = useLines(model);
-  const over = useMoment((loop) => loop >= model.over);
+  const over = useShown(model, (loop) => loop >= model.over);
   const sort = usePlayer((s) => s.sort);
   const [asked, ask] = useState(null); // the column whose head is pointed at
-  const names = monograms(players.map(heroName));
 
   const empty = Object.fromEntries(COLUMNS.map((key) => [key, lines.every((line) => line[key] === null)]));
   // Back before the end, a column may have lost the figures it was sorted by.
@@ -143,15 +161,14 @@ function Players({ model, art, open }) {
   const late = !over && LATE.some((key) => empty[key]);
   return (
     <div className={`players ${PAGE} min-h-0 overflow-auto ${open ? '' : 'invisible'}`}>
-      <table className="border-separate border-spacing-x-0 border-spacing-y-[3px] low:border-spacing-y-[2px] sideways:border-spacing-y-px">
-        <thead className="sticky top-0 z-2 bg-[#1b1440]">
+      <table className={TABLE}>
+        <thead className={HEAD}>
           <tr>
-            <td className="h-(--head) w-(--name) max-w-(--name) min-w-(--name) p-0 pl-3 text-[14px]/[1.2] text-quiet upright:sticky upright:left-0 upright:z-1 upright:bg-[#1b1440] upright:pl-1.5 upright:text-[11px]/[1.1] sideways:text-[0px]">
+            <td className={`${CORNER} text-[14px]/[1.2] upright:text-[11px]/[1.1] sideways:text-[0px]`}>
               {named && <b className="block font-bold text-text">{t(`score.${named}`)}</b>}
               {late && (!named || empty[named]) && <span className="block text-[13px]/[1.2] upright:text-[11px]/[1.1] sideways:text-[0px]">{!named && `${NONE} `}{t('score.late')}</span>}
             </td>
             {COLUMNS.map((key) => <Head key={key} name={key} sort={by} empty={empty[key]} ask={ask} />)}
-            <td className="p-0" />
           </tr>
         </thead>
         <tbody>
@@ -171,61 +188,101 @@ function Players({ model, art, open }) {
   );
 }
 
-const BAR = {
-  blue: 'right-0 rounded-l-[3px]',
-  red: 'left-0 rounded-r-[3px]',
-};
+const HEROICS = [10, 20]; // the levels at which a heroic is picked, or made better
+const SLOT = 'mx-auto grid size-[calc(var(--line)-6px)] place-items-center rounded-[4px] border sideways:size-[calc(var(--line)-3px)]';
 
-function Sources({ model, open }) {
-  const by = JSON.parse(useMoment((loop) => JSON.stringify(model.teams.map((team) => xpAt(team, loop) ?? null))));
-  const longest = Math.max(1, ...by.flatMap((values) => values ?? []));
-  const heading = 'min-w-[clamp(108px,12vw,210px)] px-2.5 text-center text-[clamp(15px,calc(var(--line)*0.4),20px)]/[1.1] font-semibold sideways:min-w-[84px] sideways:px-1.5 sideways:text-[13px]';
-  const cell = 'relative h-[calc(var(--line)*1.25)] w-[clamp(110px,17vw,320px)] pb-2 align-bottom tabular-nums sideways:h-8';
-  const lines = [
-    { key: 'total', of: (values) => values.reduce((a, b) => a + b, 0) },
-    ...SOURCES.map((key, i) => ({ key, of: (values) => values[i], bar: true })),
-  ];
+const Picks = memo(function Picks({ player, pictures, picked, dead, ask, asked, ...who }) {
+  usePlayer((s) => s.talents); // the names may come in later than the page
   return (
-    <section className={`sources ${PAGE} place-self-center py-2 ${open ? '' : 'invisible'}`} aria-label={t('xp.title')}>
-      <table>
-        <thead>
+    <Line {...who} player={player} dead={dead}>
+      {TALENTS.map((level, tier) => {
+        const talent = tier < picked ? player.talents[tier].name : null;
+        const name = talent && talentName(talent);
+        const picture = talent && pictures?.[talent];
+        const point = (by) => (e) => ask({ index: player.index, tier, slot: { current: e.currentTarget }, by: by ?? e.pointerType });
+        return (
+          <td key={level} data-tier={level} className={`${HEROICS.includes(level) ? 'bg-white/[0.06]' : ''} p-0 text-center`}>
+            {talent ? (
+              <button
+                type="button"
+                className={`${SLOT} cursor-pointer border-[color-mix(in_srgb,var(--team)_60%,#fff)] bg-ink bg-(image:--picture) bg-cover shadow-[0_0_6px_rgb(0_0_0/0.6)] hover:border-white hover:shadow-[0_0_9px_var(--team)]`}
+                style={painted(picture)}
+                aria-label={name ?? `${t('talents')} ${level}`}
+                aria-describedby={asked === tier ? 'card-talent' : undefined}
+                onPointerEnter={point()}
+                onPointerLeave={(e) => { if (e.pointerType === 'mouse') ask(null); }}
+                onFocus={(e) => { if (e.target.matches(':focus-visible')) point('key')(e); }}
+                onBlur={() => ask((was) => (was?.by === 'key' ? null : was))}
+              >
+                {!picture && <Emblem name="heroic" className="size-[55%] fill-[color-mix(in_srgb,var(--team)_60%,#fff)]" />}
+              </button>
+            ) : (
+              <i className={`${SLOT} border-white/10 bg-black/25`} aria-hidden="true" />
+            )}
+          </td>
+        );
+      })}
+    </Line>
+  );
+});
+
+function Talents({ model, art, lines, names, open }) {
+  const { players, teams } = model;
+  const locale = usePlayer((s) => s.locale);
+  const told = usePlayer((s) => s.talents);
+  const picked = JSON.parse(useShown(model, (loop) => JSON.stringify(players.map((p) => picksAt(p, loop)))));
+  const levels = JSON.parse(useShown(model, (loop) => JSON.stringify(teams.map((team) => levelAt(team, loop)))));
+  const [asked, ask] = useState(null); // {index, tier, slot, by}: the talent pointed at
+  useEffect(() => { if (open) viewer.loadTalents(); }, [open, locale]);
+  // A finger doesn't rest on a talent like a mouse: what it opened stays until it taps elsewhere.
+  useEffect(() => {
+    if (!asked || asked.by === 'mouse') return undefined;
+    const close = (e) => ask((was) => (was?.slot.current.contains(e.target) ? was : null));
+    addEventListener('pointerdown', close, true);
+    return () => removeEventListener('pointerdown', close, true);
+  }, [asked]);
+
+  // The time may have gone back to before it was picked.
+  const talent = open && told && asked && asked.tier < picked[asked.index] ? players[asked.index].talents[asked.tier].name : null;
+  return (
+    <div className={`talents ${PAGE} min-h-0 overflow-auto ${open ? '' : 'invisible'}`}>
+      <table className={TABLE}>
+        <thead className={HEAD}>
           <tr>
-            {[BLUE, RED].map((team) => (
-              <Fragment key={team}>
-                {team === RED && <td className={cell} />}
-                <th scope="col" className={`${SIDES[team]} border-b-[3px] border-b-team pb-1 text-[clamp(14px,calc(var(--line)*0.36),18px)] font-semibold uppercase sideways:text-[13px] ${team === BLUE ? 'text-right' : 'text-left'}`}>{t(`team.${team}`)}</th>
-              </Fragment>
+            <td className={`${CORNER} pr-3 text-right text-[14px]/[1.2] upright:pr-1.5 upright:text-[12px] sideways:text-[12px]`}>{t('level')}</td>
+            {TALENTS.map((level) => (
+              <th key={level} scope="col" className={`p-0 text-[clamp(16px,calc(var(--line)*0.46),22px)] font-bold tabular-nums ${HEROICS.includes(level) ? 'text-gold' : 'text-[#a08ff0]'}`}>{level}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {lines.map(({ key, of, bar }) => {
-            const side = (team) => {
-              const value = by[team] && of(by[team]);
-              return (
-                <td className={`${SIDES[team]} ${cell} ${bar ? 'text-[clamp(17px,calc(var(--line)*0.45),23px)]/[1.2] sideways:text-[15px]' : 'text-[clamp(24px,calc(var(--line)*0.7),36px)]/[1.2] font-bold'} ${team === BLUE ? 'text-right' : ''}`}>
-                  <span>{written(value)}</span>
-                  {bar && <i className={`${BAR[SIDES[team]]} absolute bottom-[2px] h-[clamp(5px,calc(var(--line)*0.13),7px)] bg-team`} style={{ width: `${((value ?? 0) / longest) * 100}%` }} />}
-                </td>
-              );
-            };
-            return (
-              <tr key={key} className={bar ? '' : 'total'}>
-                {side(BLUE)}
-                <th scope="row" className={`${heading} ${bar ? 'text-quiet' : 'text-text'}`}>{t(`xp.${key}`)}</th>
-                {side(RED)}
-              </tr>
-            );
-          })}
+          {seated(model).map((player) => (
+            <Picks
+              key={player.index}
+              player={player}
+              initials={names[player.index]}
+              picture={art?.players[player.index].face}
+              pictures={art?.players[player.index].talents}
+              picked={picked[player.index]}
+              dead={lines[player.index].dead}
+              ask={ask}
+              asked={asked?.index === player.index && talent ? asked.tier : null}
+            />
+          ))}
         </tbody>
       </table>
-    </section>
+      {talent && (
+        <Card id="card-talent" portrait={asked.slot} beside={besideSlot} late={asked.by === 'touch'}>
+          <Told player={players[asked.index]} talent={talent} level={levels[players[asked.index].team]} />
+        </Card>
+      )}
+    </div>
   );
 }
 
 function Side({ model, team }) {
-  const level = useMoment((loop) => levelAt(model.teams[team], loop));
-  const kills = useMoment((loop) => killsAt(model, team, loop));
+  const level = useShown(model, (loop) => levelAt(model.teams[team], loop));
+  const kills = useShown(model, (loop) => killsAt(model, team, loop));
   const blue = team === BLUE;
   return (
     <div className={`${SIDES[team]} flex items-center gap-[clamp(8px,1.4vw,26px)] ${blue ? 'justify-end text-right' : 'flex-row-reverse justify-end text-left'}`}>
@@ -240,7 +297,7 @@ function Side({ model, team }) {
 }
 
 function Foot({ model }) {
-  const clock = useMoment((loop) => clockText(loop - model.gates));
+  const clock = useShown(model, (loop) => clockText(loop - model.gates));
   return (
     <div className="foot grid grid-cols-[1fr_auto_1fr] items-center gap-[clamp(8px,2vw,36px)] py-2 low:py-1 upright:gap-2 upright:px-1.5 sideways:hidden">
       <Side model={model} team={BLUE} />
@@ -252,43 +309,58 @@ function Foot({ model }) {
   );
 }
 
-const SHEETS = { stats: 'stats', xp: 'xp.title' };
+const SHEETS = ['stats', 'talents'];
+const BUTTON = 'long-hexagon relative grid h-8 min-w-[118px] place-items-center px-6 text-[15px] font-bold whitespace-nowrap before:long-hexagon before:absolute before:inset-[2px] before:-z-1 focus-visible:text-white focus-visible:underline focus-visible:outline-none isolate upright:h-[30px] upright:min-w-0 upright:px-[18px] upright:text-[14px] sideways:h-[26px] sideways:min-w-0 sideways:px-5 sideways:text-[13px]';
+const OFF = 'bg-[#7d68dc] text-[#cfc4ff] before:bg-[#2b2060] hover:text-white hover:before:bg-[#3a2c80]';
 
-/** The pages of the scoreboard, on slanted buttons along its lower edge. */
-function Sheets({ sheet }) {
+/** The pages of the scoreboard, and the switch between now and the end, across its upper edge. */
+function Tabs({ sheets, sheet }) {
+  const final = usePlayer((s) => s.final);
   return (
-    <div className="flex items-end justify-center before:h-[3px] before:flex-1 before:bg-linear-to-r before:from-transparent before:to-[#46a6ff] after:h-[3px] after:flex-1 after:bg-linear-to-l after:from-transparent after:to-[#ff4d5e] sideways:absolute sideways:top-1 sideways:left-1 sideways:z-3 sideways:before:hidden sideways:after:hidden">
-      {Object.entries(SHEETS).map(([name, label]) => (
+    <div className="tabs absolute top-0 left-1/2 z-3 flex -translate-x-1/2 -translate-y-1/2 gap-1 upright:gap-0.5">
+      {sheets.map((name) => (
         <button
           key={name}
           type="button"
-          className={`tab-shape -mx-1 min-w-[132px] px-7 py-1.5 text-[15px]/[1.2] font-bold focus-visible:-outline-offset-4 upright:px-5 low:py-1 sideways:min-w-0 sideways:px-4 sideways:text-[12px] ${sheet === name ? 'bg-linear-to-b from-[#7a5cff] to-[#43309c] text-white' : 'bg-[#2b2060] text-quiet hover:bg-[#3a2c80] hover:text-white'}`}
+          className={`${BUTTON} ${sheet === name ? 'bg-[#c3b4ff] text-white before:bg-linear-to-b before:from-[#7a5cff] before:to-[#43309c]' : OFF}`}
           aria-pressed={sheet === name}
           onClick={() => viewer.set({ sheet: name })}
         >
-          {t(label)}
+          {t(name)}
         </button>
       ))}
+      <button
+        type="button"
+        className={`final ${BUTTON} ml-4 upright:ml-1.5 ${final ? 'bg-[#ffe9ad] text-ink before:bg-gold focus-visible:text-ink' : OFF}`}
+        aria-pressed={final}
+        title={t('about.summary')}
+        onClick={() => viewer.set({ final: !final })}
+      >
+        {t('summary')}
+      </button>
     </div>
   );
 }
 
 export default function Scoreboard({ model, art }) {
-  const sourced = model.teams.some(({ xp }) => xp.length);
+  // In some replays nobody ever picks a talent.
+  const sheets = model.players.some((p) => p.talents.length) ? SHEETS : SHEETS.slice(0, 1);
   const asked = usePlayer((s) => s.sheet);
-  const sheet = sourced ? asked : 'stats';
+  const sheet = sheets.includes(asked) ? asked : sheets[0];
+  const final = usePlayer((s) => s.final);
+  const page = { model, art, lines: useLines(model), names: monograms(model.players.map(heroName)) };
   return (
     <section
       id="scoreboard"
-      className="pointer-events-auto absolute top-(--under,118px) bottom-(--over) left-1/2 my-auto flex h-max max-h-[calc(100%-var(--under,118px)-var(--over))] w-max max-w-[calc(100%-16px)] -translate-x-1/2 flex-col border border-[#7d68dc] bg-linear-to-b from-[rgb(44_32_102/0.96)] to-[rgb(18_13_42/0.96)] px-3 pt-1 font-head font-semibold shadow-[0_0_26px_rgb(122_92_255/0.35)] [--head:46px] [--line:clamp(28px,calc((100vh-440px)/10),52px)] [--name:clamp(170px,19vw,330px)] [--slim:clamp(36px,3.2vw,58px)] [--wide:clamp(64px,6.6vw,112px)] low:[--head:38px] low:[--line:clamp(24px,calc((100vh-395px)/10),40px)] upright:px-1 upright:pt-[27px] upright:[--head:38px] upright:[--line:clamp(26px,calc((100vh-505px)/10),44px)] upright:[--name:132px] upright:[--wide:72px] sideways:top-1 sideways:bottom-[calc(var(--over)-14px)] sideways:max-h-[calc(100%-var(--over)+10px)] sideways:px-1.5 sideways:pb-1 sideways:[--head:28px] sideways:[--line:23px]"
+      className={`pointer-events-auto absolute top-[calc(var(--under,118px)+16px)] bottom-(--over) left-1/2 my-auto flex h-max max-h-[calc(100%-var(--under,118px)-var(--over)-16px)] w-max max-w-[calc(100%-16px)] -translate-x-1/2 flex-col border ${final ? 'border-gold' : 'border-[#7d68dc]'} bg-linear-to-b from-[rgb(44_32_102/0.96)] to-[rgb(18_13_42/0.96)] px-3 pt-7 font-head font-semibold shadow-[0_0_26px_rgb(122_92_255/0.35)] [--head:46px] [--line:clamp(28px,calc((100vh-450px)/10),52px)] [--name:clamp(170px,19vw,330px)] [--slim:clamp(36px,3.2vw,58px)] [--wide:clamp(64px,6.6vw,112px)] low:[--head:38px] low:[--line:clamp(24px,calc((100vh-405px)/10),40px)] upright:px-1 upright:[--head:38px] upright:[--line:clamp(26px,calc((100vh-515px)/10),44px)] upright:[--name:132px] upright:[--wide:72px] sideways:top-[17px] sideways:bottom-[calc(var(--over)-14px)] sideways:max-h-[calc(100%-var(--over)-3px)] sideways:px-1.5 sideways:pt-3.5 sideways:pb-1 sideways:[--head:26px] sideways:[--line:23px]`}
       aria-label={t('scoreboard')}
     >
       <div className="grid min-h-0 flex-1">
-        <Players model={model} art={art} open={sheet === 'stats'} />
-        {sourced && <Sources model={model} open={sheet === 'xp'} />}
+        <Players {...page} open={sheet === 'stats'} />
+        <Talents {...page} open={sheet === 'talents'} />
       </div>
       <Foot model={model} />
-      {sourced && <Sheets sheet={sheet} />}
+      <Tabs sheets={sheets} sheet={sheet} />
       <button
         type="button"
         className="absolute -top-px -right-px z-3 grid h-7 w-10 place-items-center bg-[#43309c] pl-2 text-[20px] leading-none text-white [clip-path:polygon(0_0,100%_0,100%_100%,14px_100%)] hover:bg-[#7a5cff] focus-visible:-outline-offset-2"

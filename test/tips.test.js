@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { aboutAt } from '../src/model/about.js';
 import { spelled, tipOf } from '../src/tips.js';
-import { besidePortrait } from '../src/view/cards.js';
+import { besidePortrait, besideSlot } from '../src/view/cards.js';
 import { Numbers, rounded } from '../tools/extract/numbers.mjs';
 
 const json = (name) => JSON.parse(readFileSync(new URL(`../text/${name}.json`, import.meta.url)));
@@ -45,6 +45,27 @@ test('every language tells of the same abilities, in full', () => {
       assert.doesNotMatch(text, /[~[\]<>]|NaN|undefined|Infinity/, `${code} ${id}`);
     }
   }
+});
+
+test('every talent there is today has a name and is told in every language', () => {
+  const { heroes } = JSON.parse(readFileSync(new URL('../public/pack/manifest.json', import.meta.url)));
+  const today = Object.values(heroes).flatMap((hero) => (hero.talents ?? []).map(([id]) => id));
+  assert.ok(today.length > 1900);
+  const known = Object.keys(json('talents/enUS').names).sort();
+  for (const code of Object.keys(locales)) {
+    const { names, tips: told } = json(`talents/${code}`);
+    assert.deepEqual(Object.keys(names).sort(), known, code); // older ones too
+    for (const id of today) assert.ok(names[id] && told[id], `${code} ${id}`);
+    for (const [id, tip] of Object.entries(told)) assert.doesNotMatch(words(spelled(tip, 20, 'en-US')), /[~[\]<>]|NaN|undefined|Infinity/, `${code} ${id}`);
+  }
+});
+
+test('the card of a talent keeps off it, and on the screen', () => {
+  const slot = (left, top) => ({ left, right: left + 40, top, bottom: top + 40 });
+  assert.deepEqual(besideSlot(slot(500, 100), [300, 200], [1920, 1080]), [370, 144]);
+  assert.deepEqual(besideSlot(slot(500, 900), [300, 200], [1920, 1080]), [370, 696]);
+  assert.deepEqual(besideSlot(slot(200, 180), [300, 200], [844, 390]), [244, 180]);
+  assert.deepEqual(besideSlot(slot(700, 180), [300, 200], [844, 390]), [396, 180]);
 });
 
 test('keys are single letters', () => {
