@@ -90,6 +90,7 @@ To take other pictures as well, add part of their name, such as `--also homescre
 | Follow a hero | Double-click their marker, their portrait or their line on the scoreboard | L or C |
 | Stop following | Drag the map | L or C again |
 | Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
+| Learn about a building, camp or objective | Rest the pointer on it, or click it to keep its card up | Esc closes the card |
 | See the scoreboard | List button | Hold Tab |
 | See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
@@ -110,6 +111,8 @@ The replay box stays until you put it away, and then stays away until you bring 
 With spoilers hidden, the timeline doesn't say how long the match is and carries no marks. It reaches only as far as you have watched, so the handle doesn't give the length away either. You can go back to anything you have seen, and skip ahead with F or →. You can also choose this on the first page, before a replay opens, and the viewer remembers it.
 
 A target on a portrait marks the hero being followed. L and C follow whoever is picked out or, with nobody picked out, the hero under the pointer. While you follow one hero, clicking another moves the camera on to them, and zooming keeps them in the middle. When they die the camera waits where they fell, then goes to where they return.
+
+Cores, forts, keeps, towers, mercenary camps and objectives each have a card. It says how the thing stands at this moment: whose it is, when it fell or changed hands, whether a camp is ready or when it returns, and what the game says it is for. The wording is the game's own wherever it has some. Cards never tell what is still to come.
 
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
 
@@ -137,6 +140,7 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Deaths, levels, buildings, camps and objectives** come straight from the replay's events.
 - **Objective banners.** Banners slide in on the side of the team that gained something. The line under the clock shows the objective that is coming, open or won, with a countdown where the replay gives the moment. Each battleground records its objective differently. The altars on Towers of Doom are timed by the game's own rules. The replay doesn't say which altar was taken, so the viewer works it out from where the players stood, and only marks an altar it is sure of. Cursed Hollow, Tomb of the Spider Queen, Sky Temple, Garden of Terror, Haunted Mines and Alterac Pass have only been checked with made-up records, not a full match.
 - **Scoreboard.** Kills, assists, deaths and regeneration globes follow the match. Damage, healing, damage taken and each hero's experience are only recorded when the match ends, so their columns appear then. The game's own final counts take over at the same moment. When a tower or minion struck last, the kill goes to a helper if the final counts leave only one possibility, and otherwise has no owner until the end. Assists on D.Va can be one or two short until then, because the replay doesn't say who destroyed her mech.
+- **Damage to buildings** isn't recorded, only the moment one falls. The core on Towers of Doom is the exception: it loses a fixed amount to every shot, and the replay tells when shots are fired, so the viewer counts them and shows a health bar once it is hit.
 - **Team experience** is recorded once a minute, by where it came from. Between two records the viewer lets it grow evenly.
 - **The ground** is drawn from where units walked during the match, so rarely visited corners can be missing. With [the game's own pictures](#use-the-games-own-pictures), it is the battleground's real minimap instead.
 - **Fog of war.** Replays don't record vision, so the viewer works it out from how far each hero, building and minion can see in the game. Enemy heroes and minions outside that range disappear, while buildings and captured mercenaries stay on the map, as they do in the game. Walls and bushes block sight if you have [the game's files](#use-the-games-own-pictures). Nova and Zeratul fade out when nothing has disturbed their stealth, and an enemy a player clicks on always shows. Stealth from other heroes' abilities, and abilities that reveal, are left out because the replay doesn't name the ability, so this is an estimate. In the test replays, about 97% of the enemy heroes that players clicked were already in sight by this measure. A hero you pick out stays faintly visible through the fog, and the portraits, banners and timeline always show both teams.

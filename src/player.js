@@ -6,6 +6,7 @@
 // depends on it listens for the frame instead. See hooks.js.
 import { flushSync } from 'react-dom';
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
+import { aboutAt } from './model/about.js';
 import { deathAt, whereIs } from './model/moment.js';
 import { artFor, dropPack, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
@@ -39,6 +40,7 @@ class Player {
     picked: null, // the hero body that stands out
     following: false, // the camera stays on the hero picked out
     side: null, // the team whose view is shown
+    about: null, // {thing, pinned}: what on the map has its card up, and whether it stays
     held: false, // the scoreboard is up for as long as Tab is down
     pinned: false, // or until it is put away
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
@@ -159,7 +161,7 @@ class Player {
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, following: false, side: null, held: false, pinned: false,
+        picked: null, following: false, side: null, about: null, held: false, pinned: false,
       })
     );
     this.#lastMove = performance.now();
@@ -225,8 +227,25 @@ class Player {
     if (!this.#dirty) return;
     this.#dirty = false;
     this.seen = Math.max(this.seen, this.time);
-    map.draw(this.time, devicePixelRatio || 1, rate, calm.matches);
+    map.draw(this.time, devicePixelRatio || 1, { rate, calm: calm.matches, asked: this.state.about?.thing });
+    this.#lookAround();
     for (const listener of [...this.#listeners]) listener();
+  }
+
+  /** Puts up the card of what is under the pointer, and takes down that of what is gone. */
+  #lookAround() {
+    const { about, model } = this.state;
+    if (about?.pinned && aboutAt(model, about.thing, this.time)) return;
+    const { map } = this;
+    const thing = map.heroAt(map.hover) ? null : map.thingAt(map.hover);
+    if (about?.pinned || thing !== (about?.thing ?? null)) this.set({ about: thing && { thing, pinned: false } });
+  }
+
+  /** Keeps the card of something on the map up, or puts away the one that is. */
+  ask(thing) {
+    const { about } = this.state;
+    const again = about?.pinned && about.thing === thing;
+    this.set({ about: thing && !again ? { thing, pinned: true } : null });
   }
 
   /** The viewer is at the controls. */
@@ -440,8 +459,9 @@ class Player {
 
   /** Puts away whatever is in front of the map, or else lets go of the hero picked out. */
   escape() {
-    const { held, pinned } = this.state;
+    const { held, pinned, about } = this.state;
     if (held || pinned) this.showScores(false, false);
+    else if (about?.pinned) this.ask(null);
     else this.unpick();
   }
 

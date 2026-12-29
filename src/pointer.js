@@ -1,8 +1,9 @@
 // The map under the pointer: drag to pan, pinch or wheel to zoom, click a hero to go there,
-// double-click one to stay with them.
+// double-click one to stay with them, click anything else to keep its card.
 import { player } from './player.js';
 import { twice } from './twice.js';
 
+const FINGER = 18; // pixels by which a fingertip may miss what it is after
 const STILL = 4; // pixels a press may travel and still count as a click
 
 /** @returns what stops watching again */
@@ -42,21 +43,24 @@ export function watchPointer(canvas) {
       pointers.set(e.pointerId, spot);
     }
     map.hover = e.pointerType === 'touch' ? null : spot;
-    canvas.toggleAttribute('data-hero', !!map.heroAt(map.hover));
+    canvas.toggleAttribute('data-target', !!(map.heroAt(map.hover) ?? map.thingAt(map.hover)));
     player.redraw();
   });
 
   for (const type of ['pointerup', 'pointercancel']) {
     on(type, (e) => {
       const click = type === 'pointerup' && pointers.size === 1 && travelled <= STILL;
-      const hero = click && map.heroAt([e.clientX, e.clientY])?.body;
+      const spot = [e.clientX, e.clientY];
+      const hero = click && map.heroAt(spot)?.body;
       pointers.delete(e.pointerId);
       canvas.toggleAttribute('data-dragging', false);
       if (!click) return;
       if (second(e) && first) return player.follow(first);
       first = hero;
+      const thing = hero ? null : map.thingAt(spot, e.pointerType === 'touch' ? FINGER : undefined);
+      if (player.state.about?.pinned || thing) player.ask(thing);
+      else if (!hero) player.unpick();
       if (hero) player.goTo(hero);
-      else player.unpick();
     });
   }
 

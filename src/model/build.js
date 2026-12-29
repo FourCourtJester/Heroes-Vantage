@@ -2,19 +2,21 @@
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
+import { guardsOf } from './about.js';
 import { findFights } from './fights.js';
 import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
 import { deathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats } from './objectives.js';
+import { coreHealth } from './shots.js';
 import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
 import { readTotals, settleKills, xpSample } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
-import { announce } from './story.js';
+import { announce, campName } from './story.js';
 import { VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
 import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
 import { readWalls } from './walls.js';
@@ -207,13 +209,14 @@ function gameStat(ctx, e) {
     const sample = xpSample(e.loop, s);
     if (samples && sample && samples.at(-1)?.loop !== e.loop) samples.push(sample);
   } else if (name === 'JungleCampInit') {
-    ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, boss: false, captures: [], up: [] });
+    ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, kind: null, boss: false, guards: [], captures: [], up: [] });
   } else if (name === 'JungleCampCapture') {
     const team = s.TeamID === 1 ? BLUE : s.TeamID === 2 ? RED : null;
     const camp = ctx.camps.get(s.CampID);
     const boss = /boss/i.test(s.CampType || '');
     if (camp) {
       camp.boss ||= boss;
+      camp.kind ??= campName(s.CampType) ?? null;
       camp.captures.push({ loop: e.loop, team });
     }
     ctx.records.push({ loop: e.loop, name, s, camp });
@@ -345,6 +348,7 @@ function assemble(replay, ctx, input, walls = null) {
     born: u.born, died: u.died, owners: u.owners.map(({ loop, team }) => ({ loop, team })), type: u.type, reach: reachOf(u.type),
   }));
   const camps = [...ctx.camps.values()];
+  const guards = new Map(camps.map((camp) => [camp, []]));
   const units = [];
   const ridden = new Map(); // vehicle -> what is drawn of it
   for (const u of all) {
@@ -352,7 +356,10 @@ function assemble(replay, ctx, input, walls = null) {
     const { kind, label } = u.drawn;
     if (kind === 'camp') {
       const camp = nearest(camps, u.points[1], u.points[2], 30);
-      if (camp && u.team === null) camp.up.push([u.born, u.died ?? Infinity]);
+      if (camp && u.team === null) {
+        camp.up.push([u.born, u.died ?? Infinity]);
+        guards.get(camp).push(u);
+      }
       if (camp && /Boss|GraveGolem|Archangel/.test(u.type)) camp.boss = true;
       continue;
     }
@@ -369,7 +376,11 @@ function assemble(replay, ctx, input, walls = null) {
     if (isVehicle(u.type)) ridden.set(u, shown);
   }
   units.sort((a, b) => a.born - b.born);
-  for (const camp of camps) camp.up = mergeSpans(camp.up);
+  for (const camp of camps) {
+    camp.up = mergeSpans(camp.up);
+    const first = guards.get(camp).filter((u) => u.born < camp.up[0][0] + LOOPS_PER_SECOND);
+    camp.guards = guardsOf(first.map((u) => u.type));
+  }
 
   const size = ctx.size ?? boundsOf(all);
   const model = {
@@ -434,6 +445,18 @@ function assemble(replay, ctx, input, walls = null) {
     players: playersOut.map(({ team }, i) => ({ team, worth: totals?.[i]?.altars ?? null })),
     distance: (player, loop, spot) => howNear(playersOut[player], input.get(ctx.players[player]), loop, spot),
   });
+  if (model.map.id === 'TowersOfDoom') {
+    const told = (name) => ctx.records.filter((r) => r.name === name);
+    const side = (id) => (id === 1 ? BLUE : id === 2 ? RED : null);
+    model.cores = coreHealth({
+      structures,
+      loops,
+      altars: told('Altar Captured').map(({ loop, s }) => ({ loop, team: side(s['Firing Team']), worth: s['Towns Owned'] + 1 })),
+      bosses: told('JungleCampCapture').filter(({ s }) => campName(s.CampType) === 'camp.boss').map(({ loop, s }) => ({ loop, team: side(s.TeamID) })),
+      sappers: all.filter((u) => /^MercGoblinSapperLaner/.test(u.type) && u.died !== null)
+        .map((u) => ({ loop: u.died, team: u.team, x: u.points.at(-2), y: u.points.at(-1) })),
+    });
+  }
   model.events = announce(model, events, ctx.records);
   const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;
   model.over = over;

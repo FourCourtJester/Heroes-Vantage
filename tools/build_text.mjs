@@ -96,6 +96,23 @@ const FROM_GAME = {
     'temple.1': 'Param/Value/lib_UIUI_3E1DF626',
     'temple.2': 'Param/Value/lib_UIUI_5799501A',
     'temple.3': 'Param/Value/lib_UIUI_696AB2FD',
+
+    // What the cards on the map tell of a thing; see src/model/about.js.
+    tower: 'Unit/Name/TownCannonTowerL2',
+    well: 'Unit/Name/TownMoonwellL2',
+    watch: 'Minimap/Tooltip/WatchTower',
+    'about.core': 'UI/ARAM/ObjectiveDescription',
+    'about.keep': 'LoadingScreen/Help11',
+    'about.fort': 'LoadingScreen/Help12',
+    'about.camp': 'Param/Value/lib_MapM_FEC29940',
+    'about.camp.shots': 'Param/Value/lib_MapM_F93FF8F2',
+    'guard.giant': 'Unit/Name/MercDefenderSiegeGiant',
+    'guard.knight': 'Unit/Name/MercDefenderMeleeKnight',
+    'guard.mage': 'Unit/Name/MercDefenderRangedMage',
+    'about.guard.knight': 'Button/Tooltip/MercMeleeKnight',
+    'about.guard.mage': 'Actor/InfoText/MercDefenderRangedMage',
+    'about.guard.sapper': 'Actor/InfoText/MercGoblinSapper',
+    'about.guard.shaman': 'Actor/InfoText/MercSummonerLaner',
     olaf: 'Unit/Name/HeroOlaf',
     baleog: 'Unit/Name/HeroBaleog',
     erik: 'Unit/Name/HeroErik',
@@ -104,13 +121,19 @@ const FROM_GAME = {
     'core.lost': 'Param/Value/lib_PEB1_C68D61AD',
     wipe: 'Param/Value/lib_PEB1_362DF7D1',
   },
+  [map('volskayadata')]: { 'guard.trooper': 'Unit/Name/MercSiegeTrooperDefender' },
   'heroesbrawlmods/arenamodemods/trialgrounds.stormmod': { point: 'CapturePoint' },
+  'heroes.stormmod/base.stormmaps/maps/heroes/singleplayermaps/startingexperience/tutorial01.stormmap': {
+    'about.watch': 'Param/Value/DB7185A9',
+  },
   'heroes.stormmod/base.stormmaps/maps/heroes/singleplayermaps/startingexperience/tutorialmapmechanics.stormmap': {
     'lane.top': 'Param/Value/55B57A74',
     'lane.middle': 'Param/Value/3D4242A8',
     'lane.bottom': 'Param/Value/29840A3F',
   },
 };
+
+const loading = (id) => `UI/MapLoadingScreen/${id}`;
 
 // The rest of the map words are looked for in every file, since maps share them unevenly.
 const ANYWHERE = {
@@ -157,10 +180,43 @@ const ANYWHERE = {
   prison: 'Param/Value/lib_MMAP_9B9D6F6C',
   'cavalry.0': 'Unit/Name/AllianceCavalry',
   'cavalry.1': 'Unit/Name/HordeCavalry',
+
+  'guard.sapper': 'Unit/Name/MercGoblinSapperDefender',
+  'guard.horseman': 'Unit/Name/MercHorsemanDefender',
+  'guard.shaman': 'Unit/Name/MercSummonerDefender',
+  'guard.hound': 'Unit/Name/MercSummonerDefenderMinion',
+  'guard.sentinel': 'Unit/Name/MercDefenderSentinel',
+  'guard.impaler': 'Unit/Name/MercSiegeTrooperDefender',
+  respawns: 'Param/Expression/lib_MDNC_564704B7',
+  'about.altar': loading('TowersofDoom/Description2'),
+  'about.town': loading('TowersofDoom/Description3'),
+  'about.core.towers': loading('TowersofDoom/Description1'),
+  'about.shrine.sun': loading('Dragonshire/Description1'),
+  'about.shrine.moon': loading('Dragonshire/Description1'),
+  'about.dragon': loading('Dragonshire/Description2'),
+  'about.dragon.out': loading('Dragonshire/Description3'),
+  'about.tribute': loading('CursedHollow/Description2'),
+  'about.temple': loading('SkyTemple/Description2'),
+  'about.shrine': loading('InfernalShrines/Description2'),
+  'about.punisher.out': loading('InfernalShrines/Description3'),
+  'about.immortal.out': loading('BattlefieldOfEternity/Description3'),
+  'about.gems': loading('TombOfTheSpiderQueen/Description2'),
+  'about.point': loading('Volskaya/Description1'),
+  'about.protector.out': loading('Volskaya/Description2'),
+  'about.beacon': loading('HoldOut/Description1'),
+  'about.payload.out': loading('Hanamura/Description2'),
+  'about.blackheart': loading('BlackheartsBay/Description3'),
+  'about.chest': loading('BlackheartsBay/Description1'),
+  'about.seed': loading('GardenOfTerror/Description2'),
+  'about.terror.out': loading('GardenOfTerror/Description3'),
+  'about.golem.out': loading('HauntedMines/Description3'),
+  'about.prison': loading('AlteracValley/Description1'),
+  'about.cavalry.out': loading('AlteracValley/Description2'),
+  'about.core.alterac': loading('AlteracValley/Description3'),
+  'about.warhead': loading('WarheadJunction/Description2'),
 };
 
 // Map names by the id we give them: the files' own names for the same map vary.
-const loading = (id) => `UI/MapLoadingScreen/${id}`;
 const MAPS = {
   AlteracPass: [map('alteracpass'), 'DocInfo/Name'],
   BattlefieldOfEternity: [GAME, loading('BattlefieldOfEternity')],
@@ -198,6 +254,7 @@ const plain = (value) =>
     .replace(/<n\s*\/?>/gi, ' ')
     .replace(/<[^>]*>/g, '')
     .replace(/%(\w+)%/g, '{$1}')
+    .replace(/~(\w+)~/g, '{$1}')
     .replace(/\s+/g, ' ')
     .replace(/\s*[:：]\s*$/, '')
     .replace(/\s*[(（]\s*(Ctrl|Control) ?\+ ?\w\s*[)）]\s*$/i, '') // the game's shortcut, not ours

@@ -8,6 +8,9 @@ const CAMPS = [
   [/doubloon/i, 'camp.doubloon'], [/sapper/i, 'camp.sapper'],
 ];
 
+/** The key of what the game calls a kind of camp, or undefined for one without a name. */
+export const campName = (type) => CAMPS.find(([pattern]) => pattern.test(type || ''))?.[1];
+
 /**
  * Each event is {loop, type, team, key, emblem, sub, x?, y?}. `team` is the side it favours,
  * `key` the words of its headline and `sub` what stands under it; see text.js for both.
@@ -64,7 +67,7 @@ function* camps(records) {
   for (const { loop, name, s, camp } of records) {
     const team = s.TeamID === 1 ? BLUE : s.TeamID === 2 ? RED : null;
     if (name !== 'JungleCampCapture' || team === null) continue;
-    const kind = CAMPS.find(([pattern]) => pattern.test(s.CampType || ''))?.[1];
+    const kind = campName(s.CampType);
     const boss = kind === 'camp.boss';
     yield {
       loop, type: boss ? 'boss' : 'camp', team, key: kind ?? 'camp.taken', emblem: boss ? 'boss' : 'camp',
