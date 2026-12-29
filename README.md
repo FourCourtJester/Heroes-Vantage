@@ -229,6 +229,7 @@ node tools/build_abilities.mjs 98858=path/to/heroesofthestorm_gamedata
 - The event layouts are from [heroprotocol](https://github.com/Blizzard/heroprotocol) by Blizzard Entertainment, under the [MIT licence](public/licenses/heroprotocol-MIT.txt).
 - Hero, map and objective names, and most banner text, are Blizzard Entertainment's own wording from the game, by way of [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata).
 - The typeface for whatever Metronic lacks is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](public/licenses/saira-OFL.txt).
+- Metronic, from the game files, is a typeface of Mostardesign Studio. It is not covered by the licence of this project.
 - The built site includes React, under the MIT licence. The build writes that licence, and those of any other package it includes, to `licenses/packages.md`.
 
 This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. The pictures and the typeface in `public/pack/` belong to Blizzard Entertainment and their other owners. They are shown here for fans of the game and are not offered for reuse.

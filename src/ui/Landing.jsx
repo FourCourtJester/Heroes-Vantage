@@ -104,11 +104,11 @@ export default function Landing({ status }) {
       {front && (
         <div aria-hidden="true" className="fixed inset-0 animate-appear">
           <img key={front} src={front} alt="" className="size-full object-cover" />
-          <i className="absolute inset-0 bg-[linear-gradient(90deg,rgb(11_9_26/0.3),rgb(11_9_26/0.84)_calc(50%-300px),rgb(11_9_26/0.84)_calc(50%+300px),rgb(11_9_26/0.3))]" />
+          <i className="absolute inset-0 bg-[linear-gradient(90deg,rgb(11_9_26/0.3),rgb(11_9_26/0.84)_calc(50%-340px),rgb(11_9_26/0.84)_calc(50%+340px),rgb(11_9_26/0.3))]" />
         </div>
       )}
-      <div className="relative m-auto w-[min(560px,100%)] text-center">
-        <h1 className="font-head text-[clamp(44px,9vw,84px)]/[0.95] font-bold sideways:text-[44px]">Heroes Vantage</h1>
+      <div className="relative m-auto w-[min(640px,100%)] text-center">
+        <h1 className="font-head text-[clamp(32px,11vw,84px)]/[0.95] font-bold whitespace-nowrap sideways:text-[44px]">Heroes Vantage</h1>
         <p className="mx-auto mt-3 mb-8 max-w-[24em] text-[20px] text-balance sideways:mt-1 sideways:mb-3 sideways:max-w-none sideways:text-[17px]">{t('lead')}</p>
         <label
           id="drop"
