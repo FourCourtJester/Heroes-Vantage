@@ -9,6 +9,7 @@ import { heroesAt, scoreAt } from '../src/model/moment.js';
 import { EMBLEMS } from '../src/view/emblems.js';
 
 const loadJson = async (name) => JSON.parse(readFileSync(new URL(`../protocols/${name}`, import.meta.url)));
+const abilities = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url)));
 const { words } = JSON.parse(readFileSync(new URL('../text/enUS.json', import.meta.url)));
 const read = (path) => new Uint8Array(readFileSync(path)).buffer;
 const folder = process.env.REPLAYS;
@@ -21,7 +22,8 @@ test('a file that is not a replay gives a clear error', async () => {
 test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of replays' }, async (t) => {
   for (const file of files) {
     await t.test(file, async () => {
-      const model = buildModel(await openReplay(read(join(folder, file)), loadJson));
+      const replay = await openReplay(read(join(folder, file)), loadJson);
+      const model = buildModel(replay, undefined, null, abilities);
       assert.equal(model.ordersLost, false);
       assert.ok(model.players.length > 0 && model.structures.length > 0);
       const { w, h } = model.size;
@@ -45,6 +47,10 @@ test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of 
           assert.ok(!i || cue.loop >= list[i - 1].loop, 'cues are out of order');
           for (const hero of [cue.by, cue.on]) if (hero) assert.ok(model.players[hero[0]].bodies[hero[1]]);
         });
+      }
+      if ([replay.version?.m_build, replay.build].some((build) => build in abilities.builds) && model.casts.length > 200) {
+        const named = model.casts.filter((c) => c.ability).length / model.casts.length;
+        assert.ok(named > 0.8, `only ${Math.round(named * 100)}% of the abilities used have a name`);
       }
       // What was counted along the way must lead up to what the game counted itself.
       scoreAt(model, model.over - 1).forEach(({ takedowns, deaths }, i) => {

@@ -102,7 +102,7 @@ test('a minimap painted a little off is lined up with the walls', () => {
 const PACK = {
   heroes: {
     Vik: { portrait: 'vik.png', talents: [['VikFirst', 1, 1], ['VikHeroic', 4, 1]] },
-    Tracer: { abilities: [{ id: 'TracerPulseBomb', heroic: true, icon: 'pulse.png' }] },
+    Tracer: { abilities: [{ id: 'TracerPulseBomb', heroic: true, icon: 'pulse.png' }, { id: 'TracerBlink', icon: null }] },
     Bare: {},
   },
   talents: { VikFirst: 'first.png', VikHeroic: 'heroic.png' },
@@ -116,16 +116,20 @@ test('a match gets the pictures of its own heroes, bodies and ground', () => {
   const players = [
     { heroId: 'Vik', bodies: [{ label: 'erik' }, { label: 'olaf' }, { label: 'baleog' }] },
     { heroId: 'Vik', bodies: [{ label: '' }], heroic: { name: 'VikHeroic' } },
-    { heroId: 'Bare', bodies: [{ label: '' }], heroic: { name: 'TracerPulseBomb' } },
+    { heroId: 'Tracer', bodies: [{ label: '' }], heroic: { name: 'TracerPulseBomb' } },
+    { heroId: 'Bare', bodies: [{ label: '' }] },
     { heroId: null, bodies: [] },
   ];
-  const found = wanted(PACK, { map: { title: 'Dragon Shire', file: 'abc' }, players });
+  const casts = [{ by: [1, 0], ability: 'Taken' }, { by: [2, 0], ability: 'TracerPulseBomb' }, { by: [2, 0], ability: 'TracerBlink' }, { by: [2, 0] }];
+  const abilities = { Taken: 'VikFirst', TracerPulseBomb: null, TracerBlink: null }; // the first comes with a talent
+  const found = wanted(PACK, { map: { title: 'Dragon Shire', file: 'abc' }, players, casts, abilities });
   assert.equal(found.minimap.file, 'old.png'); // the very file it was played on
   assert.deepEqual(found.players, [
-    { face: 'vik.png', bodies: ['erik.png', 'olaf.png', null], heroic: null },
-    { face: 'vik.png', bodies: ['vik.png'], heroic: 'heroic.png' },
-    { face: null, bodies: [null], heroic: 'pulse.png' },
-    { face: null, bodies: [], heroic: null },
+    { face: 'vik.png', bodies: ['erik.png', 'olaf.png', null], heroic: null, abilities: {} },
+    { face: 'vik.png', bodies: ['vik.png'], heroic: 'heroic.png', abilities: { Taken: 'first.png' } },
+    { face: null, bodies: [null], heroic: 'pulse.png', abilities: { TracerPulseBomb: 'pulse.png', TracerBlink: null } },
+    { face: null, bodies: [null], heroic: null, abilities: {} },
+    { face: null, bodies: [], heroic: null, abilities: {} },
   ]);
   assert.equal(wanted(PACK, { map: { title: 'Dragon Shire', file: 'new' }, players }).minimap.file, 'now.png');
   assert.equal(wanted(PACK, { map: { title: 'Elsewhere', file: null }, players }).minimap, null);
@@ -161,7 +165,7 @@ test('only what the viewer shows is kept of a pack', () => {
   assert.ok(maps.every((file) => kept.includes(file)));
   assert.ok(Object.values(PACK.heroes).every((hero) => !hero.portrait || kept.includes(hero.portrait)));
   assert.equal(new Set(kept).size, kept.length);
-  assert.ok(kept.includes('heroic.png') && kept.includes('pulse.png') && !kept.includes('first.png'));
+  assert.ok(kept.includes('heroic.png') && kept.includes('pulse.png') && kept.includes('first.png') && !kept.includes('x.png'));
   assert.ok(!kept.includes(undefined) && !kept.includes(null));
   const fonts = { text: 'fonts/a.otf', head: 'fonts/b.otf' };
   assert.deepEqual(useful({ ...PACK, fonts }), [...kept, 'fonts/a.otf', 'fonts/b.otf']); // PACK is from before there were any

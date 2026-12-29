@@ -303,8 +303,25 @@ function heroicNames(catalog) {
   return names;
 }
 
+/** The abilities that abilities.json can tell apart, each with the entry that names it. */
+function abilityNames(catalog) {
+  const { heroes, talents } = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8'));
+  const names = {};
+  const put = (id, button) => (names[id] = (button && catalog.value('CButton', button, 'Name')) ?? `Button/Name/${button ?? id}`);
+  for (const [hero, abilities] of Object.entries(heroes)) {
+    const buttons = new Map(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil, Button }) => [Abil, Button]));
+    for (const id of Object.keys(abilities)) {
+      const talent = talents[id];
+      put(id, buttons.get(id) ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)));
+    }
+  }
+  return names;
+}
+
 async function build(root) {
-  const named = heroicNames(await readCatalog(await openSource(root)));
+  const catalog = await readCatalog(await openSource(root));
+  const named = heroicNames(catalog);
+  const called = abilityNames(catalog);
   const mods = existsSync(join(root, 'mods')) ? join(root, 'mods') : root;
   const cache = new Map();
   const strings = (mod, locale) => {
@@ -356,10 +373,16 @@ async function build(root) {
       if (value) heroics[talent] = plain(value);
       else missing.push(`${locale} heroic ${talent}`);
     }
+    // Abilities the game has since dropped have no name in it, and go without.
+    const abilities = {};
+    for (const [id, name] of Object.entries(called)) {
+      const value = heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
+      if (value) abilities[id] = plain(value);
+    }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
-      `${JSON.stringify({ words, maps, heroes: sorted(heroes), heroics: sorted(heroics) }, null, 1)}\n`
+      `${JSON.stringify({ words, maps, heroes: sorted(heroes), heroics: sorted(heroics), abilities: sorted(abilities) }, null, 1)}\n`
     );
   }
   writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles }, null, 1)}\n`);

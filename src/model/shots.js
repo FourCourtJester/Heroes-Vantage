@@ -32,6 +32,16 @@ export function coreHealth({ structures, altars, bosses, sappers, loops }) {
   });
 }
 
+/** What both cores have left, as a score that a span can carry. */
+export function coresTally(cores) {
+  const score = cores.map((c) => c.max);
+  const hits = cores.flatMap((c, team) => c.hits.map((hit) => ({ ...hit, team }))).sort((a, b) => a.loop - b.loop);
+  return [{ loop: 0, score: [...score] }, ...hits.map(({ loop, team, left }) => {
+    score[team] = left;
+    return { loop, score: [...score] };
+  })];
+}
+
 function steadyFire(structures, team, end) {
   const towns = structures.filter((s) => s.kind === 'fort');
   const holds = (loop) => towns.filter((s) => s.born <= loop && !(s.died <= loop && s.died !== null) && s.team === team).length >= TOWNS;

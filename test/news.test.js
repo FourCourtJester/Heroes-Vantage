@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { LOOPS_PER_SECOND } from '../src/model/constants.js';
 import { readObjectives } from '../src/model/objectives.js';
+import { coresTally } from '../src/model/shots.js';
 import { closest } from '../src/text.js';
 import { BANNER_SECONDS, SLOTS, bannersAt, objectivesAt, planBanners } from '../src/view/alerts.js';
 import { EMBLEMS } from '../src/view/emblems.js';
@@ -163,6 +164,20 @@ test('Sky Temple shows each temple until its last shot', () => {
   ]);
   assert.deepEqual(events, [[1300, 0, 'temple.1']]);
   assert.deepEqual(spans.map((s) => [s.from, s.to, s.key]).slice(0, 1), [[1000, 2000, 'temple.1']]);
+  assert.deepEqual(spans[0].tally, [{ loop: 1500, score: [1, 0] }, { loop: 2000, score: [2, 0] }]);
+  assert.deepEqual(spans[1].tally, []);
+});
+
+test('Warhead Junction counts who picked up the warheads of each wave', () => {
+  const picked = (loop, OwningTeam) => record(loop, 'WarheadJunctionNukeCollected', { OwningTeam });
+  const heads = [unit('WarheadSingle', 1000, 1100), unit('WarheadDouble', 1000, 1300), unit('WarheadSingle', 5000, 5200)];
+  const { spans } = read(heads, [picked(1100, 1), picked(1300, 2), picked(5200, 2)]);
+  assert.deepEqual(spans.map((s) => s.tally.map((e) => [e.loop, ...e.score])), [[[1100, 1, 0], [1300, 1, 1]], [[5200, 0, 1]]]);
+});
+
+test('Towers of Doom scores what both cores have left', () => {
+  const cores = [{ max: 40, hits: [{ loop: 900, left: 39 }] }, { max: 40, hits: [{ loop: 500, left: 39 }, { loop: 901, left: 38 }] }];
+  assert.deepEqual(coresTally(cores).map((e) => [e.loop, ...e.score]), [[0, 40, 40], [500, 40, 39], [900, 39, 39], [901, 39, 38]]);
 });
 
 test('Tomb, Towers, Garden, Mines and Alterac announce for the right side', () => {

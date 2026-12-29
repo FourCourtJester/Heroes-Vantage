@@ -10,7 +10,7 @@ import { spottedAt, veil } from '../model/stealth.js';
 import { nudges, placeLabels } from './crowd.js';
 import { PATHS } from './emblems.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
-import { heroName, t } from '../text.js';
+import { abilityName, heroicName, heroName, t } from '../text.js';
 import { Fog } from './fog.js';
 import { heroHue, monograms } from './monogram.js';
 
@@ -24,6 +24,8 @@ const TAU = Math.PI * 2;
 const FIGHT_RATE = 4; // played faster than this, single abilities are only noise
 const CAST_LOOPS = 10;
 const HEROIC_LOOPS = 26;
+const NAMED_LOOPS = 24; // how long an ability is named beside whoever used it
+const HEROIC_NAMED_LOOPS = 48;
 const THREAT_LOOPS = 16;
 const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is averaged over
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
@@ -56,6 +58,7 @@ export class MapView {
     this.scale = ground.scale; // dots to a map cell
     this.corner = [0, model.size.h];
     this.faces = art?.players.map((p) => p.bodies) ?? null;
+    this.art = art;
     if (art?.ground) {
       this.ground = art.ground.image;
       this.scale = art.ground.scale;
@@ -98,7 +101,10 @@ export class MapView {
     this.place(loop);
     this.casts(loop);
     this.tokens(loop);
+    const shouts = this.naming(loop);
     this.captions();
+    const bubbles = [];
+    for (const [h, used] of shouts) this.shout(h, used, bubbles);
   }
 
   /** How clearly the side being watched sees something of `team` at a spot, from 0 to 1. */
@@ -493,6 +499,93 @@ export class MapView {
     }
   }
 
+  /**
+   * What a hero has just used: its icon on their marker, as the game draws it, or its name where
+   * there is no icon to show. A heroic has both, and stays longer: those are returned, to be
+   * drawn over everything else.
+   */
+  naming(loop) {
+    const { ctx, model } = this;
+    const stretch = Math.sqrt(Math.max(1, this.rate));
+    const latest = new Map(); // hero -> the last ability and the last heroic
+    for (const cast of recent(model.casts, loop, HEROIC_NAMED_LOOPS * stretch)) {
+      if (!cast.heroic && (!cast.ability || this.rate > FIGHT_RATE)) continue;
+      const life = (cast.heroic ? HEROIC_NAMED_LOOPS : NAMED_LOOPS) * stretch;
+      if (loop - cast.loop >= life) continue;
+      const [player, ...bodies] = cast.by;
+      for (const body of bodies) {
+        const h = this.shown([player, body]);
+        if (!h || h.gone || h.clear < 0.5) continue;
+        if (!latest.has(h)) latest.set(h, {});
+        latest.get(h)[cast.heroic ? 'heroic' : 'plain'] = { id: cast.ability, age: loop - cast.loop, life };
+      }
+    }
+    for (const [h, { plain, heroic }] of latest) {
+      if (!plain) continue;
+      const image = this.art?.players[h.player.index].abilities[plain.id];
+      const name = abilityName(plain.id);
+      const alpha = Math.min(1, (plain.life - plain.age) / (plain.life * 0.3)) * h.clear;
+      if (image) {
+        const r = Math.max(10, h.r * 0.62) * this.popping(plain.age);
+        ctx.globalAlpha = alpha;
+        badge(ctx, image, h.sx + h.r * 0.86, h.sy - h.r * 0.8, r, TEAM[h.player.team]);
+        ctx.globalAlpha = 1;
+      }
+      const watched = h === this.over || h.body === this.picked;
+      if (name && !heroic && (watched || !image)) {
+        const spots = [h.sy - h.r - 13, h.sy + h.r + 14];
+        // Under the hero's own name, or else above the icon.
+        if (watched) spots.splice(0, 2, h.sy + h.r + 32, h.sy - h.r * 1.45 - 9);
+        const label = this.label(name, h.sx, spots, TEAM_LIT[h.player.team], 13);
+        this.labels.push(Object.assign(label, { owner: h, strength: alpha, always: watched }));
+      }
+    }
+    return [...latest].filter(([, { heroic }]) => heroic).map(([h, { heroic }]) => [h, heroic]);
+  }
+
+  /** A mark comes up a little too large and settles, unless the viewer wants things calm. */
+  popping(age) {
+    return this.calm ? 1 : 1 + 0.45 * Math.max(0, 1 - age / 5) ** 2;
+  }
+
+  /** A heroic, called out in a bubble over the hero, clear of the `others`. */
+  shout(h, { age, life }, others) {
+    const { ctx, camera } = this;
+    const name = heroicName(h.player.heroic);
+    const image = this.art?.players[h.player.index].heroic;
+    const { w } = this.label(name, 0, [], '#fff', 15);
+    const r = 13;
+    const wide = w + (image ? r * 2 + 6 : 0) + 18;
+    const x = Math.max(wide / 2 + 6, Math.min(camera.width - wide / 2 - 6, h.sx));
+    const under = h.sy - h.r - 44 < 0;
+    const side = under ? -1 : 1;
+    let y = h.sy - side * (h.r + 30);
+    while (others.some((o) => Math.abs(o.x - x) < (o.wide + wide) / 2 + 4 && Math.abs(o.y - y) < r * 2 + 12)) y -= side * 8;
+    others.push({ x, y, wide });
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (life - age) / (life * 0.2)) * h.clear;
+    ctx.translate(x, y);
+    const k = this.popping(age);
+    ctx.scale(k, k);
+    ctx.beginPath();
+    ctx.roundRect(-wide / 2, -r - 4, wide, r * 2 + 8, 9);
+    ctx.fillStyle = 'rgba(24, 12, 48, 0.94)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = HEROIC;
+    ctx.stroke();
+    const tip = Math.max(-wide / 2 + 14, Math.min(wide / 2 - 14, h.sx - x));
+    ctx.beginPath();
+    ctx.moveTo(tip - 7, side * (r + 4));
+    ctx.lineTo(tip, side * (r + 12));
+    ctx.lineTo(tip + 7, side * (r + 4));
+    ctx.fill();
+    ctx.stroke();
+    if (image) badge(ctx, image, -wide / 2 + r + 6, 0, r, TEAM[h.player.team]);
+    this.caption(name, image ? r + 3 : 0, 1, '#fff', 15);
+    ctx.restore();
+  }
+
   tokens(loop) {
     const { ctx, model } = this;
     const aimedAt = new Map();
@@ -553,7 +646,7 @@ export class MapView {
     const rest = names.filter((n) => !n.always);
     const r = alive[0]?.r ?? 0;
     for (const { label, y, alpha } of placeLabels([...first, ...this.labels, ...rest], alive, r)) {
-      ctx.globalAlpha = alpha * (label.owner?.clear ?? 1);
+      ctx.globalAlpha = alpha * (label.strength ?? label.owner?.clear ?? 1);
       this.caption(label.text, label.x, y, label.fill, label.px);
     }
     ctx.globalAlpha = 1;
@@ -693,6 +786,23 @@ export class MapView {
     ctx.fillStyle = fill;
     ctx.fillText(label, x, y);
   }
+}
+
+/** A round picture in a ring. */
+function badge(ctx, image, x, y, r, colour) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fillStyle = '#120d24';
+  ctx.fill();
+  ctx.clip();
+  ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.lineWidth = Math.max(1.5, r * 0.16);
+  ctx.strokeStyle = colour;
+  ctx.stroke();
 }
 
 const shapes = {};

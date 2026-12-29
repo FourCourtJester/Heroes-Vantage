@@ -40,14 +40,18 @@ const faceOf = (unit) => unit?.portrait ?? unit?.icon ?? null;
 /** The icon of a heroic, by the name the model gives it: that of a talent, or for Tracer an ability. */
 const heroicIcon = ({ talents, heroes }, name) =>
   talents?.[name] ?? heroes.Tracer?.abilities?.find((a) => a.id === name)?.icon ?? null;
+const abilityIcon = ({ talents, heroes }, heroId, id, talent) =>
+  heroes[heroId]?.abilities?.find((a) => a.id === id)?.icon ?? talents?.[talent] ?? null;
 const heroicsOf = ([id, { talents = [] }]) =>
   id === 'Tracer' ? ['TracerPulseBomb'] : talents.filter(([, tier]) => tier === (id === 'Varian' ? 2 : 4)).map(([name]) => name);
 
 /** Every file the viewer has a use for, which is far less than a pack holds. */
 export function useful(manifest) {
-  const { heroes, units, maps, fonts = {} } = manifest; // a pack made before fonts were taken has none
+  const { heroes, units, maps, talents = {}, fonts = {} } = manifest; // a pack made before fonts were taken has none
   const files = [
     ...Object.values(heroes).map((hero) => hero.portrait),
+    ...Object.values(heroes).flatMap(({ abilities = [] }) => abilities.map((a) => a.icon)),
+    ...Object.values(talents).flat(),
     ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
     ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
@@ -137,17 +141,20 @@ export async function groundFor(pack, map) {
   return found ? { bytes: new Uint8Array(await found.arrayBuffer()), size: { w, h } } : null;
 }
 
-/** The files a match needs: a face for each hero and body, their heroics, and the ground. */
-export function wanted(manifest, { map, players }) {
+/** The files a match needs: a face for each hero and body, their abilities, and the ground. */
+export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
+  const used = players.map(() => new Set());
+  for (const { by, ability } of casts) if (ability) used[by[0]].add(ability);
   return {
     minimap: placeOf(manifest, map)?.minimap ?? null,
-    players: players.map(({ heroId, bodies, heroic }) => {
+    players: players.map(({ heroId, bodies, heroic }, i) => {
       const face = manifest.heroes[heroId]?.portrait ?? null;
       const own = ({ label }) => faceOf(manifest.units[VIKING_UNITS[label]]);
       return {
         face,
         bodies: bodies.map((body) => own(body) ?? (body.label ? null : face)),
         heroic: heroic ? heroicIcon(manifest, heroic.name) : null,
+        abilities: Object.fromEntries([...used[i]].map((id) => [id, abilityIcon(manifest, heroId, id, abilities[id])])),
       };
     }),
   };
@@ -183,8 +190,9 @@ export async function artFor(pack, model) {
   const get = (file) => load(pack, file, made);
   const [ground, ...faces] = await Promise.all([
     get(minimap?.file),
-    ...players.map(async ({ face, bodies, heroic }) => ({
+    ...players.map(async ({ face, bodies, heroic, abilities }) => ({
       face: await get(face), bodies: await Promise.all(bodies.map(get)), heroic: await get(heroic),
+      abilities: Object.fromEntries(await Promise.all(Object.entries(abilities).map(async ([id, file]) => [id, await get(file)]))),
     })),
   ]);
   const release = () => {

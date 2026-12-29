@@ -2,6 +2,7 @@
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
+import { believed, heroicNumber, namesFor } from './abilities.js';
 import { guardsOf } from './about.js';
 import { findFights } from './fights.js';
 import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
@@ -9,7 +10,7 @@ import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
 import { deathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats, waiting } from './objectives.js';
-import { coreHealth } from './shots.js';
+import { coreHealth, coresTally } from './shots.js';
 import { sieges } from './siege.js';
 import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
@@ -32,14 +33,14 @@ const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJuncti
 const STAYING = ['site', 'pickup', 'shaft', 'undead']; // these see nothing and walk no lane
 
 /** @param ground {bytes, size} the battleground's walls, for readWalls, when the viewer has them */
-export function buildModel(replay, onProgress = () => {}, ground = null) {
+export function buildModel(replay, onProgress = () => {}, ground = null, abilities = null) {
   const ctx = readTracker(replay);
   onProgress('orders');
   const input = readOrders(replay, ctx);
   onProgress('paths');
   // Not every mode records how large its map is.
   if (ground?.size.w) ctx.size ??= ground.size;
-  return assemble(replay, ctx, input, ground && ctx.size && readWalls(ground.bytes, ctx.size));
+  return assemble(replay, ctx, input, ground && ctx.size && readWalls(ground.bytes, ctx.size), abilities);
 }
 
 export function readTracker(replay) {
@@ -314,7 +315,7 @@ export function anchorsOf(body, deaths, extra = []) {
   return kept;
 }
 
-function assemble(replay, ctx, input, walls = null) {
+function assemble(replay, ctx, input, walls = null, abilities = null) {
   const loops = ctx.lastLoop;
   const all = [...ctx.units.values()];
   const walkers = [];
@@ -451,11 +452,19 @@ function assemble(replay, ctx, input, walls = null) {
     if (bodies.length === 1 && commands.length) playersOut[i].drinks = findDrinks(commands, p, bodies[0].track, STEP);
   }
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
-  const heroics = ctx.players.map((p) => findHeroic(input.get(p).filter((c) => !aboardAt(p, c.loop)), p.talents)); // a vehicle's abilities are not the hero's
+  const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
+  const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
+  const heroics = ctx.players.map((p, i) => {
+    const commands = input.get(p).filter((c) => !aboardAt(p, c.loop)); // a vehicle's abilities are not the hero's
+    return heroicNumber(abilities, names[i], takenHeroic(p.talents), commands) ?? findHeroic(commands, p.talents);
+  });
+  const used = (list) => Object.fromEntries(
+    list.filter((c) => c.ability).map((c) => [c.ability, abilities.talents[c.ability] ?? null])
+  );
   const { casts, threats } = findFights(heroes, ctx.players.map((p, i) => ({
-    team: p.team, bodies: playersOut[i].bodies, commands: input.get(p), heroic: heroics[i],
+    team: p.team, bodies: playersOut[i].bodies, commands: input.get(p), heroic: heroics[i], names: names[i],
   })));
-  Object.assign(model, { casts, threats });
+  Object.assign(model, { casts, threats, abilities: used(casts) });
   for (const [i, { talents }] of ctx.players.entries()) {
     const taken = takenHeroic(talents);
     if (!taken) continue;
@@ -485,6 +494,8 @@ function assemble(replay, ctx, input, walls = null) {
       sappers: all.filter((u) => /^MercGoblinSapperLaner/.test(u.type) && u.died !== null)
         .map((u) => ({ loop: u.died, team: u.team, x: u.points.at(-2), y: u.points.at(-1) })),
     });
+    const tally = coresTally(model.cores);
+    for (const s of spans) if (s.emblem === 'altar') s.tally = tally;
   } else if (!ctx.telling.some((u) => u.type === 'ScoringAltar')) { // old replays don't name their map
     const halls = [BLUE, RED].map((t) => all.find((u) => u.structure === 'core' && u.team === t));
     model.sieges = sieges(model, ctx.players.map((p) =>

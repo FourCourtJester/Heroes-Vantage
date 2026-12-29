@@ -4,7 +4,7 @@ import { recall, remember } from './store.js';
 
 const FALLBACK = 'enUS';
 
-let table = { words: {}, maps: {}, heroes: {}, heroics: {} };
+let table = { words: {}, maps: {}, heroes: {}, heroics: {}, abilities: {} };
 let titles = {};
 export let locales = {};
 export let locale = FALLBACK;
@@ -50,4 +50,6 @@ export function t(key, params = {}) {
 /** Replays name heroes and maps in the language of whoever saved them, so go by id where there is one. */
 export const heroName = (player) => table.heroes[player.heroId] ?? player.hero;
 export const heroicName = ({ name }) => table.heroics[name] ?? t('heroic');
+/** What the game calls an ability, or undefined for one that is no longer in it. */
+export const abilityName = (id) => table.abilities[id];
 export const mapName = ({ id, title }) => table.maps[id] ?? table.maps[titles[title.toLowerCase()]] ?? title;

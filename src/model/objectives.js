@@ -127,13 +127,8 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     const taken = next(captures, guard.born);
     const shrine = nearest(of(/^DiabloShrine$/), guard);
     span(guard.born - seconds(30), guard.born, 'shrine.soon', 'shrine', { until: guard.born, ...place(shrine) });
-    const tally = [];
-    const slain = guards.filter((u) => u.born >= guard.born && u.died !== null && u.died <= (taken?.loop ?? loops) && u.slainBy !== null);
-    for (const u of slain.sort((a, b) => a.died - b.died)) {
-      const score = [...(tally.at(-1)?.score ?? [0, 0])];
-      score[u.slainBy] = Math.min(GUARDIANS, score[u.slainBy] + 1);
-      tally.push({ loop: u.died, score });
-    }
+    const slain = guards.filter((u) => u.born >= guard.born && u.died !== null && u.died <= (taken?.loop ?? loops));
+    const tally = counting(slain.map((u) => ({ loop: u.died, team: u.slainBy })), GUARDIANS);
     span(guard.born, taken?.loop, 'shrine.up', 'shrine', { tally, ...place(shrine) });
     guard = taken && guards.find((u) => u.born > taken.loop + seconds(20));
   }
@@ -182,7 +177,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
   }
   for (const wave of waves(of(/^Warhead(Single|Double|Triple)$/))) {
     const left = wave.map((u) => u.died ?? loops);
-    span(wave[0].born, Math.max(...left), 'warhead.up', 'warhead', { left });
+    const to = Math.max(...left);
+    const picked = told('WarheadJunctionNukeCollected').filter((r) => r.loop >= wave[0].born && r.loop <= to);
+    span(wave[0].born, to, 'warhead.up', 'warhead', { left, tally: counting(picked.map((r) => ({ loop: r.loop, team: side(r.s.OwningTeam) }))) });
   }
   const targets = of(/^NukeTargetMinimapIconUnit$/);
   for (const r of told('WarheadJunctionNukeFired')) {
@@ -227,7 +224,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     const again = awake.slice(i + 1).find((o) => o.s.TempleID === id)?.loop ?? Infinity;
     const mine = (o) => o.s.TempleID === id && o.loop >= r.loop && o.loop < again;
     const owners = seized.filter(mine).map((o) => ({ loop: o.loop, team: side(o.s.TeamID) }));
-    span(r.loop, shots.filter(mine).at(-1)?.loop ?? owners.at(-1)?.loop, temple(id), 'temple', { marks: [owners] });
+    const fired = shots.filter(mine);
+    const tally = counting(fired.map((o) => ({ loop: o.loop, team: side(o.s.TeamID) })));
+    span(r.loop, fired.at(-1)?.loop ?? owners.at(-1)?.loop, temple(id), 'temple', { marks: [owners], tally });
   });
   for (const r of seized) banner(r.loop, side(r.s.TeamID), temple(r.s.TempleID), 'temple', [{ team: side(r.s.TeamID) }]);
 
@@ -306,6 +305,15 @@ const temple = (id) => ([1, 2, 3].includes(id) ? `temple.${id}` : 'temple');
 
 /** Whether a unit only stands in, in the very corner of the map, for something yet to come. */
 export const waiting = (at) => !at.x && !at.y;
+
+/** The score as each team gets one more, `{loop, team}` at a time, up to `most`. */
+function counting(gains, most = Infinity) {
+  const score = [0, 0];
+  return gains.filter(({ team }) => team !== null).sort((a, b) => a.loop - b.loop).map(({ loop, team }) => {
+    score[team] = Math.min(most, score[team] + 1);
+    return { loop, score: [...score] };
+  });
+}
 
 /**
  * How full each team's bar is, percent by percent: it rises while the team holds every one of
