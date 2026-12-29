@@ -6,6 +6,9 @@ import { t } from '../text.js';
 import { SupportIcon } from './icons.jsx';
 import LanguagePicker from './LanguagePicker.jsx';
 
+/** Phones may gray out every file whose ending they don't know, so there any file can be chosen. */
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+
 const HOME = 'https://github.com/FourCourtJester/Heroes-Vantage';
 // The names are the same in every language.
 const SUPPORT = [
@@ -122,7 +125,7 @@ export default function Landing({ status }) {
           ref={usePart('file')}
           id="file"
           type="file"
-          accept=".StormReplay"
+          accept={TOUCH ? undefined : '.StormReplay'}
           className="absolute size-px opacity-0"
           onChange={(e) => {
             const [file] = e.target.files;

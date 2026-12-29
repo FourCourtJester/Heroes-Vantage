@@ -71,8 +71,23 @@ export function watchPointer(canvas) {
   on('wheel', (e) => {
     e.preventDefault();
     const lines = e.deltaMode === 1 ? 30 : 1;
-    player.zoomBy(Math.exp(-e.deltaY * lines * 0.0016), e.clientX, e.clientY);
+    // A pinch on a trackpad comes as a wheel with Ctrl held, in much smaller steps.
+    const power = e.ctrlKey ? Math.max(-30, Math.min(30, e.deltaY)) * 0.01 : e.deltaY * lines * 0.0016;
+    player.zoomBy(Math.exp(-power), e.clientX, e.clientY);
   }, { passive: false });
+
+  // Safari tells of that pinch in events of its own. It sends them for fingers on a screen as well,
+  // which the pointers above have seen to.
+  let scale = 1;
+  on('gesturestart', (e) => {
+    e.preventDefault();
+    scale = 1;
+  });
+  on('gesturechange', (e) => {
+    e.preventDefault();
+    if (!pointers.size) player.zoomBy(e.scale / scale, e.clientX, e.clientY);
+    scale = e.scale;
+  });
 
   return () => off.abort();
 }
