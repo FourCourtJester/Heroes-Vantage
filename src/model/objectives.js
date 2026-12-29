@@ -32,14 +32,19 @@ export const TELLING = new RegExp(`^(${[
 
 const side = (id) => (id === 1 || id === 2 ? id - 1 : null);
 const seconds = (n) => n * LOOPS_PER_SECOND;
+// How long a team has to hold what there is to hold. The game records only where the bars
+// ended up; these lengths give the same figures, to the percent or one either side of it.
+const POINT_FILLS = 831;
+const HIVE_FILLS = 600;
+const GUARDIANS = 40;
 const PUNISHERS = { Arcane: 'punisher.arcane', Bombard: 'punisher.bombard', Frozen: 'punisher.frozen' };
 
 /**
- * A span is {from, to, key, emblem, team, until?, marks?, left?, tally?}:
+ * A span is {from, to, key, emblem, team, until?, marks?, left?, tally?, unit?}:
  *   until  the loop a countdown runs to
  *   marks  one list of owners {loop, team} per place that can be held
  *   left   the loops at which the things to collect go, one each
- *   tally  scores {loop, score: [blue, red]} as they change
+ *   tally  scores {loop, score: [blue, red]} as they change, in `unit` if they are not a plain count
  *   places where to go, [{x, y, to, team}]: over at loop `to`, taken by `team` if that is known
  * An event is {loop, team, key, emblem, sub, x?, y?}; see text.js for what `sub` may hold.
  * `players` and `distance` are those `readAltars` takes.
@@ -122,7 +127,14 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     const taken = next(captures, guard.born);
     const shrine = nearest(of(/^DiabloShrine$/), guard);
     span(guard.born - seconds(30), guard.born, 'shrine.soon', 'shrine', { until: guard.born, ...place(shrine) });
-    span(guard.born, taken?.loop, 'shrine.up', 'shrine', place(shrine));
+    const tally = [];
+    const slain = guards.filter((u) => u.born >= guard.born && u.died !== null && u.died <= (taken?.loop ?? loops) && u.slainBy !== null);
+    for (const u of slain.sort((a, b) => a.died - b.died)) {
+      const score = [...(tally.at(-1)?.score ?? [0, 0])];
+      score[u.slainBy] = Math.min(GUARDIANS, score[u.slainBy] + 1);
+      tally.push({ loop: u.died, score });
+    }
+    span(guard.born, taken?.loop, 'shrine.up', 'shrine', { tally, ...place(shrine) });
     guard = taken && guards.find((u) => u.born > taken.loop + seconds(20));
   }
   for (const r of captures) {
@@ -156,7 +168,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     span(u.born, u.died, 'point.soon', 'protector', { until: u.died ?? u.born + seconds(120), ...place(u) });
   }
   for (const u of foundry ? of(/^ControlPointMinimapIcon/) : []) {
-    span(u.born, next(points, u.born)?.loop ?? u.died, 'point', 'protector', { marks: [u.owners], ...place(u) });
+    const to = next(points, u.born)?.loop ?? u.died;
+    const tally = filling([u.owners], u.born, to ?? loops, POINT_FILLS);
+    span(u.born, to, 'point', 'protector', { marks: [u.owners], tally, unit: '%', ...place(u) });
   }
   for (const r of points) banner(r.loop, side(r.s.WinningTeam), 'protector', 'protector', [{ team: side(r.s.WinningTeam) }]);
   for (const u of of(/^VolskayaVehicle$/)) champion(u, u.team, 'protector', 'protector');
@@ -193,7 +207,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
   if (beacons.length) {
     for (const [first] of waves(of(/^JungleCampIconUnit$/))) {
       span(first.born - seconds(30), first.born, 'beacon.soon', 'beacon', { until: first.born });
-      span(first.born, next(holds, first.born)?.loop, 'beacon', 'beacon', { marks: beacons });
+      const to = next(holds, first.born)?.loop;
+      const tally = filling(beacons, first.born, to ?? loops, HIVE_FILLS);
+      span(first.born, to, 'beacon', 'beacon', { marks: beacons, tally, unit: '%' });
     }
   }
   for (const r of holds) {
@@ -247,6 +263,14 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     return counted.length ? score : null;
   };
 
+  // Gems count once they are turned in, which is told only when a team has enough of them.
+  const gems = (loop, team) => {
+    const paid = told('SoulEatersSpawned').findLast((r) => r.loop <= loop && r.loop > loop - seconds(30) && side(r.s.TeamID) === team);
+    if (!paid) return null;
+    const { TeamScore: own, OpponentScore: other } = paid.s;
+    return team === 0 ? [own, other] : [other, own];
+  };
+
   // Champions that rise for a team without any other record that every version keeps
   for (const [pattern, key, emblem, name] of [
     [/^GardenTerror$/, 'terror', 'terror'],
@@ -257,8 +281,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     for (const team of [0, 1]) {
       for (const wave of waves(of(pattern).filter((u) => u.team === team && !waiting(u)))) {
         const died = wave.map((u) => u.died ?? loops);
-        const score = key === 'golem' && skulls(wave[0].born);
-        banner(wave[0].born, team, `${key}.${team}`, emblem, score ? ['skulls', { score }] : [], place(wave[0]));
+        const { born } = wave[0];
+        const score = key === 'golem' ? skulls(born) : key === 'webweavers' ? gems(born, team) : null;
+        banner(wave[0].born, team, `${key}.${team}`, emblem, score ? [key === 'golem' ? 'skulls' : 'webweavers.gems', { score }] : [], place(wave[0]));
         span(wave[0].born, Math.max(...died), name ?? `${key}.${team}`, emblem, { team });
       }
     }
@@ -281,6 +306,31 @@ const temple = (id) => ([1, 2, 3].includes(id) ? `temple.${id}` : 'temple');
 
 /** Whether a unit only stands in, in the very corner of the map, for something yet to come. */
 export const waiting = (at) => !at.x && !at.y;
+
+/**
+ * How full each team's bar is, percent by percent: it rises while the team holds every one of
+ * `places` (lists of owners), takes `full` loops, and stays where it is the rest of the time.
+ */
+function filling(places, from, to, full) {
+  const tally = [];
+  const held = [0, 0];
+  const score = [0, 0];
+  const turns = places.flat().map((o) => o.loop).filter((l) => l > from && l < to).sort((a, b) => a - b);
+  [from, ...turns].forEach((start, i) => {
+    const holders = places.map((owners) => owners.findLast((o) => o.loop <= start)?.team ?? null);
+    const team = holders[0];
+    if (team === null || holders.some((h) => h !== team)) return;
+    const end = turns[i] ?? to;
+    while (score[team] < 100) {
+      const loop = start + Math.ceil(((score[team] + 1) * full) / 100 - held[team]);
+      if (loop > end) break;
+      score[team]++;
+      tally.push({ loop, score: [...score] });
+    }
+    held[team] += end - start;
+  });
+  return tally;
+}
 
 /** Units that appear together, as lists in order of time. */
 function waves(units, gap = seconds(5)) {

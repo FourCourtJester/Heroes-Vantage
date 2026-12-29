@@ -100,6 +100,7 @@ export function readTracker(replay) {
         if (!unit) break;
         unit.died = e.loop;
         unit.kills.set(e.loop, e.m_killerPlayerId);
+        unit.slainBy = teamOf(e.m_killerPlayerId);
         unit.points.push(e.loop, e.m_x, e.m_y);
         break;
       }
@@ -170,6 +171,7 @@ function unitBorn(ctx, e, teamOf) {
     born: e.loop,
     died: null,
     kills: new Map(), // loop of a death -> player who landed the last hit
+    slainBy: null, // team of whoever landed the latest one
     revivals: [],
     owners: [],
     points: [e.loop, e.m_x, e.m_y],

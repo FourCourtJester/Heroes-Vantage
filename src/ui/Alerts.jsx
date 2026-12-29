@@ -19,7 +19,7 @@ const Crest = ({ name, className, icon }) => (
 const PALE = 'text-[color-mix(in_srgb,var(--team)_78%,#fff)]';
 
 const Tally = ({ score: [blue, red], unit = '' }) => (
-  <span className="tally">
+  <span className="tally whitespace-nowrap tabular-nums">
     <b className={`blue ${PALE}`}>{blue}{unit}</b>
     <i className="mx-[3px] not-italic text-quiet">:</i>
     <b className={`red ${PALE}`}>{red}{unit}</b>
@@ -156,7 +156,7 @@ function Pill({ model, span }) {
           {pips.split(' ').map((kind, i) => <i key={i} className={`${kind} ${PIP} ${PIPS[kind]}`} />)}
         </span>
       )}
-      {score && <Tally score={score.split(':')} />}
+      {score && <Tally score={score.split(':')} unit={span.unit} />}
     </div>
   );
 }

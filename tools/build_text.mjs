@@ -175,6 +175,7 @@ const ANYWHERE = {
   'temple.up': 'Param/Value/lib_MLCP_3A942881',
   gems: 'Unit/Name/SoulCage',
   webweaver: 'Unit/Name/SoulEater',
+  'webweavers.gems': 'Param/Value/lib_MSOC_A3064F0E',
   'webweavers.0': 'Param/Value/lib_MSOC_E8FAF7E1',
   'webweavers.1': 'Param/Value/lib_MSOC_A62679E1',
   altar: 'Param/Value/lib_MTOD_C5A84577',

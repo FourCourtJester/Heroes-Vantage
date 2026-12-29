@@ -113,6 +113,48 @@ test('Cursed Hollow counts tributes up to a curse, then starts again', () => {
   assert.deepEqual(spans[0].tally.map((e) => e.score), [[0, 1], [0, 2], [0, 3], [0, 0]]);
 });
 
+test('a point and the beacons fill for whoever holds all of them, and keep what they have', () => {
+  const held = (type, y, ...owners) => ({ ...unit(type, 1000, null, null, 50, y), owners: owners.map(([loop, team]) => ({ loop, team })) });
+  const end = (spans, key) => {
+    const span = spans.find((s) => s.key === key);
+    assert.equal(span.unit, '%');
+    assert.ok(span.tally.every((e) => e.loop >= span.from && e.loop <= span.to));
+    return span.tally.at(-1);
+  };
+  // As in a real match: the game gave the losers 73%, and the winners took 831 loops in all.
+  const point = held('ControlPointMinimapIconA', 50, [1500, 1], [1743, null], [1879, 0], [2493, null], [2589, 1]);
+  const volskaya = read([point], [record(3177, 'VolskayaCapturePointComplete', { WinningTeam: 2 })]).spans;
+  assert.deepEqual(end(volskaya, 'point'), { loop: 3177, score: [73, 100] });
+
+  const beacons = [held('ZergHiveControlBeacon', 90, [1100, 0], [1500, null], [1600, 1]), held('ZergHiveControlBeacon', 10, [1200, 0], [1900, 1])];
+  const camps = [unit('JungleCampIconUnit', 1000, null)];
+  const braxis = read([...beacons, ...camps], [record(2535, 'BraxisHoldoutMapEventComplete', { TeamOrderProgress: 50, TeamChaosProgress: 100 })]).spans;
+  assert.deepEqual(end(braxis, 'beacon'), { loop: 2500, score: [50, 100] });
+  // Nobody has a bar yet, and nobody's is told before it is there.
+  assert.deepEqual(objectivesAt(braxis, 1205, 1).map((o) => o.score), [[0, 0]]);
+});
+
+test('Infernal Shrines counts guardians for the team that slew them, up to forty', () => {
+  const guard = (born, died, slainBy) => ({ ...unit('CursedShrineMinion', born, died), slainBy });
+  const guards = [guard(1000, 1100, 0), guard(1000, 1050, 1), guard(1010, 1120, 0), guard(1020, 1130, null), guard(1030, 3000, 0)];
+  const captured = record(2000, 'Infernal Shrine Captured', { 'Winning Team': 1, 'Winning Score': 40, 'Losing Score': 1 });
+  const up = (more) => read([unit('DiabloShrine', 0, null), ...guards, ...more], [captured]).spans.find((s) => s.key === 'shrine.up').tally;
+  assert.deepEqual(up([]), [{ loop: 1050, score: [0, 1] }, { loop: 1100, score: [1, 1] }, { loop: 1120, score: [2, 1] }]);
+  assert.deepEqual(up(Array.from({ length: 45 }, (_, i) => guard(1200, 1300 + i, 0))).at(-1).score, [40, 1]);
+});
+
+test('the Webweavers come with the gems both teams had turned in', () => {
+  const paid = (loop, TeamID) => record(loop, 'SoulEatersSpawned', { TeamID, TeamScore: 50, OpponentScore: 30 });
+  const subs = (...records) => {
+    const units = [unit('SoulEater', 4817, 5900, 1), unit('SoulEater', 4817, 5800, 1)];
+    read(units, records);
+    return readObjectives({ units, records, gates: 0, loops: 20000 }).events.map((e) => e.sub);
+  };
+  assert.deepEqual(subs(paid(4576, 2)), [['webweavers.gems', { score: [30, 50] }]]);
+  assert.deepEqual(subs(paid(4576, 1)), [[]]);
+  assert.deepEqual(subs(paid(2000, 2)), [[]]);
+});
+
 test('Sky Temple shows each temple until its last shot', () => {
   const { events, spans } = read([], [
     record(1000, 'SkyTempleActivated', { TempleID: 1 }), record(1000, 'SkyTempleActivated', { TempleID: 2 }),
