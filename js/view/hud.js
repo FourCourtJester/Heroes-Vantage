@@ -19,6 +19,22 @@ const LAYERS = ['halo', 'rim', 'charge', 'face', 'tint', 'rise', 'wave'];
 /** The players as they stand in the header, left to right; the number keys follow this order. */
 export const seated = (model) => [BLUE, RED].flatMap((team) => model.players.filter((p) => p.team === team));
 
+/**
+ * What stands under a portrait: whoever plays the hero. Computers all go by one name, and a
+ * portrait without its picture has only initials to tell the hero by, so those say the hero.
+ */
+export const caption = (player, pictured) => (pictured && !player.ai && player.name) || heroName(player);
+
+/** Where a player's name may go on to a second line: between its words, or halfway along one. */
+export const syllables = (name) =>
+  name.split(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{L})(?=\d)/u).flatMap((word) => {
+    const half = Math.ceil(word.length / 2);
+    return word.length > 8 ? [word.slice(0, half), word.slice(half)] : [word];
+  });
+
+/** The hero, and who plays them. */
+const inFull = (player) => `${heroName(player)}, ${player.ai ? t('computer') : player.name}`;
+
 /** An event's headline. */
 function headline(e, players) {
   if (e.type === 'kill') return t(e.key, { player: heroName(players[e.victim]) });
@@ -75,13 +91,19 @@ export class Hud {
       const button = make('button', 'hero');
       button.type = 'button';
       const hex = make('span', 'hex');
-      const name = dressFace(hex, player) ? '' : names[i];
+      const pictured = dressFace(hex, player);
+      const name = pictured ? '' : names[i];
       const mark = make('b', '', name);
       const well = make('span', 'well');
       hex.append(...LAYERS.map((name) => make('i', name)), mark, well);
-      button.append(hex, make('span', 'name', heroName(player)));
+      const under = make('span', 'name', caption(player, pictured));
+      if (under.textContent === player.name) {
+        under.translate = false;
+        under.replaceChildren(...syllables(player.name).flatMap((part) => [part, make('wbr')]));
+      }
+      button.append(hex, under);
       const seat = seats.indexOf(player) + 1;
-      button.title = `${heroName(player)}, ${player.ai ? t('computer') : player.name}${seat > 10 ? '' : ` (${seat % 10})`}`;
+      button.title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}`;
       button.addEventListener('click', () => this.onHero(player));
       const item = make('li');
       const lock = make('button', 'lock');
@@ -142,7 +164,7 @@ export class Hud {
       write(slot.mark, now.wait === null ? slot.name : String(now.wait));
       this.paint(slot, now, calm);
       const state = now.dead ? `, ${t('dead')}${now.wait === null ? '' : ` ${clockText(now.wait * LOOPS_PER_SECOND)}`}` : '';
-      const label = heroName(player) + state;
+      const label = inFull(player) + state;
       if (slot.button.getAttribute('aria-label') !== label) slot.button.setAttribute('aria-label', label);
     });
     this.objectives(loop, rate, calm);

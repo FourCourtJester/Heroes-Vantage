@@ -42,10 +42,10 @@ ol { list-style: none; padding: 0; }
 #top::before { content: ''; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 26px 100%, 0 calc(100% - 26px)); background: linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat, linear-gradient(rgba(20, 15, 46, 0.78), rgba(20, 15, 46, 0.56)); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 .roster { flex: 1 1 0; min-width: 0; display: flex; gap: clamp(2px, 0.5vw, 8px); padding-top: 4px; }
 .roster.blue { justify-content: flex-end; }
-.roster li { position: relative; width: clamp(40px, 5.6vw, 72px); }
+.roster li { position: relative; width: clamp(40px, 6.2vw, 86px); }
 .hero { width: 100%; display: block; text-align: center; }
 /* A portrait. js/view/portrait.js sets the variables; every layer is a hexagon in one box. */
-.hex { --six: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); --band: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 6% 28%, 6% 72%, 50% 94%, 94% 72%, 94% 28%, 50% 6%); position: relative; display: grid; place-items: center; aspect-ratio: 0.9; margin: 0 auto; width: 88%; transform: scale(calc(1 + var(--swell, 0) * 0.16)); }
+.hex { --six: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); --band: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 6% 28%, 6% 72%, 50% 94%, 94% 72%, 94% 28%, 50% 6%); position: relative; display: grid; place-items: center; aspect-ratio: 0.9; margin: 0 auto; width: min(88%, 64px); transform: scale(calc(1 + var(--swell, 0) * 0.16)); }
 .hex i { position: absolute; inset: 0; clip-path: var(--six); }
 .hex .halo { inset: -10%; clip-path: var(--band); background: #fff; opacity: 0; transition: opacity 0.15s; }
 .hex .rim { background: var(--team); }
@@ -64,6 +64,7 @@ ol { list-style: none; padding: 0; }
 .hero.picked .halo { opacity: 1; }
 .hero:focus-visible { outline-offset: 0; }
 .hero .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 5px; padding: 0 2px; font: 600 clamp(11px, 1vw, 14px)/1.25 var(--head); overflow: hidden; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.hero .name[translate='no'] { hyphens: manual; }
 .hero.picked .name { background: #fff; color: #120d24; text-shadow: none; }
 /* The rim of a dead hero fills clockwise until they return. */
 .hero.dead .rim { background: conic-gradient(color-mix(in srgb, #fff calc(var(--near, 0) * 100%), var(--team)) calc(var(--back, 0) * 1turn), #3d3658 0); }
@@ -367,11 +368,11 @@ a { color: #c3b5ff; }
   .roster.blue { left: 0; justify-content: flex-start; }
   .roster.red { right: 0; }
   .roster li { width: 100%; height: calc(var(--row) - 2px); }
-  .hero { display: flex; align-items: center; gap: 5px; height: 100%; text-align: left; }
+  .hero { display: flex; align-items: center; gap: 4px; height: 100%; text-align: left; }
   .roster.red .hero { flex-direction: row-reverse; text-align: right; }
   .hex { flex: none; width: auto; height: 100%; margin: 0; }
   .hex b { font-size: 17px; }
-  .hero .name { min-width: 0; margin: 0; font-size: 12px; line-height: 1.1; text-wrap: wrap; }
+  .hero .name { min-width: 0; margin: 0; padding: 0; font-size: 12px; line-height: 1.1; text-wrap: wrap; }
 
   #alerts { left: var(--wing); right: var(--wing); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   #objective { position: absolute; bottom: calc(100% + 10px); left: calc(50% + 40px); height: 33px; max-width: calc(50% - 44px); align-items: center; }

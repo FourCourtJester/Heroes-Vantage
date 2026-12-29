@@ -96,6 +96,8 @@ With the padlock shut, clicking another hero moves the camera on to them, and zo
 
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
 
+The portraits along the top carry the players' names, and hovering over one names the hero too. Computer players, and portraits without [the game's pictures](#use-the-games-own-pictures), carry the hero's name instead.
+
 On a phone, hold it sideways for the largest map: the teams then stand on either side of it.
 
 While a replay opens, you see the name of its battleground, over the game's own loading-screen painting if you have [its pictures](#use-the-games-own-pictures).
