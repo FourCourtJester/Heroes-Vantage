@@ -5,6 +5,7 @@
 // commands the way the game would, then easing the remaining error across the gap so
 // that the track always passes through every recorded position.
 import { LOOPS_PER_SECOND, STEP } from './constants.js';
+import { isWall, nearestOpen } from './walls.js';
 
 const RIDING = 1.3; // a mount's speed, against walking
 const MOUNT_LOOPS = 18; // spent standing while mounting up
@@ -17,6 +18,9 @@ const TELEPORT = 8 / LOOPS_PER_SECOND; // faster than any mount
 const TELEPORT_MIN = 15;
 const HEARTH_LOOPS = 104;
 const HALL_RADIUS = 22;
+const ASTRAY = 12; // someone told to go inside a wall goes to the open spot nearest it
+const HASTY = (10 / LOOPS_PER_SECOND) * STEP; // the most a hero is hurried round a wall in one sample
+const NUDGE = 4; // how far a hero found inside a wall is moved out of it
 
 // Heroes get slowed, sped up, stunned and body-blocked, none of which is recorded. Each
 // stretch is walked at a few speeds and the one that ends nearest the truth is kept.
@@ -46,7 +50,7 @@ function firstFrom(commands, loop) {
  * STEP. `start` also holds what the hero was already doing; the result holds the same, so
  * the next stretch can go on from it.
  */
-function act(start, from, until, { commands, pace, route }, haste = 1) {
+function act(start, from, until, { commands, pace, route, walls }, haste = 1) {
   let { x, y, goal = null, riding = false, mounting = false, busy = 0, rested = 0 } = start;
   let corners = null;
   let corner = 0;
@@ -54,7 +58,7 @@ function act(start, from, until, { commands, pace, route }, haste = 1) {
   const points = [];
   const rides = []; // loops at which the hero got on (even) and off (odd)
   const aimFor = (next) => {
-    goal = next;
+    goal = next && !next.reach && walls ? { ...next, ...nearestOpen(walls, next.x, next.y, ASTRAY) } : next;
     corners = goal && route ? route(x, y, goal.x, goal.y) : null;
     corner = 0;
   };
@@ -146,11 +150,12 @@ function hearthLoop(a, b, commands, hall) {
  * @param deaths   [{loop, until}] during which the hero does not move
  * @param pace     from paceOf
  * @param route    from makeRouter; without it heroes walk in straight lines
+ * @param walls    from readWalls, when the viewer has the game's own
  * @returns track: Float32Array of x, y pairs, one per STEP loops, NaN before the first
  *   anchor; rides: [[from, to], ...] loops spent mounted
  */
 export function buildTrack(hero, loops) {
-  const { anchors, commands = [], deaths = [], hall = null, pace = USUAL, route = null } = hero;
+  const { anchors, commands = [], deaths = [], hall = null, pace = USUAL, route = null, walls = null } = hero;
   const count = Math.floor(loops / STEP) + 1;
   const track = new Float32Array(count * 2).fill(NaN);
   const rides = [];
@@ -164,7 +169,7 @@ export function buildTrack(hero, loops) {
   const hold = (from, to, p) => {
     for (let l = Math.ceil(from / STEP) * STEP; l < to; l += STEP) put(l, p.x, p.y);
   };
-  const orders = { commands, pace, route };
+  const orders = { commands, pace, route, walls };
   /** Writes a stretch down as it was acted out, and goes on from its end. */
   const keep = (run) => {
     for (let k = 0; k < run.points.length; k += 3) put(run.points[k], run.points[k + 1], run.points[k + 2]);
@@ -216,19 +221,56 @@ export function buildTrack(hero, loops) {
     const span = b.loop - startLoop || 1;
     // Commands that lead further away than standing still belong to something else the
     // player controls, or were refused. Ignore them for this stretch.
-    const believed = run.error <= dist(start, b) + 4;
+    const believed = commands.length > 0 && run.error <= dist(start, b) + 4;
     const errX = b.x - run.x;
     const errY = b.y - run.y;
+    const plain = believed ? null : stroll(start, b, route);
+    const spots = [];
     for (let k = 0; k < run.points.length; k += 3) {
-      const loop = run.points[k];
-      const f = (loop - startLoop) / span;
-      if (believed) put(loop, run.points[k + 1] + errX * f, run.points[k + 2] + errY * f);
-      else put(loop, start.x + (b.x - start.x) * f, start.y + (b.y - start.y) * f);
+      const f = (run.points[k] - startLoop) / span;
+      spots.push(plain ? plain.at(f) : { x: run.points[k + 1] + errX * f, y: run.points[k + 2] + errY * f });
     }
+    if (walls) leaveWalls(spots, walls, route);
+    spots.forEach(({ x, y }, k) => put(run.points[k * 3], x, y));
     addRides(rides, run.rides);
     now = believed ? run : { ...run, goal: now.goal };
   }
   return { track, rides };
+}
+
+/** Easing the error can take a hero through a wall: takes them round it, or at least out of it. */
+function leaveWalls(spots, walls, route) {
+  for (let i = 0; i < spots.length; i++) {
+    if (!isWall(walls, spots[i].x, spots[i].y)) continue;
+    const first = i;
+    while (i < spots.length && isWall(walls, spots[i].x, spots[i].y)) i++;
+    const before = spots[first - 1];
+    const after = spots[i];
+    const round = before && after && stroll(before, after, route);
+    const steps = i - first + 1;
+    for (let k = first; k < i; k++) {
+      if (round && round.length / steps <= HASTY) spots[k] = round.at((k - first + 1) / steps);
+      else spots[k] = nearestOpen(walls, spots[k].x, spots[k].y, NUDGE) ?? spots[k];
+    }
+  }
+}
+
+/** An even walk between two spots, round what is in the way: where it has got to after a share of it. */
+function stroll(a, b, route) {
+  const corners = [a.x, a.y, ...(route?.(a.x, a.y, b.x, b.y) ?? []), b.x, b.y];
+  const until = [0]; // the way covered at each corner
+  for (let i = 2; i < corners.length; i += 2) {
+    until.push(until.at(-1) + Math.hypot(corners[i] - corners[i - 2], corners[i + 1] - corners[i - 1]));
+  }
+  const at = (share) => {
+    const gone = share * until.at(-1);
+    let i = 1;
+    while (i < until.length - 1 && until[i] < gone) i++;
+    const f = until[i] > until[i - 1] ? (gone - until[i - 1]) / (until[i] - until[i - 1]) : 1;
+    const [x0, y0, x1, y1] = corners.slice(i * 2 - 2, i * 2 + 2);
+    return { x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f };
+  };
+  return { at, length: until.at(-1) };
 }
 
 function addRides(rides, loops) {

@@ -8,8 +8,9 @@ import { findHeroic } from '../js/model/heroics.js';
 import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt } from '../js/model/moment.js';
 import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
-import { clarity, eyesAt, plainInFog, reachOf } from '../js/model/sight.js';
+import { RAYS, clarity, eyesAt, outline, plainInFog, reachOf } from '../js/model/sight.js';
 import { anchorsAboard, findStints, seatGunners, vehiclePath, without } from '../js/model/vehicles.js';
+import { isWall, nearestOpen, readWalls } from '../js/model/walls.js';
 import { RECHARGE, findDrinks } from '../js/model/wells.js';
 import { Camera } from '../js/view/camera.js';
 import { nudges, placeLabels, settle } from '../js/view/crowd.js';
@@ -315,6 +316,53 @@ test('a team sees round its own heroes, buildings and minions only', () => {
   assert.equal(sees(100, 20), 1);
   const edge = [12.2, 12.6, 13].map((d) => sees(20, 20 + d));
   assert.ok(edge[0] > edge[1] && edge[1] > edge[2] && edge[2] > 0, 'the edge is soft');
+});
+
+/** A battleground of 60 by 40 with one wall, 4 thick and 30 tall, standing on its lower edge. */
+function walled() {
+  const [w, h] = [60, 40];
+  const bytes = new Uint8Array(w * h);
+  for (let y = 0; y < 30; y++) bytes.fill(0xff, y * w + 28, y * w + 32);
+  return { bytes, size: { w, h }, walls: readWalls(bytes, { w, h }) };
+}
+
+test('the walls of a battleground are read to half a unit', () => {
+  const { bytes, size, walls } = walled();
+  assert.equal(readWalls(bytes, { w: 59, h: 40 }), null, 'made for another map');
+  assert.deepEqual([27.9, 28.1, 31.9, 32.1].map((x) => isWall(walls, x, 5)), [false, true, true, false]);
+  assert.equal(isWall(walls, -1, 5), true);
+  // Only the quarter with the higher x and lower y is wall, and only the opposite one blocks sight.
+  const one = readWalls([0b0100_0010], { w: 1, h: 1 });
+  assert.deepEqual([[...one.solid], [...one.opaque]], [[0, 1, 0, 0], [0, 0, 1, 0]]);
+  near(nearestOpen(walls, 29, 5, 4), 27.75, 5, 0.3);
+  assert.deepEqual(nearestOpen(walls, 10, 5, 4), { x: 10, y: 5 });
+  assert.equal(nearestOpen(walls, 30, 5, 1), null, 'too far in');
+  assert.ok(size.w * 2 === walls.w && size.h * 2 === walls.h);
+});
+
+test('a hero goes round the game’s own walls and never stops inside one', () => {
+  const { size, walls } = walled();
+  const route = makeRouter({ ...size, cells: new Uint8Array(size.w * size.h) }, walls);
+  const go = (x, y) =>
+    buildTrack({ anchors: [{ loop: 0, x: 10, y: 10 }], commands: [{ loop: 0, kind: 'go', x, y }], route, walls }, 960).track;
+  const across = go(50, 10);
+  near(at(across, 960), 50, 10);
+  for (let loop = 0; loop <= 960; loop += STEP) {
+    const p = at(across, loop);
+    assert.ok(!isWall(walls, p.x, p.y), `inside the wall at (${p.x}, ${p.y})`);
+  }
+  near(at(go(29, 10), 960), 27.75, 10, 0.8); // sent into the wall, a hero stops beside it
+});
+
+test('nobody sees through a wall', () => {
+  const { walls } = walled();
+  const eyes = [{ x: 24, y: 10, reach: 12, open: 1 }];
+  assert.ok(clarity(eyes, 34, 10) > 0);
+  assert.equal(clarity(eyes, 34, 10, walls), 0);
+  assert.equal(clarity(eyes, 24, 18, walls), 1);
+  assert.equal(clarity(eyes, 28.5, 10, walls), 1, 'the face of the wall shows');
+  assert.equal(outline(eyes[0], walls).length, RAYS);
+  assert.equal(outline({ x: 5, y: 35, reach: 4, open: 1 }, walls), null, 'nothing in the way');
 });
 
 test('how far things see, and what fog hides', () => {

@@ -18,7 +18,7 @@ To host it on GitHub Pages, open the repository's **Settings → Pages** and pub
 
 ## Use the game's own pictures
 
-The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. You need [Node.js](https://nodejs.org) 20 or newer.
+The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. It also learns where the walls are, so heroes walk round them and nobody sees through them. You need a copy of this repository and [Node.js](https://nodejs.org) 20 or newer.
 
 To read the installed game, add the one package that opens its files, then run the script:
 
@@ -30,20 +30,22 @@ npm install --no-save @jamiephan/casclib
 node tools/extract_assets.mjs "C:\Program Files (x86)\Heroes of the Storm"
 ```
 
-Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed. Reload the page when it is done.
+Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed.
+
+If you run the viewer from the same copy of the repository, reload the page and the pictures are there. On the public page, open **Use the game's own pictures** and choose your `pack/` folder. The few megabytes the viewer needs are kept in that browser and never uploaded. You can remove them in the same place.
 
 Everything goes into `pack/`:
 
 | Path | What it holds |
 | --- | --- |
 | `pack/art/` | Hero portraits, talent and ability icons, minimap signs, and each battleground's loading-screen painting |
-| `pack/maps/` | Each battleground's minimap, replay preview and selection picture |
+| `pack/maps/` | Each battleground's minimap, walls, replay preview and selection picture |
 | `pack/manifest.json` | Which picture belongs to which hero, unit, talent and battleground, by the names replays use |
 | `pack/missing.txt` | What could not be had, and why |
 
-To take other pictures as well, add part of their name, such as `--also homescreenbackground`. Run the script again after a game patch.
+To take other pictures as well, add part of their name, such as `--also homescreenbackground`. Run the script again after a game patch, then choose the folder again if you use the public page.
 
-**Keep `pack/` to yourself.** The pictures are Blizzard's. Git ignores the folder, and a viewer hosted on `github.io` never looks for it.
+**Keep `pack/` to yourself.** The pictures are Blizzard's. Git ignores the folder, and a viewer hosted on `github.io` never looks for one beside the page.
 
 ## Controls
 
@@ -69,7 +71,7 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 
 ## What is recorded and what is worked out
 
-- **Hero positions.** A replay stores a hero's position about every 15 seconds, and also when they are targeted, die or revive. Between those points, the viewer carries out the player's own clicks: heroes walk where they were sent, go round walls, stop to use abilities and speed up on a mount. It then corrects the drift, so a hero always passes through each recorded position. In between, positions are estimates.
+- **Hero positions.** A replay stores a hero's position about every 15 seconds, and also when they are targeted, die or revive. Between those points, the viewer carries out the player's own clicks: heroes walk where they were sent, go round walls (the game's own if you have [its files](#use-the-games-own-pictures), or else those worked out from where units went), stop to use abilities and speed up on a mount. It then corrects the drift, so a hero always passes through each recorded position. In between, positions are estimates.
 - **Mounts.** A horseshoe badge marks a mounted hero. Mounting up is recorded, but getting off is not. The viewer ends a ride when the hero attacks, uses an ability, is targeted by an enemy, dies or stands still for five seconds.
 - **Abilities.** When a player uses an ability, a ring leaves their hero and a streak runs towards where they pointed. Replays record the button press and the aim, not whether it hit. Above 4× speed these are left out, except for heroics.
 - **Heroic abilities.** These flash violet on the map and on the hero's portrait. Replays number abilities without naming them, so the viewer works out the heroic from when it was picked, when it was first used and how often. In the test replays it finds one for about nineteen players in twenty who picked a heroic. Tracer starts with hers, so it can't be told apart.
@@ -83,7 +85,7 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Scoreboard.** Kills, assists, deaths and regeneration globes follow the match. Damage, healing, damage taken and each hero's experience are only recorded when the match ends, so their columns appear then. The game's own final counts take over at the same moment. Until then, a kill can lack an owner when a tower or minion struck last and several heroes had helped, and assists on D.Va can be one or two short.
 - **Team experience** is recorded once a minute, by where it came from. Between two records the viewer lets it grow evenly.
 - **The ground** is drawn from where units walked during the match, so rarely visited corners can be missing. With [the game's own pictures](#use-the-games-own-pictures), it is the battleground's real minimap instead.
-- **Fog of war.** Replays don't record vision, so the viewer works it out from how far each hero, building and minion can see in the game. Enemy heroes and minions outside that range disappear, while buildings and captured mercenaries stay on the map, as they do in the game. Walls, bushes, stealth and abilities that reveal are left out, so this is an estimate. In the test replays, 99% of the enemy heroes that players clicked were in range by this measure. A hero you pick out stays faintly visible through the fog, and the portraits, banners and timeline always show both teams.
+- **Fog of war.** Replays don't record vision, so the viewer works it out from how far each hero, building and minion can see in the game. Enemy heroes and minions outside that range disappear, while buildings and captured mercenaries stay on the map, as they do in the game. Walls block sight if you have [the game's files](#use-the-games-own-pictures). Bushes, stealth and abilities that reveal are left out, so this is an estimate. In the test replays, about 98% of the enemy heroes that players clicked were in sight by this measure. A hero you pick out stays faintly visible through the fog, and the portraits, banners and timeline always show both teams.
 
 Replays from a newer game version than the viewer has been checked with still open, with a notice.
 
@@ -95,7 +97,7 @@ Replays from a newer game version than the viewer has been checked with still op
 | `js/decode/` | Opens the replay archive and decodes its events |
 | `js/model/` | Turns events into a timeline that can be read at any moment |
 | `js/view/` | Camera, map drawing and the panels around it |
-| `js/pack.js` | Finds the game's own pictures for a match, if you have taken them |
+| `js/pack.js` | Finds the game's own pictures and walls for a match, if you have taken them, and keeps a folder chosen on the page |
 | `js/text.js` | The words on screen, in the chosen language |
 | `js/app.js` | The clock and the controls |
 | `text/` | Words, map names and hero names for each language, as JSON |

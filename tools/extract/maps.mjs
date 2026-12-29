@@ -35,14 +35,15 @@ export function readMap(bytes) {
     }
   };
   const minimap = picture('minimap', /^customminimap\.dds$/i);
-  const grids = ['Pcl', 'Pnp'].map((name) => read(find(new RegExp(`^CellAttribute_${name}$`))));
+  const [walls, outside, opaque] = ['Pcl', 'Pnp', 'Vbl'].map((name) => read(find(new RegExp(`^CellAttribute_${name}$`))));
   return {
     titles,
     size: [info.width, info.height],
     loading: info.loading,
     words: info.words,
     minimap,
-    place: minimap && placeMinimap(minimap, info, grids),
+    place: minimap && placeMinimap(minimap, info, [walls, outside]),
+    ground: readGround(info, walls, outside, opaque),
     preview: picture('preview', /^ReplaysPreviewImage\.tga$/i),
     select: readPng(read(find(/^Storm_UI_Gamemode_MapSelect_.*\.png$/i))),
     problems,
@@ -66,6 +67,23 @@ export function readInfo(b) {
   const words = b.toString('latin1').match(/[ -~]{3,}/g) ?? [];
   const loading = words.map((word) => word.match(/Assets\\Textures\\.*?\.(dds|tga)/i)?.[0]).filter(Boolean);
   return { width, height, bounds: bounds ?? [0, 0, width, height], loading: loading.at(-1) ?? null, words };
+}
+
+/**
+ * One byte per cell from the lowest y up, for js/model/walls.js. The low four bits say which
+ * quarters of the cell are wall, the high four which quarters block sight. The game's own grids
+ * split each quarter in two for slanting edges; it takes both halves to count.
+ */
+export function readGround({ width, height }, walls, outside, opaque) {
+  const count = width * height;
+  const has = (grid) => grid?.length >= count + 4;
+  if (!has(walls)) return null;
+  const quarters = (bits) => [0, 1, 2, 3].reduce((sum, q) => sum | (((bits >> (2 * q)) & 3) === 3 ? 1 << q : 0), 0);
+  const out = Buffer.alloc(count);
+  for (let i = 0; i < count; i++) {
+    out[i] = quarters(walls[i + 4] | (has(outside) ? outside[i + 4] : 0)) | (has(opaque) ? quarters(opaque[i + 4]) << 4 : 0);
+  }
+  return out;
 }
 
 /** The game's own id for the battleground, out of those it knows. Its file has it with a byte or two after it. */

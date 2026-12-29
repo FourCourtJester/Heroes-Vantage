@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Watch a Heroes of the Storm replay in your browser. The replay never leaves your computer.">
   <meta name="theme-color" content="#0b091a">
   <title>Heroes Vantage</title>
@@ -73,6 +73,18 @@
       <p id="problem" role="alert"></p>
       <p class="small" data-text="private"></p>
       <p class="small"><span data-text="where"></span><br><span class="path">Documents\Heroes of the Storm\Accounts\…\Replays\Multiplayer</span></p>
+      <details id="pack" class="small" hidden>
+        <summary data-text="pack.add"></summary>
+        <div id="pack-none">
+          <p><span data-text="pack.about"></span> <a href="https://github.com/FourCourtJester/Heroes-Vantage#use-the-games-own-pictures" data-text="pack.how"></a></p>
+          <button id="pack-choose" type="button" data-text="pack.choose"></button>
+          <input id="pack-folder" type="file" webkitdirectory multiple hidden>
+        </div>
+        <div id="pack-kept" hidden>
+          <p data-text="pack.kept"></p>
+          <button id="pack-drop" type="button" data-text="pack.drop"></button>
+        </div>
+      </details>
     </div>
     <footer>
       <label class="language"><span data-text="language"></span> <select data-label="language"></select></label>

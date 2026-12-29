@@ -118,6 +118,7 @@ export async function extract({ source, out, also = null, say = () => {} }) {
       const { width, height } = map.minimap;
       entry.minimap = { file: save(`maps/${key}/minimap.png`, writePng(map.minimap)), left, top, scale, width, height };
     }
+    if (map.ground) entry.ground = save(`maps/${key}/ground.bin`, map.ground);
     if (map.preview) entry.preview = save(`maps/${key}/preview.png`, writePng(map.preview));
     if (map.select) entry.select = save(`maps/${key}/select.png`, map.select);
     const loading = art.maps[id] ?? map.loading;

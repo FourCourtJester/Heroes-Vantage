@@ -1,7 +1,7 @@
 // Ties the page together: opens a replay, keeps the clock, and redraws from it.
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { heroesAt } from './model/moment.js';
-import { artFor } from './pack.js';
+import { artFor, dropPack, keepPack, openPack } from './pack.js';
 import { locale, locales, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
 import { usePictures } from './view/dom.js';
@@ -32,6 +32,7 @@ let worker = null;
 let held = false; // the scoreboard is up for as long as Tab is down
 let pinned = false; // or until it is put away
 let touring = false; // the keyboard is moving through the controls
+let pack = null; // the game's own pictures, if the viewer has them
 let problem = null; // the key of what went wrong opening a replay
 
 // Opening a replay
@@ -58,7 +59,7 @@ function open(file) {
     else if (data.stage) $('status').textContent = `${t('loading')} ${data.stage}/${data.stages}`;
     else {
       job.terminate();
-      const art = await artFor(data.model);
+      const art = await artFor(pack, data.model);
       if (job === worker) start(data, art);
     }
   };
@@ -77,6 +78,7 @@ function tellProblem(key) {
 function start({ model: next, bounds, ground }, art) {
   model = next;
   usePictures(art);
+  art?.release();
   map.show(model, ground, art);
   hud.show(model);
   scoreboard.show(model);
@@ -344,6 +346,37 @@ addEventListener('drop', (e) => {
   open(e.dataTransfer.files[0]);
 });
 
+// The game's own pictures
+
+async function findPack() {
+  pack = await openPack();
+  $('pack').hidden = !!pack && !pack.kept; // one beside the page needs no looking after
+  $('pack-none').hidden = !!pack;
+  $('pack-kept').hidden = !pack;
+}
+
+/** Changes what is kept, with the panel out of reach until it is done. */
+async function changePack(change) {
+  tellProblem(null);
+  document.body.classList.add('loading');
+  try {
+    if ((await change()) === false) tellProblem('error.pack');
+  } catch (error) {
+    console.error(error);
+    tellProblem('error.keep');
+  }
+  await findPack();
+  document.body.classList.remove('loading');
+}
+
+$('pack-choose').addEventListener('click', () => $('pack-folder').click());
+$('pack-folder').addEventListener('change', (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (files.length) changePack(() => keepPack(files));
+});
+$('pack-drop').addEventListener('click', () => changePack(async () => void (await dropPack())));
+
 // Language
 
 function writeWords() {
@@ -381,6 +414,7 @@ for (const picker of document.querySelectorAll('.language select')) {
 }
 writeWords();
 document.body.classList.remove('wordless');
+findPack();
 
 const resized = new ResizeObserver(layout);
 resized.observe(document.documentElement);

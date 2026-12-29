@@ -79,7 +79,7 @@ export class MapView {
     this.camps(loop);
     this.structures(loop);
     this.eyes = this.side === null ? null : eyesAt(model, this.side, loop);
-    if (this.eyes) this.fog.draw(ctx, camera, this.eyes);
+    if (this.eyes) this.fog.draw(ctx, camera, this.eyes, model.walls);
     this.troops(loop);
     this.pings(loop);
     this.place(loop);
@@ -90,7 +90,7 @@ export class MapView {
 
   /** How clearly the side being watched sees something of `team` at a spot, from 0 to 1. */
   sees(team, x, y, eyes = this.eyes) {
-    return !eyes || team === this.side ? 1 : clarity(eyes, x, y);
+    return !eyes || team === this.side ? 1 : clarity(eyes, x, y, this.model.walls);
   }
 
   /** The heartbeat of something about to be destroyed. */

@@ -1,17 +1,23 @@
 // Finds a way across the ground, so that a hero told to go behind a wall walks round it.
+import { FINE } from './walls.js';
+
 const CELL = 2; // map units per grid square
 const OPEN = 0.35; // ground at least this likely is free to cross
 const DOUBT = 3; // how much dearer it gets to cross where nothing was ever seen
 
+const WALL = 25; // and to cross a wall: only a jump does, or a hero told to go inside one
+
 /**
  * @param terrain from inferTerrain
+ * @param walls   from readWalls, when the viewer has the game's own
  * @returns route(x0, y0, x1, y1): the corners to pass on the way as [x, y, x, y, ...],
  *   or null when the straight line is clear
  */
-export function makeRouter(terrain) {
-  const w = Math.ceil(terrain.w / CELL);
-  const h = Math.ceil(terrain.h / CELL);
-  const cost = coarsen(terrain, w, h);
+export function makeRouter(terrain, walls = null) {
+  const cell = walls ? 1 : CELL;
+  const w = Math.ceil(terrain.w / cell);
+  const h = Math.ceil(terrain.h / cell);
+  const cost = walls ? tollOfWalls(walls, w, h) : coarsen(terrain, w, h);
   const best = new Float32Array(w * h);
   const from = new Int32Array(w * h);
   const seen = new Int32Array(w * h); // the search that last touched a square
@@ -19,7 +25,7 @@ export function makeRouter(terrain) {
   const known = new Map();
   let search = 0;
 
-  const cellOf = (x, y) => Math.floor(y / CELL) * w + Math.floor(x / CELL);
+  const cellOf = (x, y) => Math.floor(y / cell) * w + Math.floor(x / cell);
   const inside = (x, y) => x >= 0 && y >= 0 && x < terrain.w && y < terrain.h;
   /** What a straight walk costs; its plain length when all of it is open ground. */
   const toll = (x0, y0, x1, y1) => {
@@ -84,7 +90,7 @@ export function makeRouter(terrain) {
     if (start === goal) return null;
     const key = start * w * h + goal;
     if (known.has(key)) return known.get(key);
-    const points = squares(start, goal).map((i) => [((i % w) + 0.5) * CELL, (Math.floor(i / w) + 0.5) * CELL]);
+    const points = squares(start, goal).map((i) => [((i % w) + 0.5) * cell, (Math.floor(i / w) + 0.5) * cell]);
     points[0] = [x0, y0];
     // Keep only the corners: skip ahead while the straight line is no dearer.
     const corners = [];
@@ -102,6 +108,19 @@ export function makeRouter(terrain) {
     known.set(key, route);
     return route;
   };
+}
+
+/** Dear where there is wall, and a little where there is wall beside it: heroes have a size. */
+function tollOfWalls({ w, solid }, cols, rows) {
+  const cost = new Float32Array(cols * rows);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      let blocked = 0;
+      for (let q = 0; q < 4; q++) blocked += solid[(y * FINE + (q >> 1)) * w + x * FINE + (q & 1)];
+      cost[y * cols + x] = blocked > 1 ? WALL : 1;
+    }
+  }
+  return cost;
 }
 
 function coarsen({ w, h, cells }, cols, rows) {

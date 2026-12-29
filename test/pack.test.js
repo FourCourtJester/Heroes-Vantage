@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { wanted } from '../js/pack.js';
+import { useful, wanted } from '../js/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
-import { idAmong, placeMinimap } from '../tools/extract/maps.mjs';
+import { idAmong, placeMinimap, readGround } from '../tools/extract/maps.mjs';
 import { Source } from '../tools/extract/source.mjs';
 
 /** A DDS of one 4 by 4 block. */
@@ -119,4 +119,22 @@ test('a match gets the pictures of its own heroes, bodies and ground', () => {
   ]);
   assert.equal(wanted(PACK, { map: { title: 'Dragon Shire', file: 'new' }, players }).minimap.file, 'now.png');
   assert.equal(wanted(PACK, { map: { title: 'Elsewhere', file: null }, players }).minimap, null);
+});
+
+test('walls are packed by the quarter, and need both halves of it', () => {
+  const grid = (...cells) => Buffer.from([0, 0, 0, 0, ...cells]);
+  const size = { width: 2, height: 1 };
+  // The first cell has a full first quarter and half a second one; the second cell is outside the map.
+  const ground = readGround(size, grid(0b0111, 0), grid(0, 0xff), grid(0b11000000, 0));
+  assert.deepEqual([...ground], [0b1000_0001, 0b1111]);
+  assert.equal(readGround(size, null, null, null), null);
+});
+
+test('only what the viewer shows is kept of a pack', () => {
+  const kept = useful(PACK);
+  const maps = Object.values(PACK.maps).flatMap((place) => [place.minimap?.file, place.ground]).filter(Boolean);
+  assert.ok(maps.every((file) => kept.includes(file)));
+  assert.ok(Object.values(PACK.heroes).every((hero) => !hero.portrait || kept.includes(hero.portrait)));
+  assert.equal(new Set(kept).size, kept.length);
+  assert.ok(!kept.includes(undefined) && !kept.includes(null));
 });

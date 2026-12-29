@@ -15,6 +15,7 @@ import { inferTerrain } from './terrain.js';
 import { announce } from './story.js';
 import { VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
 import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, without } from './vehicles.js';
+import { readWalls } from './walls.js';
 import { findDrinks } from './wells.js';
 
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
@@ -22,12 +23,13 @@ const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 // The game names a few battlegrounds differently in its records than in its files.
 const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
 
-export function buildModel(replay, onProgress = () => {}) {
+/** @param ground the bytes of the battleground's walls, for readWalls, when the viewer has them */
+export function buildModel(replay, onProgress = () => {}, ground = null) {
   const ctx = readTracker(replay);
   onProgress('orders');
   const input = readOrders(replay, ctx);
   onProgress('paths');
-  return assemble(replay, ctx, input);
+  return assemble(replay, ctx, input, ctx.size && readWalls(ground, ctx.size));
 }
 
 export function readTracker(replay) {
@@ -277,7 +279,7 @@ export function anchorsOf(body, deaths, extra = []) {
   return kept;
 }
 
-function assemble(replay, ctx, input) {
+function assemble(replay, ctx, input, walls = null) {
   const loops = ctx.lastLoop;
   const all = [...ctx.units.values()];
   const walkers = [];
@@ -381,11 +383,12 @@ function assemble(replay, ctx, input) {
     units,
     camps,
     lanes: lanes.map((l) => l.points),
+    walls, // the game's own, or null
   };
   // Recorded positions alone show most of the ground, enough to walk round the rest of it.
-  const route = makeRouter(inferTerrain(model));
+  const route = makeRouter(inferTerrain(model), walls);
   for (const { out, aboard, ...hero } of walkers) {
-    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route }, loops);
+    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls }, loops);
     Object.assign(out, { track, rides: without(rides, aboard) });
     for (const stint of aboard) stint.track = track;
   }

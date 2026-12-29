@@ -1,6 +1,8 @@
 // What each team could see. Replays do not record it, so it is worked out from how far the
-// game lets things see. Walls, bushes, stealth and abilities that reveal are left out: the
-// replay says nothing about them, and the ground worked out from it is too coarse for walls.
+// game lets things see, and from the walls when the viewer has the game's own (js/pack.js); the
+// ground worked out from a replay is too coarse for them. Bushes, stealth and abilities that
+// reveal are left out: neither the replay nor the walls say anything about them.
+import { FINE } from './walls.js';
 import { deathAt, latest, pathAt, teamAt, trackAt } from './moment.js';
 
 // How far things see, in map units, from the game's own data (build 98858).
@@ -24,6 +26,9 @@ const REACH = [
 ];
 const REST = 8; // minions, mercenaries, bosses, lone towers, gates and wells
 export const RIM = 1.1; // sight fades out between its reach and this many times its reach
+export const RAYS = 180; // the directions in which walls are looked for
+const WAYS = Array.from({ length: RAYS }, (_, i) => [Math.cos((i / RAYS) * 2 * Math.PI), Math.sin((i / RAYS) * 2 * Math.PI)]);
+const FACE = 1.5; // how much of a wall itself is lit, in map units
 const EASE = 8; // loops over which sight opens on arrival and closes on death
 
 export const reachOf = (type) => REACH.find(([pattern]) => pattern.test(type))?.[1] ?? REST;
@@ -60,12 +65,49 @@ export function eyesAt(model, team, loop) {
   return eyes;
 }
 
+/**
+ * How far an eye sees each way before something blocks it: RAYS shares of its reach, counted
+ * from the x axis towards higher y. Null when nothing blocks it.
+ */
+export function outline(eye, walls) {
+  if (!walls) return null;
+  if (eye.outline === undefined) eye.outline = look(eye, walls);
+  return eye.outline;
+}
+
+function look({ x, y, reach }, { w, h, opaque }) {
+  const [u, v, far] = [x * FINE, y * FINE, reach * RIM * FINE];
+  const shares = new Float32Array(RAYS).fill(RIM);
+  let blocked = false;
+  for (let i = 0; i < RAYS; i++) {
+    const [dx, dy] = WAYS[i];
+    let out = false; // a building can stand on ground that blocks sight, and still sees
+    for (let d = 0; d < far; d += 0.8) {
+      const [cx, cy] = [Math.floor(u + dx * d), Math.floor(v + dy * d)];
+      const dark = cx >= 0 && cy >= 0 && cx < w && cy < h && opaque[cy * w + cx] === 1;
+      if (!dark) out = true;
+      else if (out) {
+        shares[i] = Math.min(RIM, (d / FINE + FACE) / reach);
+        blocked = true;
+        break;
+      }
+    }
+  }
+  return blocked ? shares : null;
+}
+
 /** How clearly a spot is seen, from 0 to 1. */
-export function clarity(eyes, x, y) {
+export function clarity(eyes, x, y, walls = null) {
   let best = 0;
   for (const e of eyes) {
     const d = Math.hypot(e.x - x, e.y - y) / e.reach;
-    if (d < RIM) best = Math.max(best, e.open * Math.min(1, (RIM - d) / (RIM - 1)));
+    if (d >= RIM) continue;
+    const seen = e.open * Math.min(1, (RIM - d) / (RIM - 1));
+    if (seen <= best) continue;
+    const shares = outline(e, walls);
+    const way = Math.round((Math.atan2(y - e.y, x - e.x) / (2 * Math.PI)) * RAYS);
+    if (shares && shares[(way + RAYS) % RAYS] < d) continue;
+    best = seen;
     if (best === 1) break;
   }
   return best;
