@@ -44,6 +44,18 @@ test('a hero follows move orders and still meets every recorded position', () =>
   near(at(track, 76), 20, 0, 4);
 });
 
+test('a hero without orders waits for the gates, then walks to the lane at a walking pace', () => {
+  const anchors = [{ loop: 0, x: 10, y: 10, spawn: true }, { loop: 1200, x: 110, y: 10 }];
+  const { track } = buildTrack({ anchors, gates: 600 }, 1200);
+  const x = (loop) => track[Math.floor(loop / STEP) * 2];
+  assert.equal(x(590), 10);
+  const speed = ((x(840) - x(680)) / 160) * 16;
+  assert.ok(speed > 4 && speed < 5, `walks at ${speed} a second`);
+  assert.equal(x(1100), 110);
+  const late = buildTrack({ anchors, gates: 1000 }, 1200).track; // has to hurry
+  assert.ok(Math.abs(late[Math.floor(1200 / STEP) * 2] - 110) < 0.01);
+});
+
 test('a hero lies where they fell and comes back where they were next seen', () => {
   const deaths = [{ loop: 100, until: 300, x: 50, y: 50 }];
   const anchors = [

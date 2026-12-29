@@ -437,7 +437,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const route = makeRouter(inferTerrain(model), walls);
   const shafts = pairShafts(ctx.ladders);
   for (const { out, aboard, ...hero } of walkers) {
-    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts }, loops);
+    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
     Object.assign(out, { track, rides: without(rides, aboard) });
     for (const stint of aboard) stint.track = track;
   }
