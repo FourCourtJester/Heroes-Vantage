@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { useful, wanted } from '../js/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
 import { idAmong, placeMinimap, readBushes, readGround } from '../tools/extract/maps.mjs';
-import { Source, asLocal } from '../tools/extract/source.mjs';
+import { Source, asLocal, standIn } from '../tools/extract/source.mjs';
 
 /** A DDS of one 4 by 4 block. */
 function dds(code, block) {
@@ -160,4 +163,29 @@ test('a Windows path is found under WSL', () => {
   assert.equal(asLocal('D:/Games/Heroes of the Storm', 'linux'), '/mnt/d/Games/Heroes of the Storm');
   assert.equal(asLocal(game, 'win32'), game);
   assert.equal(asLocal('/mnt/c/Games', 'linux'), '/mnt/c/Games');
+});
+
+test('the game is opened through a stand-in, so that it is never written to', { skip: process.platform === 'win32' }, () => {
+  const game = mkdtempSync(join(tmpdir(), 'game-'));
+  let folder;
+  try {
+    assert.throws(() => standIn(game), /no \.build\.info/);
+    mkdirSync(join(game, 'HeroesData', 'config', 'ab'), { recursive: true });
+    mkdirSync(join(game, 'HeroesData', 'data'));
+    mkdirSync(join(game, 'Versions'));
+    writeFileSync(join(game, '.build.info'), 'build', { mode: 0o444 });
+    writeFileSync(join(game, 'HeroesData', 'config', 'ab', 'abcd'), 'config', { mode: 0o444 });
+    writeFileSync(join(game, 'HeroesData', 'data', 'data.000'), 'pictures');
+    folder = standIn(game);
+    assert.deepEqual(readdirSync(folder).sort(), ['.build.info', 'HeroesData']);
+    writeFileSync(join(folder, '.build.info'), 'changed');
+    writeFileSync(join(folder, 'HeroesData', 'config', 'ab', 'abcd'), 'changed');
+    assert.equal(readFileSync(join(game, '.build.info'), 'utf8'), 'build');
+    assert.equal(readFileSync(join(game, 'HeroesData', 'config', 'ab', 'abcd'), 'utf8'), 'config');
+    assert.equal(readFileSync(join(folder, 'HeroesData', 'data', 'data.000'), 'utf8'), 'pictures');
+    rmSync(folder, { recursive: true });
+    assert.ok(existsSync(join(game, 'HeroesData', 'data', 'data.000')));
+  } finally {
+    for (const made of [game, folder]) if (made) rmSync(made, { recursive: true, force: true });
+  }
 });

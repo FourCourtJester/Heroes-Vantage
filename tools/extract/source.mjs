@@ -1,6 +1,7 @@
 // Where the game's files come from: an installed game, or a folder already unpacked from one.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const WANTED = /\.(dds|tga|png|xml|s2ma|stormmap)$/;
 const plain = (path) => path.replace(/[\\/:]+/g, '/').toLowerCase();
@@ -53,6 +54,35 @@ export function asLocal(path, platform = process.platform) {
 
 const isInstall = (folder) => existsSync(join(folder, '.build.info')) || existsSync(join(folder, 'HeroesData'));
 
+/**
+ * A stand-in for the game folder that the package can open. It insists on opening the game's few
+ * small description files for writing, which fails if the game may only be read. So those files are
+ * copied to a folder of our own, and the big ones are only linked to.
+ */
+export function standIn(game) {
+  if (!existsSync(join(game, '.build.info'))) {
+    throw new Error(`There is no .build.info in ${game}, so the game is not fully installed there. Point this at the folder that holds .build.info and HeroesData.`);
+  }
+  const folder = mkdtempSync(join(tmpdir(), 'heroes-'));
+  const copy = (path) => {
+    mkdirSync(dirname(join(folder, path)), { recursive: true });
+    writeFileSync(join(folder, path), readFileSync(join(game, path)));
+  };
+  try {
+    copy('.build.info');
+    mkdirSync(join(folder, 'HeroesData'));
+    for (const name of readdirSync(join(game, 'HeroesData'))) {
+      const path = join('HeroesData', name);
+      if (name.toLowerCase() !== 'config') symlinkSync(resolve(game, path), join(folder, path));
+      else for (const file of walk(join(game, path))) copy(join(path, file));
+    }
+  } catch (error) {
+    rmSync(folder, { recursive: true, force: true });
+    throw error;
+  }
+  return folder;
+}
+
 export async function openSource(folder) {
   if (!existsSync(folder)) throw new Error(`There is no folder ${folder}`);
   if (!isInstall(folder)) {
@@ -68,12 +98,24 @@ export async function openSource(folder) {
     throw new Error('Reading an installed game needs one more package. Run this first:\n\n  npm install --no-save @jamiephan/casclib');
   }
   const { Storage } = casclib.default ?? casclib;
-  const storage = await Storage.openAsync(folder);
+  // Windows needs special rights to make links, and lets the package open the game as it is.
+  const temporary = process.platform === 'win32' ? null : standIn(folder);
+  const tidy = () => temporary && rmSync(temporary, { recursive: true, force: true });
+  let storage;
+  try {
+    storage = await Storage.openAsync(temporary ?? folder);
+  } catch (error) {
+    tidy();
+    throw error;
+  }
   const paths = [];
   for (const { fileName } of storage.files('*')) paths.push(fileName);
   const { buildNumber } = storage.getProductInfo() ?? {};
   const source = new Source(paths, (path) => storage.readFileAsync(path), `the installed game, build ${buildNumber ?? 'unknown'}`);
   source.build = buildNumber ?? null;
-  source.close = () => storage.close();
+  source.close = () => {
+    storage.close();
+    tidy();
+  };
   return source;
 }
