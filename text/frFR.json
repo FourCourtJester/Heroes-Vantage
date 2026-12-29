@@ -256,6 +256,7 @@
   "help.heroic": "L’insigne d’un portrait est la capacité héroïque : claire si elle est prête, sinon sombre avec les secondes restantes.",
   "help.danger": "Ce qui bat en orange est sur le point de tomber.",
   "help.marks": "Sur la chronologie, les losanges sont des objectifs, les carrés des bâtiments et les petits traits des éliminations. Au-dessus de la ligne pour les bleus, en dessous pour les rouges.",
+  "help.lead": "Niveau d’équipe doré : cette équipe a un palier de talents que l’autre n’a pas encore atteint.",
   "help.gold": "Portions dorées de la chronologie : un objectif était en jeu.",
   "help.guess": "Les replays n’enregistrent ni la vision, ni les temps de recharge, ni chaque pas. Tout cela est calculé ici et peut être un peu inexact."
  },

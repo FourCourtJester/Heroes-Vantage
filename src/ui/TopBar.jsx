@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { useMoment, usePart, usePlayer } from '../hooks.js';
 import { BLUE, RED, SIDES } from '../model/constants.js';
-import { clockText, killsAt, levelAt } from '../model/moment.js';
+import { clockText, killsAt, levelAt, talentLead } from '../model/moment.js';
 import { player as viewer } from '../player.js';
 import { heroName, mapName, t } from '../text.js';
 import { monograms } from '../view/monogram.js';
@@ -49,10 +49,11 @@ const SIDE_PLACE = {
 function Side({ team, model }) {
   const level = useMoment((time) => levelAt(model.teams[team], time));
   const kills = useMoment((time) => killsAt(model, team, time));
+  const ahead = useMoment((time) => talentLead(model, time) === team);
   const seeing = usePlayer((s) => s.side === team);
   return (
-    <div className={`${SIDES[team]} ${SIDE_PLACE[SIDES[team]]} flex min-w-[clamp(44px,5vw,68px)] flex-col items-center justify-center bg-linear-to-b from-team-deep to-transparent px-1.5 pt-2 pb-1.5 sideways:absolute sideways:top-0 sideways:h-[34px] sideways:w-(--wing) sideways:flex-row sideways:justify-start sideways:gap-2 sideways:px-2 sideways:py-0`}>
-      <span className="level font-head text-[clamp(22px,2.5vw,32px)] leading-none font-bold sideways:text-[24px]" aria-label={t('teamLevel')}>{level}</span>
+    <div className={`${SIDES[team]} ${SIDE_PLACE[SIDES[team]]} ${ahead ? 'ahead from-gold/45' : 'from-team-deep'} flex min-w-[clamp(44px,5vw,68px)] flex-col items-center justify-center bg-linear-to-b to-transparent px-1.5 pt-2 pb-1.5 sideways:absolute sideways:top-0 sideways:h-[34px] sideways:w-(--wing) sideways:flex-row sideways:justify-start sideways:gap-2 sideways:px-2 sideways:py-0`}>
+      <span className={`level font-head text-[clamp(22px,2.5vw,32px)] leading-none font-bold sideways:text-[24px] ${ahead ? 'text-gold' : ''}`} aria-label={t('teamLevel')}>{level}</span>
       <span className="flex items-center gap-1 text-team">
         <Emblem name="swords" className="size-[11px] fill-current" />
         <span className="kills font-head text-[16px]/[1.2] font-semibold" aria-label={t('kills')}>{kills}</span>

@@ -33,6 +33,7 @@ const DRAWN = {
   card: <span className="grid h-[18px] w-[24px] content-center gap-[3px] border border-edge px-1"><i className="h-[2px] bg-white" /><i className="h-[2px] w-2/3 bg-quiet" /></span>,
   ability: <span className="relative size-[24px] rounded-full border-2 border-[#46a6ff] bg-ink"><i className="absolute -right-1.5 -bottom-1 size-[14px] rounded-full border border-white bg-accent" /></span>,
   heroic: <span className="ult ready grid size-[24px] place-items-center rounded-full"><i className="grid size-[20px] place-items-center rounded-full bg-[#43246b]"><Emblem name="heroic" className="w-[72%] fill-white" /></i></span>,
+  lead: <span className="grid h-[24px] w-[28px] place-items-center bg-linear-to-b from-gold/45 to-transparent font-head text-[17px]/none font-bold text-gold">10</span>,
   danger: <span className="size-[22px] animate-pulse rounded-full border-[3px] border-[#ffa53a] bg-[#ffa53a]/30 motion-reduce:animate-none" />,
   marks: (
     <svg viewBox="0 0 30 26" className="w-[30px]">

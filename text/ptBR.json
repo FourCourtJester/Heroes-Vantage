@@ -256,6 +256,7 @@
   "help.heroic": "O emblema em um retrato é a habilidade heroica: claro quando está pronta, escuro com os segundos restantes quando não está.",
   "help.danger": "O que pulsa em laranja está prestes a cair.",
   "help.marks": "Na linha do tempo, losangos são objetivos, quadrados são construções e tracinhos são abates. Acima da linha para o azul, abaixo para o vermelho.",
+  "help.lead": "Nível de equipe dourado: essa equipe tem uma faixa de talentos que a outra ainda não alcançou.",
   "help.gold": "Trechos dourados da linha do tempo: havia um objetivo em disputa.",
   "help.guess": "Os replays não registram a visão, os tempos de recarga nem cada passo. Aqui eles são calculados e podem não ser exatos."
  },

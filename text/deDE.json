@@ -256,6 +256,7 @@
   "help.heroic": "Das Abzeichen an einem Porträt ist die heroische Fähigkeit: hell, wenn sie bereit ist, sonst dunkel mit den verbleibenden Sekunden.",
   "help.danger": "Was orange pulsiert, fällt in den nächsten Sekunden.",
   "help.marks": "Auf der Zeitleiste sind Rauten Ziele, Quadrate Gebäude und kurze Striche Kills. Über der Linie für Blau, darunter für Rot.",
+  "help.lead": "Eine goldene Teamstufe: Dieses Team hat eine Talentstufe, die dem anderen noch fehlt.",
   "help.gold": "Goldene Abschnitte der Zeitleiste: Ein Ziel war zu holen.",
   "help.guess": "Replays zeichnen weder Sicht noch Abklingzeiten noch jeden Schritt auf. Das wird hier errechnet und kann leicht danebenliegen."
  },

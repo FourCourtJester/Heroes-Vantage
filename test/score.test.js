@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { lastBlow } from '../src/model/build.js';
-import { killsAt, scoreAt, xpAt } from '../src/model/moment.js';
+import { killsAt, scoreAt, talentLead, xpAt } from '../src/model/moment.js';
 import { SOURCES, readTotals, settleKills, xpSample } from '../src/model/score.js';
 import { FINAL, LIVE } from '../src/model/score.js';
 
@@ -92,4 +92,12 @@ test('every column and source has a name', () => {
   const { words } = JSON.parse(readFileSync(new URL('../text/enUS.json', import.meta.url)));
   for (const key of [...LIVE, ...FINAL].map((k) => `score.${k}`)) assert.ok(words[key], key);
   for (const key of ['title', 'total', ...SOURCES].map((k) => `xp.${k}`)) assert.ok(words[key], key);
+});
+
+test('a team leads in talents only while the other has yet to reach the same ones', () => {
+  const levels = (...list) => ({ levels: list.map(([loop, level]) => ({ loop, level })) });
+  const model = { teams: [levels([0, 1], [100, 4], [300, 5], [500, 7]), levels([0, 1], [200, 4], [400, 7])] };
+  const seen = [0, 100, 200, 300, 400, 500].map((loop) => talentLead(model, loop));
+  assert.deepEqual(seen, [null, 0, null, null, 1, null]);
+  assert.equal(talentLead({ teams: [levels([0, 22]), levels([0, 20])] }, 0), null);
 });

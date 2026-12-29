@@ -256,6 +256,7 @@
   "help.heroic": "Znaczek na portrecie to zdolność specjalna bohatera: jasny, gdy jest gotowa, a w przeciwnym razie ciemny z liczbą pozostałych sekund.",
   "help.danger": "To, co pulsuje na pomarańczowo, zaraz padnie.",
   "help.marks": "Na osi czasu romby to cele, kwadraty to budynki, a krótkie kreski to zabójstwa. Nad linią dla niebieskich, pod nią dla czerwonych.",
+  "help.lead": "Złoty poziom drużyny: ta drużyna ma próg talentów, którego druga jeszcze nie osiągnęła.",
   "help.gold": "Złote odcinki osi czasu: był cel do zdobycia.",
   "help.guess": "Powtórki nie zapisują pola widzenia, czasów odnowienia ani każdego kroku. Tutaj są one wyliczane i mogą być nieco niedokładne."
  },

@@ -123,6 +123,18 @@ export const teamAt = (thing, loop) => {
 
 export const levelAt = (team, loop) => latest(team.levels, loop)?.level ?? 1;
 
+// The levels at which a team picks talents.
+const TALENTS = [1, 4, 7, 10, 13, 16, 20];
+
+/** The team with talents the other has yet to reach, or null. */
+export function talentLead(model, loop) {
+  const [blue, red] = model.teams.map((team) => {
+    const level = levelAt(team, loop);
+    return TALENTS.filter((l) => l <= level).length;
+  });
+  return blue === red ? null : +(red > blue);
+}
+
 /** A team's kills, as the game counts them: an easily killed hero is not worth a whole one. */
 export function killsAt(model, team, loop) {
   const at = Math.min(loop, model.over);

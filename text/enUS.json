@@ -256,6 +256,7 @@
   "help.heroic": "The badge on a portrait is the hero’s heroic ability: bright when it is ready, dark with the seconds left when it isn’t.",
   "help.danger": "Whatever beats orange is about to fall.",
   "help.marks": "On the timeline, diamonds are objectives, squares are buildings and short ticks are kills. Above the line for blue, below it for red.",
+  "help.lead": "A team level in gold: that team has a talent tier the other has yet to reach.",
   "help.gold": "Gold stretches of the timeline: an objective was there to be taken.",
   "help.guess": "Replays don’t record vision, cooldowns or every step. Those are worked out here and can be a little off."
  },

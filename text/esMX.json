@@ -256,6 +256,7 @@
   "help.heroic": "La insignia de un retrato es la habilidad heroica: brillante si está lista, oscura y con los segundos que faltan si no.",
   "help.danger": "Lo que late en naranja está a punto de caer.",
   "help.marks": "En la línea de tiempo, los rombos son objetivos, los cuadrados edificios y las rayas cortas muertes. Arriba de la línea para el azul, abajo para el rojo.",
+  "help.lead": "Nivel de equipo en dorado: ese equipo tiene un nivel de talentos que el otro aún no ha alcanzado.",
   "help.gold": "Tramos dorados de la línea de tiempo: había un objetivo en juego.",
   "help.guess": "Las repeticiones no guardan la visión, los tiempos de reutilización ni cada paso. Aquí se calculan y pueden no ser exactos."
  },
