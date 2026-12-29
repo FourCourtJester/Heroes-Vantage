@@ -42,7 +42,6 @@ const FROM_GAME = {
     computer: 'AI/Name/Computer',
     atLevel: 'UI/ScoreScreen/Level',
     gameTime: 'UI/ScreenScore/GameTime',
-    summary: 'UI/ScreenScore/SummaryButton',
     defeated: 'UI/PlayerMessage/WasDefeated',
     fog: 'UI/HelpGameMechanic_FogofWar_Name',
   },

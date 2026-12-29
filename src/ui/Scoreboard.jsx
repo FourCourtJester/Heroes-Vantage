@@ -1,6 +1,6 @@
 // The scoreboard, set out like the one in the game: a line for each player and a column for each
 // count. A click on a column's head sorts by it. A second page has the talents each player picked.
-// Both follow the match, or with `final` show how it ended.
+// Both follow the match, or with `final` show how it ended. Talents still to come are dim.
 import { memo, useEffect, useState } from 'react';
 import { useMoment, usePlayer } from '../hooks.js';
 import { BLUE, RED, SIDES } from '../model/constants.js';
@@ -193,10 +193,12 @@ const SLOT = 'mx-auto grid size-[calc(var(--line)-6px)] place-items-center round
 
 const Picks = memo(function Picks({ player, pictures, picked, dead, ask, asked, ...who }) {
   usePlayer((s) => s.talents); // the names may come in later than the page
+  const spoilers = usePlayer((s) => s.spoilers);
   return (
     <Line {...who} player={player} dead={dead}>
       {TALENTS.map((level, tier) => {
-        const talent = tier < picked ? player.talents[tier].name : null;
+        const had = tier < picked;
+        const talent = had || spoilers ? player.talents[tier]?.name : null;
         const name = talent && talentName(talent);
         const picture = talent && pictures?.[talent];
         const point = (by) => (e) => ask({ index: player.index, tier, slot: { current: e.currentTarget }, by: by ?? e.pointerType });
@@ -205,7 +207,8 @@ const Picks = memo(function Picks({ player, pictures, picked, dead, ask, asked, 
             {talent ? (
               <button
                 type="button"
-                className={`${SLOT} cursor-pointer border-[color-mix(in_srgb,var(--team)_60%,#fff)] bg-ink bg-(image:--picture) bg-cover shadow-[0_0_6px_rgb(0_0_0/0.6)] hover:border-white hover:shadow-[0_0_9px_var(--team)]`}
+                data-had={had}
+                className={`${SLOT} ${had ? '' : 'opacity-30 saturate-50 hover:opacity-75'} cursor-pointer transition-[opacity,filter] duration-500 motion-reduce:transition-none border-[color-mix(in_srgb,var(--team)_60%,#fff)] bg-ink bg-(image:--picture) bg-cover shadow-[0_0_6px_rgb(0_0_0/0.6)] hover:border-white hover:shadow-[0_0_9px_var(--team)]`}
                 style={painted(picture)}
                 aria-label={name ?? `${t('talents')} ${level}`}
                 aria-describedby={asked === tier ? 'card-talent' : undefined}
@@ -230,6 +233,7 @@ function Talents({ model, art, lines, names, open }) {
   const { players, teams } = model;
   const locale = usePlayer((s) => s.locale);
   const told = usePlayer((s) => s.talents);
+  const spoilers = usePlayer((s) => s.spoilers);
   const picked = JSON.parse(useShown(model, (loop) => JSON.stringify(players.map((p) => picksAt(p, loop)))));
   const levels = JSON.parse(useShown(model, (loop) => JSON.stringify(teams.map((team) => levelAt(team, loop)))));
   const [asked, ask] = useState(null); // {index, tier, slot, by}: the talent pointed at
@@ -242,8 +246,8 @@ function Talents({ model, art, lines, names, open }) {
     return () => removeEventListener('pointerdown', close, true);
   }, [asked]);
 
-  // The time may have gone back to before it was picked.
-  const talent = open && told && asked && asked.tier < picked[asked.index] ? players[asked.index].talents[asked.tier].name : null;
+  // With spoilers hidden, the time may have gone back to before it was picked.
+  const talent = open && told && asked && (spoilers || asked.tier < picked[asked.index]) ? players[asked.index].talents[asked.tier].name : null;
   return (
     <div className={`talents ${PAGE} min-h-0 overflow-auto ${open ? '' : 'invisible'}`}>
       <table className={TABLE}>
@@ -273,7 +277,7 @@ function Talents({ model, art, lines, names, open }) {
       </table>
       {talent && (
         <Card id="card-talent" portrait={asked.slot} beside={besideSlot} late={asked.by === 'touch'}>
-          <Told player={players[asked.index]} talent={talent} level={levels[players[asked.index].team]} />
+          <Told player={players[asked.index]} talent={talent} level={Math.max(levels[players[asked.index].team], TALENTS[asked.tier])} />
         </Card>
       )}
     </div>
@@ -299,7 +303,7 @@ function Side({ model, team }) {
 function Foot({ model }) {
   const clock = useShown(model, (loop) => clockText(loop - model.gates));
   return (
-    <div className="foot grid grid-cols-[1fr_auto_1fr] items-center gap-[clamp(8px,2vw,36px)] py-2 low:py-1 upright:gap-2 upright:px-1.5 sideways:hidden">
+    <div className="foot grid grid-cols-[1fr_auto_1fr] items-center gap-[clamp(8px,2vw,36px)] pt-2 pb-5 low:pt-1 low:pb-4.5 upright:gap-2 upright:px-1.5 sideways:hidden">
       <Side model={model} team={BLUE} />
       <p className="text-center text-[clamp(13px,1.2vw,20px)]/[1.2] text-text">
         <span className="upright:block">{t('gameTime')}</span> <time className="font-bold text-white tabular-nums">{clock}</time>
@@ -313,11 +317,31 @@ const SHEETS = ['stats', 'talents'];
 const BUTTON = 'long-hexagon relative grid h-8 min-w-[118px] place-items-center px-6 text-[15px] font-bold whitespace-nowrap before:long-hexagon before:absolute before:inset-[2px] before:-z-1 focus-visible:text-white focus-visible:underline focus-visible:outline-none isolate upright:h-[30px] upright:min-w-0 upright:px-[18px] upright:text-[14px] sideways:h-[26px] sideways:min-w-0 sideways:px-5 sideways:text-[13px]';
 const OFF = 'bg-[#7d68dc] text-[#cfc4ff] before:bg-[#2b2060] hover:text-white hover:before:bg-[#3a2c80]';
 
-/** The pages of the scoreboard, and the switch between now and the end, across its upper edge. */
-function Tabs({ sheets, sheet }) {
+/** Ticked, either page shows how the match ended. */
+function Overview() {
   const final = usePlayer((s) => s.final);
   return (
-    <div className="tabs absolute top-0 left-1/2 z-3 flex -translate-x-1/2 -translate-y-1/2 gap-1 upright:gap-0.5">
+    <button
+      type="button"
+      role="checkbox"
+      className={`final absolute top-0 left-3 z-3 flex h-7 items-center gap-2 text-[14px] upright:left-2 sideways:left-2 sideways:h-5 sideways:text-[13px] ${final ? 'text-gold' : 'text-[#cfc4ff] hover:text-white'}`}
+      aria-checked={final}
+      title={t('about.overview')}
+      onClick={() => viewer.set({ final: !final })}
+    >
+      <svg viewBox="0 0 16 16" className="size-4 flex-none" aria-hidden="true">
+        <rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" className={final ? 'fill-gold' : 'fill-black/30'} />
+        {final && <path d="M4 8.4 7 11.2 12.2 5" fill="none" strokeWidth="2.2" className="stroke-ink" />}
+      </svg>
+      {t('overview')}
+    </button>
+  );
+}
+
+/** The pages of the scoreboard, across its lower edge. */
+function Tabs({ sheets, sheet }) {
+  return (
+    <div className="tabs absolute bottom-0 left-1/2 z-3 flex -translate-x-1/2 translate-y-1/2 gap-1 upright:gap-0.5">
       {sheets.map((name) => (
         <button
           key={name}
@@ -329,15 +353,6 @@ function Tabs({ sheets, sheet }) {
           {t(name)}
         </button>
       ))}
-      <button
-        type="button"
-        className={`final ${BUTTON} ml-4 upright:ml-1.5 ${final ? 'bg-[#ffe9ad] text-ink before:bg-gold focus-visible:text-ink' : OFF}`}
-        aria-pressed={final}
-        title={t('about.summary')}
-        onClick={() => viewer.set({ final: !final })}
-      >
-        {t('summary')}
-      </button>
     </div>
   );
 }
@@ -352,7 +367,7 @@ export default function Scoreboard({ model, art }) {
   return (
     <section
       id="scoreboard"
-      className={`pointer-events-auto absolute top-[calc(var(--under,118px)+16px)] bottom-(--over) left-1/2 my-auto flex h-max max-h-[calc(100%-var(--under,118px)-var(--over)-16px)] w-max max-w-[calc(100%-16px)] -translate-x-1/2 flex-col border ${final ? 'border-gold' : 'border-[#7d68dc]'} bg-linear-to-b from-[rgb(44_32_102/0.96)] to-[rgb(18_13_42/0.96)] px-3 pt-7 font-head font-semibold shadow-[0_0_26px_rgb(122_92_255/0.35)] [--head:46px] [--line:clamp(28px,calc((100vh-450px)/10),52px)] [--name:clamp(170px,19vw,330px)] [--slim:clamp(36px,3.2vw,58px)] [--wide:clamp(64px,6.6vw,112px)] low:[--head:38px] low:[--line:clamp(24px,calc((100vh-405px)/10),40px)] upright:px-1 upright:[--head:38px] upright:[--line:clamp(26px,calc((100vh-515px)/10),44px)] upright:[--name:132px] upright:[--wide:72px] sideways:top-[17px] sideways:bottom-[calc(var(--over)-14px)] sideways:max-h-[calc(100%-var(--over)-3px)] sideways:px-1.5 sideways:pt-3.5 sideways:pb-1 sideways:[--head:26px] sideways:[--line:23px]`}
+      className={`pointer-events-auto absolute top-(--under,118px) bottom-[calc(var(--over)+16px)] left-1/2 my-auto flex h-max max-h-[calc(100%-var(--under,118px)-var(--over)-16px)] w-max max-w-[calc(100%-16px)] -translate-x-1/2 flex-col border ${final ? 'border-gold' : 'border-[#7d68dc]'} bg-linear-to-b from-[rgb(44_32_102/0.96)] to-[rgb(18_13_42/0.96)] px-3 pt-7 font-head font-semibold shadow-[0_0_26px_rgb(122_92_255/0.35)] [--head:46px] [--line:clamp(28px,calc((100vh-470px)/10),52px)] [--name:clamp(170px,19vw,330px)] [--slim:clamp(36px,3.2vw,58px)] [--wide:clamp(64px,6.6vw,112px)] low:[--head:38px] low:[--line:clamp(24px,calc((100vh-425px)/10),40px)] upright:px-1 upright:[--head:38px] upright:[--line:clamp(26px,calc((100vh-525px)/10),44px)] upright:[--name:132px] upright:[--wide:72px] sideways:top-1 sideways:bottom-[calc(var(--over)+13px)] sideways:max-h-[calc(100%-var(--over)-17px)] sideways:px-1.5 sideways:pt-5 sideways:pb-3 sideways:[--head:24px] sideways:[--line:22px]`}
       aria-label={t('scoreboard')}
     >
       <div className="grid min-h-0 flex-1">
@@ -360,6 +375,7 @@ export default function Scoreboard({ model, art }) {
         <Talents {...page} open={sheet === 'talents'} />
       </div>
       <Foot model={model} />
+      <Overview />
       <Tabs sheets={sheets} sheet={sheet} />
       <button
         type="button"

@@ -22,7 +22,11 @@ export const OWN = {
     'Schädel', 'Skulls', 'Calaveras', 'Calaveras', 'Crânes', 'Teschi', '해골', 'Czaszki', 'Crânios', 'Черепа', '诅咒精华', '頭骨',
   ],
   // Under the scoreboard, after a dash like those in the columns it is about.
-  'about.summary': [
+  overview: [
+    'Übersicht', 'Overview', 'Resumen', 'Resumen', 'Vue d’ensemble', 'Riepilogo',
+    '개요', 'Podsumowanie', 'Visão geral', 'Обзор', '总览', '總覽',
+  ],
+  'about.overview': [
     'Die Zahlen und Talente vom Ende des Spiels', 'The numbers and talents at the end of the match', 'Las cifras y los talentos al final de la partida',
     'Las cifras y los talentos al final de la partida', 'Les chiffres et les talents à la fin de la partie', 'I numeri e i talenti alla fine della partita',
     '경기가 끝났을 때의 수치와 특성', 'Liczby i talenty z końca meczu', 'Os números e os talentos no fim da partida',
