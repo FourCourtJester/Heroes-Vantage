@@ -105,13 +105,16 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | Show the whole map, then go back | | Z |
 | Full screen | Full-screen button | Alt+Enter |
 | Change language | Globe button | |
+| See all of this in the viewer | Help button | H, ? or F1 |
 
 These are the game's own default keys for watching a replay, wherever a browser allows it. The differences are:
 
 - The game has no key for fog of war itself. Its number keys show the match as one player sees it and E shows it as everyone does, so they work that way here. The number keys also go to the hero.
 - The players are numbered as they stand along the top, left to right. The game uses Ctrl+1 and Ctrl+2 for the ninth and tenth, but browsers use those to change tabs, so here they are 9 and 0.
 - The game hides its timeline with Ctrl+T, which opens a tab in a browser. Here it is T.
-- V, S, L, Space, the arrows and Alt+Enter are this viewer's own.
+- V, S, L, H, Space, the arrows and Alt+Enter are this viewer's own.
+
+The help lists these keys and explains the signs the viewer draws, in your language. The match waits while it is open.
 
 The replay box stays until you put it away, and then stays away until you bring it back. For a few seconds the tab it leaves behind says how. Every key works without it, and the viewer remembers your choice.
 
@@ -123,7 +126,7 @@ Cores, forts, keeps, towers, mercenary camps and objectives each have a card. It
 
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
 
-The portraits along the top carry the players' names, and hovering over one names the hero too. Computer players, and portraits without [the game's pictures](#use-the-games-own-pictures), carry the hero's name instead.
+The portraits along the top carry the players' names. A name too long for its place ends in an ellipsis, and resting the pointer on the portrait opens a card with the full name, the hero and their level. Computer players, and portraits without [the game's pictures](#use-the-games-own-pictures), carry the hero's name instead.
 
 On a phone, hold it sideways for the largest map: the teams then stand on either side of it.
 

@@ -45,6 +45,7 @@ class Player {
     about: null, // {thing, pinned}: what on the map has its card up, and whether it stays
     held: false, // the scoreboard is up for as long as Tab is down
     pinned: false, // or until it is put away
+    help: false, // the help is up
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
   };
@@ -62,6 +63,7 @@ class Player {
   #lastMove = 0;
   #second = twice();
   #gliding = false; // the camera is still on its way to whoever it follows
+  #waiting = false; // for the help to close, and the match to go on
   #before = null; // the view to go back to from the whole map
   #worker = null;
   #coverTurn = 0; // tells a painting that comes late that it is no longer wanted
@@ -177,7 +179,7 @@ class Player {
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, following: false, side: null, about: null, held: false, pinned: false,
+        picked: null, following: false, side: null, about: null, held: false, pinned: false, help: false,
       })
     );
     this.#lastMove = performance.now();
@@ -474,6 +476,14 @@ class Player {
   }
 
   /** Puts away whatever is in front of the map, or else lets go of the hero picked out. */
+  /** The help covers the match, so that waits for as long as it is up. */
+  toggleHelp(help = !this.state.help) {
+    if (help === this.state.help) return;
+    this.set({ help });
+    if (help) this.#waiting = this.state.playing;
+    if (this.#waiting) this.setPlaying(!help);
+  }
+
   escape() {
     const { held, pinned, about } = this.state;
     if (held || pinned) this.showScores(false, false);

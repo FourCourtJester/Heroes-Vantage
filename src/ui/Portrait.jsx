@@ -5,11 +5,11 @@ import { LOOPS_PER_SECOND } from '../model/constants.js';
 import { clockText } from '../model/moment.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
-import { caption, heroicState, inFull, syllables } from '../view/names.js';
+import { caption, heroicState, inFull } from '../view/names.js';
 import { portraitAt } from '../view/portrait.js';
-import HeroicCard from './HeroicCard.jsx';
 import { Emblem, Icon } from './icons.jsx';
 import { hues, painted } from './likeness.js';
+import { HeroicCard, PlayerCard } from './PortraitCard.jsx';
 
 // From the back. styles.css draws each of them from the variables set below.
 const LAYERS = ['halo', 'rim', 'charge', 'face', 'tint', 'rise', 'wave'];
@@ -35,13 +35,10 @@ function layers(now, calm) {
   };
 }
 
-/**
- * The badge of a heroic: its icon, or a star without one, and the seconds until it is back. It has
- * a card, so the empty title keeps the browser from putting up the portrait's as well.
- */
+/** The badge of a heroic: its icon, or a star without one, and the seconds until it is back. */
 function Heroic({ picture, state, wait, ...rest }) {
   return (
-    <span className={`ult ${state} absolute right-[-13%] bottom-[-5%] w-1/2 aspect-square rounded-full`} hidden={!state} title="" {...rest}>
+    <span className={`ult ${state} absolute right-[-13%] bottom-[-5%] w-1/2 aspect-square rounded-full`} hidden={!state} {...rest}>
       <i className="absolute inset-[2px] grid place-items-center rounded-full" style={painted(picture)}>
         {!picture && <Emblem name="heroic" className="w-[72%] fill-white" />}
       </i>
@@ -69,7 +66,7 @@ function Fallen({ down, bodies, pictures }) {
 export default memo(function Portrait({ player, seat, hero, initials, pictures }) {
   const hex = useRef(null);
   const place = useRef(null);
-  const [asked, setAsked] = useState(null); // what the heroic's card was opened with
+  const [asked, setAsked] = useState(null); // {card, by}: which card is open, and what opened it
   const set = useRef({});
   const picked = usePlayer((s) => player.bodies.includes(s.picked));
   const followed = usePlayer((s) => s.following && player.bodies.includes(s.picked));
@@ -100,7 +97,10 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
   const state = dead ? `, ${t('dead')}${wait === null ? '' : ` ${clockText(wait * LOOPS_PER_SECOND)}`}` : '';
   const missing = fallen.map((f) => `${t(player.bodies[f.body].label)}, ${t('dead')}${f.wait === null ? '' : ` ${clockText(f.wait * LOOPS_PER_SECOND)}`}`);
   const label = [inFull(player) + state, ...missing, heroic && heroicState(player.heroic, { ready: heroic === 'ready', wait: cooldown })];
-  const title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}${missing.map((line) => `\n${line}`).join('')}\n${t(followed ? 'follow.stop' : 'follow.start')}`;
+
+  const open = asked && (asked.card === 'heroic' && heroic ? 'heroic' : 'player');
+  const card = { id: `card-${player.index}`, player, portrait: place, late: asked?.by === 'touch' };
+  const ask = (card) => (e) => setAsked({ card, by: e.pointerType });
 
   return (
     <li ref={place} className="relative w-[clamp(40px,5.2vw,76px)] upright:min-w-0 upright:flex-[0_1_38px] sideways:h-[calc(var(--row)-2px)] sideways:w-full">
@@ -109,10 +109,11 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
         className={`hero block w-full text-center focus-visible:outline-offset-0 sideways:flex sideways:h-full sideways:items-center sideways:gap-1 ${player.team ? 'sideways:flex-row-reverse sideways:text-right' : 'sideways:text-left'} ${picked ? 'picked relative z-1' : ''} ${dead ? 'dead' : ''}`}
         aria-label={label.filter(Boolean).join('. ')}
         aria-pressed={picked}
-        aria-describedby={heroic && asked ? `heroic-${player.index}` : undefined}
-        title={title}
-        onFocus={(e) => e.target.matches(':focus-visible') && setAsked('key')}
+        aria-describedby={open === 'heroic' ? card.id : undefined}
+        onFocus={(e) => e.target.matches(':focus-visible') && setAsked({ card: 'heroic', by: 'key' })}
         onBlur={() => setAsked(null)}
+        onPointerEnter={ask('player')}
+        onPointerLeave={() => setAsked(null)}
         onClick={(e) => viewer.clickHero(player, e.nativeEvent)}
       >
         <span
@@ -127,16 +128,17 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
             {wait ?? (pictures?.face ? '' : initials)}
           </b>
           <Fallen down={fallen} bodies={player.bodies} pictures={pictures?.bodies} />
-          <Heroic picture={pictures?.heroic} state={heroic} wait={cooldown} onPointerEnter={(e) => setAsked(e.pointerType)} onPointerLeave={() => setAsked(null)} />
+          <Heroic picture={pictures?.heroic} state={heroic} wait={cooldown} onPointerEnter={ask('heroic')} onPointerLeave={ask('player')} />
         </span>
         <span
-          className={`name mt-1 line-clamp-2 px-px font-head text-[clamp(11px,1vw,14px)] leading-[1.1] font-semibold text-balance wrap-anywhere upright:block upright:font-tight upright:text-ellipsis upright:whitespace-nowrap sideways:m-0 sideways:min-w-0 sideways:p-0 sideways:text-[12px] sideways:text-wrap ${theirs ? 'hyphens-manual' : 'hyphens-auto'} ${picked ? 'bg-white text-ink' : `text-shadow-[0_1px_3px_#000,0_0_6px_#000] ${dead ? 'text-quiet' : ''}`}`}
+          className={`name mt-1 block truncate px-0.5 font-head text-[clamp(11px,1vw,14px)] leading-[1.1] font-semibold upright:font-tight sideways:m-0 sideways:min-w-0 sideways:p-0 sideways:text-[12px] ${picked ? 'bg-white text-ink' : `text-shadow-[0_1px_3px_#000,0_0_6px_#000] ${dead ? 'text-quiet' : ''}`}`}
           translate={theirs ? 'no' : undefined}
         >
-          {theirs ? syllables(name).flatMap((part, i) => [part, <wbr key={i} />]) : name}
+          {name}
         </span>
       </button>
-      {heroic && asked && <HeroicCard id={`heroic-${player.index}`} player={player} portrait={place} late={asked === 'touch'} />}
+      {open === 'heroic' && <HeroicCard {...card} />}
+      {open === 'player' && <PlayerCard {...card} hotkey={seat > 10 ? null : seat % 10} missing={missing} hint={t(followed ? 'follow.stop' : 'follow.start')} />}
       {followed && (
         <span className="followed pointer-events-none absolute -top-[3px] -right-[2px] z-2 grid size-6 place-items-center rounded-full bg-white text-ink upright:-top-2 upright:-right-1 upright:size-5">
           <Icon name="follow" className="size-[18px] fill-current upright:size-[15px]" />

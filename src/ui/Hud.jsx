@@ -6,6 +6,7 @@ import { t } from '../text.js';
 import About from './About.jsx';
 import Alerts from './Alerts.jsx';
 import Feed from './Feed.jsx';
+import Help from './Help.jsx';
 import ReplayBox from './ReplayBox.jsx';
 import Scoreboard from './Scoreboard.jsx';
 import TopBar from './TopBar.jsx';
@@ -30,6 +31,7 @@ const ROOM = '[--over:calc(var(--gap)+var(--box,88px)+26px)] sideways:[--row:cla
 
 export default function Hud({ model, art }) {
   const boxUp = usePlayer((s) => s.boxUp);
+  const help = usePlayer((s) => s.help);
   const scores = usePlayer((s) => s.held || s.pinned);
 
   useLayoutEffect(() => {
@@ -53,6 +55,7 @@ export default function Hud({ model, art }) {
       <ReplayBox model={model} />
       <Notice model={model} />
       {!scores && <About model={model} />}
+      {help && <Help />}
     </div>
   );
 }
