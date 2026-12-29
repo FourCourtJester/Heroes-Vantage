@@ -30,10 +30,14 @@ npm install --no-save @jamiephan/casclib
 node tools/extract_assets.mjs "C:\Program Files (x86)\Heroes of the Storm"
 ```
 
-The same command works in WSL, where `C:\` is read as `/mnt/c/`. The package's ready-made Linux build needs Ubuntu 24.04 or newer. On an older one, such as 22.04, the install has to compile it, which takes Node.js 26 and a compiler:
+The same command works in WSL, where `C:\` is read as `/mnt/c/`. The package's ready-made Linux build needs Ubuntu 24.04 or newer. On an older one, such as 22.04, `npm install` fails, so let Docker do both steps instead. Run this in your copy of the repository, with the path to your game:
 
 ```bash
-sudo apt install build-essential python3
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -w /app \
+  --mount type=bind,src="$PWD",dst=/app \
+  --mount type=bind,src="/mnt/c/Program Files (x86)/Heroes of the Storm",dst=/game,readonly \
+  node:26-trixie-slim \
+  sh -c "npm install --no-save @jamiephan/casclib && node tools/extract_assets.mjs /game"
 ```
 
 Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed.

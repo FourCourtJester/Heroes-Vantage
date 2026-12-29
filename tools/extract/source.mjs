@@ -63,7 +63,7 @@ export async function openSource(folder) {
     casclib = await import('@jamiephan/casclib');
   } catch (error) {
     if (error.code !== 'ERR_MODULE_NOT_FOUND') {
-      throw new Error(`The package that reads the installed game would not start here:\n  ${error.message}\n\nOn Linux or WSL older than Ubuntu 24.04 it has to be built, which takes Node 26. The README says how.`);
+      throw new Error(`The package that reads the installed game would not start here:\n  ${error.message}\n\nIt needs Ubuntu 24.04 or newer. On an older Linux or WSL, use the Docker command in the README.`);
     }
     throw new Error('Reading an installed game needs one more package. Run this first:\n\n  npm install --no-save @jamiephan/casclib');
   }
