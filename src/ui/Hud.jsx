@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from 'react';
 import { usePart, usePlayer } from '../hooks.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
+import About from './About.jsx';
 import Alerts from './Alerts.jsx';
 import Feed from './Feed.jsx';
 import ReplayBox from './ReplayBox.jsx';
@@ -51,6 +52,7 @@ export default function Hud({ model, art }) {
       {scores && <Scoreboard model={model} art={art} />}
       <ReplayBox model={model} />
       <Notice model={model} />
+      {!scores && <About model={model} />}
     </div>
   );
 }

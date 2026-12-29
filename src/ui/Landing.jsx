@@ -3,9 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { usePart, usePlayer } from '../hooks.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
+import { SupportIcon } from './icons.jsx';
 import LanguagePicker from './LanguagePicker.jsx';
 
 const HOME = 'https://github.com/FourCourtJester/Heroes-Vantage';
+// The names are the same in every language.
+const SUPPORT = [
+  ['GitHub Sponsors', 'https://github.com/sponsors/FourCourtJester', 'heart', 'text-[#ff8fc4]'],
+  ['Ko-fi', 'https://ko-fi.com/fourcourtjester', 'mug', 'text-[#ffb35c]'],
+];
 // By then there are no words in any other language to say it with.
 const BROKEN = 'Part of this page did not load. Check your connection and reload the page.';
 const SMALL = 'mt-2 text-[15px] text-quiet';
@@ -33,7 +39,20 @@ function useDrop() {
   return over;
 }
 
-/** The game's own pictures, out of a folder the viewer made. One beside the page needs no looking after. */
+function Support() {
+  return (
+    <p id="support" className="mt-6 flex flex-wrap justify-center gap-3 sideways:mt-3">
+      {SUPPORT.map(([name, href, icon, tint]) => (
+        <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 border border-edge bg-void/60 px-4 py-1.5 text-[16px] text-text no-underline hover:bg-accent/40">
+          <SupportIcon name={icon} className={`size-[16px] fill-current ${tint}`} />
+          {name}
+        </a>
+      ))}
+    </p>
+  );
+}
+
+/** For a page that came without the game's pictures: a folder of them to choose. */
 function Pack({ away }) {
   const pack = usePlayer((s) => s.pack);
   const folder = useRef(null);
@@ -72,7 +91,7 @@ function Pack({ away }) {
 }
 
 export default function Landing({ status }) {
-  const { broken, busy, landing, locale, problem, spoilers } = usePlayer((s) => s);
+  const { broken, busy, front, landing, locale, problem, spoilers } = usePlayer((s) => s);
   const over = useDrop();
   const away = busy ? 'pointer-events-none opacity-40' : '';
   const ready = locale || broken; // nothing is legible until the words are in
@@ -82,8 +101,14 @@ export default function Landing({ status }) {
       hidden={!landing}
       className={`night fixed inset-0 flex flex-col items-center justify-between gap-6 overflow-auto p-6 sideways:gap-3 sideways:px-6 sideways:py-3 ${ready ? '' : 'invisible'}`}
     >
-      <div className="m-auto w-[min(560px,100%)] text-center">
-        <h1 className="font-head text-[clamp(44px,9vw,84px)]/[0.95] font-bold sideways:text-[44px]">Heroes Vantage</h1>
+      {front && (
+        <div aria-hidden="true" className="fixed inset-0 animate-appear">
+          <img key={front} src={front} alt="" className="size-full object-cover" />
+          <i className="absolute inset-0 bg-[linear-gradient(90deg,rgb(11_9_26/0.3),rgb(11_9_26/0.84)_calc(50%-340px),rgb(11_9_26/0.84)_calc(50%+340px),rgb(11_9_26/0.3))]" />
+        </div>
+      )}
+      <div className="relative m-auto w-[min(640px,100%)] text-center">
+        <h1 className="font-head text-[clamp(32px,11vw,84px)]/[0.95] font-bold whitespace-nowrap sideways:text-[44px]">Heroes Vantage</h1>
         <p className="mx-auto mt-3 mb-8 max-w-[24em] text-[20px] text-balance sideways:mt-1 sideways:mb-3 sideways:max-w-none sideways:text-[17px]">{t('lead')}</p>
         <label
           id="drop"
@@ -117,11 +142,13 @@ export default function Landing({ status }) {
           <br />
           <span className="wrap-anywhere text-text">Documents\Heroes of the Storm\Accounts\…\Replays\Multiplayer</span>
         </p>
+        <Support />
         <Pack away={away} />
       </div>
-      <footer className="text-center text-[14px] text-quiet">
+      <footer className="relative text-center text-[14px] text-quiet">
         <label>{t('language')} <LanguagePicker className="border border-edge bg-solid px-1.5 py-1 text-inherit" /></label>
         <p className="mt-3">{t('fan')} <a className="text-link underline" href={HOME}>{t('source')}</a></p>
+        <p>Heroes of the Storm © Blizzard Entertainment, Inc.</p>
       </footer>
     </main>
   );

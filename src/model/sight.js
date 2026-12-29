@@ -13,7 +13,7 @@ const REACH = [
   [/CannonTowerL[23]$/, 10],
   [/TownHall/, 12],
   [/^Town.*Wall/, 5],
-  [/Core$/, 11],
+  [/Core$|^VanndarStormpike$|^DrekThar$/, 11],
   [/Catapult/, 13],
   [/^(VehicleDragon|VolskayaVehicle)$/, 12],
   [/^BossDuel/, 10],

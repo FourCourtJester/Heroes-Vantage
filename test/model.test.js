@@ -6,7 +6,10 @@ import { COOLDOWNS } from '../src/model/cooldowns.js';
 import { buildTrack } from '../src/model/movement.js';
 import { findFights } from '../src/model/fights.js';
 import { findHeroic, spentTimes, takenHeroic } from '../src/model/heroics.js';
-import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt, whereIs } from '../src/model/moment.js';
+import { allDown, clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt, whereIs } from '../src/model/moment.js';
+import { carryGall, ordersFor } from '../src/model/build.js';
+import { Selection } from '../src/model/selection.js';
+import { onSameFloor, pairShafts, throughShafts } from '../src/model/shafts.js';
 import { nameAttacks, nameLinks } from '../src/model/orders.js';
 import { makeRouter } from '../src/model/router.js';
 import { RAYS, clarity, eyesAt, outline, plainInFog, reachOf } from '../src/model/sight.js';
@@ -177,10 +180,10 @@ test('abilities and threats name the heroes involved, once per attempt', () => {
   const aim = (loop, unit) => ({ loop, kind: 'aim', link: 200, slot: 0, x: 3, y: 4, unit });
   const { casts, threats } = findFights(heroes, [
     {
-      team: 0, bodies: 1, deaths: [{ loop: 200, until: 400 }],
+      team: 0, bodies: [{ deaths: [{ loop: 200, until: 400 }] }],
       commands: [aim(10, theirs), aim(14, theirs), aim(60, ours), aim(250, theirs)],
     },
-    { team: 1, bodies: 1, deaths: [], commands: [{ loop: 30, kind: 'follow', x: 0, y: 0, unit: ours }] },
+    { team: 1, bodies: [{ deaths: [] }], commands: [{ loop: 30, kind: 'follow', x: 0, y: 0, unit: ours }] },
   ]);
   // The repeat at 14 is the same attempt, and at 250 the caster is dead.
   assert.deepEqual(casts, [
@@ -270,9 +273,93 @@ test('a heroic saved until after the next talent is still found', () => {
   assert.equal(findHeroic([...basics, ...press(900, 650, 800)], talents), null);
 });
 
+test('an ability used again long before the heroic could be is something else', () => {
+  const press = (link, ...seconds) => seconds.map((t) => ({ kind: 'cast', link, loop: t * 16 }));
+  const basics = [300, 301].flatMap((link) => press(link, ...Array.from({ length: 10 }, (_, i) => 10 + i * 9)));
+  const talents = [5, 100, 200, 400, 600].map((t) => ({ loop: t * 16, name: 'LostVikingsHeroicAbilityPlayAgain' }));
+  assert.equal(COOLDOWNS.LostVikingsHeroicAbilityPlayAgain[0], 100);
+  assert.equal(findHeroic([...basics, ...press(302, 700, 736)], talents), null);
+  assert.equal(findHeroic([...basics, ...press(302, 700, 736), ...press(303, 800, 910)], talents), 303);
+});
+
+test('a selection follows clicks, groups and what drops out of it', () => {
+  const chosen = new Selection();
+  const pick = (mask, tags, group = 10) =>
+    chosen.read({ name: 'SSelectionDeltaEvent', m_controlGroupId: group, m_delta: { m_removeMask: mask, m_addUnitTags: tags } });
+  const key = (index, update, mask = { None: null }) =>
+    chosen.read({ name: 'SControlGroupUpdateEvent', m_controlGroupIndex: index, m_controlGroupUpdate: update, m_mask: mask });
+  assert.deepEqual(chosen.tags, []);
+  pick({ None: null }, [30, 10, 20]);
+  assert.deepEqual(chosen.tags, [10, 20, 30]);
+  key(1, 0); // kept under 1
+  pick({ OneIndices: [0, 2] }, []);
+  assert.deepEqual(chosen.tags, [20]);
+  key(2, 0);
+  pick({ ZeroIndices: [] }, [10]);
+  assert.deepEqual(chosen.tags, [10]);
+  key(2, 1); // 20 is joined by 10
+  key(1, 2);
+  assert.deepEqual(chosen.tags, [10, 20, 30]);
+  pick({ Mask: [3, 5] }, []); // the first and the third go
+  assert.deepEqual(chosen.tags, [20]);
+  key(2, 2);
+  assert.deepEqual(chosen.tags, [10, 20]);
+  key(1, 3);
+  key(1, 2);
+  assert.deepEqual(chosen.tags, []);
+});
+
+test('each Viking follows the orders given while he was selected, or his vehicle was', () => {
+  const [olaf, erik, cannon] = [{}, {}, {}];
+  const body = (unit) => ({ parts: [{ unit }] });
+  const orders = [[10, olaf, erik], [20, erik], [30, olaf], [40, cannon], [50, olaf]].map(([loop, ...to]) => ({ loop, to }));
+  const loops = (...args) => ordersFor(...args).map((c) => c.loop);
+  assert.deepEqual(loops(body(olaf), [], orders), [10, 30, 50]);
+  assert.deepEqual(loops(body(erik), [], orders), [10, 20]);
+  assert.deepEqual(loops(body(olaf), [{ unit: cannon, from: 25, to: 45 }], orders), [10, 40, 50]);
+});
+
+test('Gall goes wherever his own Cho goes', () => {
+  const player = (heroId, team) => ({ heroId, team, bodies: [{ label: heroId, fixes: [heroId, team], track: [team], rides: [] }] });
+  const players = [player('Cho', 1), player('Gall', 0), player('Cho', 0)];
+  carryGall(players);
+  assert.deepEqual(players[1].bodies[0], { ...players[2].bodies[0], label: 'Gall' });
+  const alone = [player('Gall', 0)];
+  carryGall(alone);
+  assert.deepEqual(alone[0].bodies[0].track, [0]);
+});
+
+test('an ability of several Vikings comes from each who is alive', () => {
+  const units = [{}, {}, {}];
+  const heroes = units.map((unit, body) => ({ player: 0, body, parts: [{ unit }] }));
+  const deaths = [[], [{ loop: 50, until: 300 }], []];
+  const cast = (loop, ...to) => ({ loop, kind: 'aim', link: 200, slot: 0, x: 3, y: 4, to: to.map((i) => units[i]) });
+  const { casts } = findFights(heroes, [
+    { team: 0, bodies: deaths.map((list) => ({ deaths: list })), commands: [cast(10, 0, 1, 2), cast(100, 0, 1), cast(200, 2), cast(250, 1)] },
+  ]);
+  assert.deepEqual(casts.map((c) => [c.loop, ...c.by]), [[10, 0, 0, 1, 2], [100, 0, 0], [200, 0, 2]]);
+});
+
+test('heroes go down to the mines and back by the ladders', () => {
+  const place = (x, y) => ({ x, y });
+  const shafts = pairShafts({ top: [place(50, 90), place(50, 60)], bottom: [place(60, 5), place(60, 35)] });
+  assert.deepEqual(shafts.map((s) => [s.top.y, s.bottom.y]), [[90, 35], [60, 5]]);
+  assert.deepEqual(pairShafts({ top: [], bottom: [] }), []);
+  const anchors = [{ loop: 0, ...place(50, 100) }, { loop: 200, ...place(60, 25) }, { loop: 300, ...place(50, 110), spawn: true }];
+  const route = throughShafts(anchors, shafts);
+  assert.deepEqual(route.map((a) => [a.loop, a.y]), [[0, 100], [100, 90], [101, 35], [200, 25], [300, 110]]);
+  assert.equal(throughShafts(anchors, shafts, () => true).length, 3);
+  assert.equal(throughShafts(anchors, []), anchors);
+  // One more click on the ladder after taking it is no wish to go back.
+  const clicks = [[50, 50, 90], [110, 50, 90], [120, 60, 25]].map(([loop, x, y]) => ({ loop, x, y }));
+  assert.deepEqual(onSameFloor([...clicks, { loop: 150 }], route, shafts).map((c) => c.loop), [50, 120, 150]);
+  const { track } = buildTrack({ anchors, commands: clicks, shafts }, 320);
+  for (let loop = 0; loop < 300; loop += STEP) assert.ok(at(track, loop).y > 80 || at(track, loop).y < 40, `between the floors at ${loop}`);
+});
+
 test('pressing a heroic again straight away is still one use', () => {
   const presses = [100, 130, 600].map((loop) => ({ loop, kind: 'cast', link: 302 }));
-  const { casts } = findFights([], [{ team: 0, deaths: [], bodies: 1, commands: presses, heroic: 302 }]);
+  const { casts } = findFights([], [{ team: 0, bodies: [{ deaths: [] }], commands: presses, heroic: 302 }]);
   assert.deepEqual(casts.filter((c) => c.heroic).map((c) => c.loop), [100, 600]);
 });
 
@@ -353,6 +440,17 @@ test('a portrait counts down to the return, then flashes', () => {
   // Less motion: no thrown rings and no growing, but the state still shows.
   assert.deepEqual([look(702, 1, true).wave, look(702, 1, true).swell], [null, 0]);
   assert.ok(look(702, 1, true).heroic > 0);
+});
+
+test('a portrait of several heroes tells who is down, and is dead only when all are', () => {
+  const parties = [[{ loop: 100, until: 420 }], [{ loop: 200, until: 520 }], [{ loop: 300, until: 460 }, { loop: 900, until: Infinity }]];
+  const deaths = allDown(parties.map((d) => ({ deaths: d })));
+  assert.deepEqual(deaths, [{ loop: 300, until: 420 }]);
+  const look = (loop) => portraitAt({ deaths, parties, heroic: null, heroics: [], levels: [] }, loop, 1, false);
+  assert.deepEqual(look(50).down, []);
+  assert.deepEqual([look(260).dead, look(260).down], [false, [{ body: 0, wait: 10 }, { body: 1, wait: 17 }]]);
+  assert.deepEqual([look(340).dead, look(340).wait, look(340).down], [true, 5, []]);
+  assert.deepEqual(look(950).down, [{ body: 2, wait: null }]);
 });
 
 test('a team sees round its own heroes, buildings and minions only', () => {

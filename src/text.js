@@ -1,19 +1,26 @@
 // Every word on screen comes from text/<locale>.json, most of it the game's own wording.
 // tools/build_text.mjs writes those files.
 import { recall, remember } from './store.js';
+import { spelled, tipOf } from './tips.js';
 
 const FALLBACK = 'enUS';
 
-let table = { words: {}, maps: {}, heroes: {}, heroics: {} };
+let table = { words: {}, maps: {}, heroes: {}, heroics: {}, abilities: {} };
 let titles = {};
+let keys = {}; // ability -> the key it is on
+let tips = null; // what abilities do, once that is loaded
 export let locales = {};
 export let locale = FALLBACK;
 
-const load = async (name) => {
-  const response = await fetch(new URL(`../text/${name}.json`, import.meta.url));
-  if (!response.ok) throw new Error(`${name}: ${response.status}`);
+const read = async (url) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return response.json();
 };
+// The build looks for these two addresses, to know which files the page needs.
+const load = (name) => read(new URL(`../text/${name}.json`, import.meta.url));
+const loadTips = (code) => read(new URL(`../text/tips/${code}.json`, import.meta.url));
+const language = () => `${locale.slice(0, 2)}-${locale.slice(2)}`;
 
 /** The locale of the game closest to what the browser asks for. */
 export function closest(wanted, codes) {
@@ -31,7 +38,7 @@ export function closest(wanted, codes) {
 
 /** Loads the languages there are, then the one this viewer last chose or their browser prefers. */
 export async function startText() {
-  ({ locales, titles } = await load('index'));
+  ({ locales, titles, keys } = await load('index'));
   const stored = recall('language');
   await chooseLocale(stored in locales ? stored : closest(navigator.languages, Object.keys(locales)), false);
 }
@@ -39,8 +46,18 @@ export async function startText() {
 export async function chooseLocale(code, keep = true) {
   table = await load(code);
   locale = code;
-  document.documentElement.lang = `${code.slice(0, 2)}-${code.slice(2)}`;
+  if (tips?.code !== code) tips = null;
+  document.documentElement.lang = language();
   if (keep) remember('language', code);
+}
+
+/** Loads what the abilities do, which only a match needs. Returns the language it is in. */
+export async function wantTips() {
+  const code = locale;
+  if (tips?.code === code) return code;
+  const loaded = await loadTips(code);
+  if (code === locale) tips = { code, ...loaded };
+  return code;
 }
 
 export function t(key, params = {}) {
@@ -50,4 +67,13 @@ export function t(key, params = {}) {
 /** Replays name heroes and maps in the language of whoever saved them, so go by id where there is one. */
 export const heroName = (player) => table.heroes[player.heroId] ?? player.hero;
 export const heroicName = ({ name }) => table.heroics[name] ?? t('heroic');
+/** What the game calls an ability, or undefined for one that is no longer in it. */
+export const abilityName = (id) => table.abilities[id];
+/** The key an ability is on, such as `Q`, or undefined for one that has none of its own. */
+export const abilityKey = (id) => keys[id];
+/** What an ability does at a level, as `spelled` has it, or nothing where that isn't known (yet). */
+export function describe(which, level) {
+  const tip = tips && tipOf(tips, which);
+  return tip ? spelled(tip, level, language()) : [];
+}
 export const mapName = ({ id, title }) => table.maps[id] ?? table.maps[titles[title.toLowerCase()]] ?? title;

@@ -1,7 +1,7 @@
 // The state of one scoreboard portrait at one instant, as plain numbers. The stylesheet
 // turns them into rings and light. Like the map, it depends on nothing but the time.
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
-import { deathAt, doom, latest, nextDeath, warning } from '../model/moment.js';
+import { allDown, deathAt, doom, latest, nextDeath, warning } from '../model/moment.js';
 import { HEROIC, OMEN, beat } from './effects.js';
 
 const RETURN_SECONDS = 1.2;
@@ -26,7 +26,8 @@ function ageOf(began, loop, seconds, rate) {
 
 /**
  * @param hero one of `portraits`: what happens to a hero in the match, each list sorted by
- *   loop. `deaths` is null for a player with several heroes. `heroic` is what the model holds
+ *   loop. A player with several heroes has `parties`, the deaths of each, and is dead only
+ *   while all of them are. `heroic` is what the model holds
  *   on the heroic they took, or null.
  * @returns
  *   dead, wait: lying dead, and the seconds until they return (null when they don't)
@@ -36,14 +37,15 @@ function ageOf(began, loop, seconds, rate) {
  *   heroic, turn: light running round the rim, how strong and how far round
  *   level: gold rising through the portrait, 0 to 1 (null for none)
  *   swell: how far the portrait has grown, 0 to 1
+ *   down: the ones who lie dead while others of the same player live, [{body, wait}]
  *   ult: the heroic they took, as `readiness` gives it, or null before there is one
  */
 export function portraitAt(hero, loop, rate, calm) {
   const state = {
     dead: false, wait: null, back: 0, near: 0, tint: WHITE, lit: 0, wave: null, waveTint: WHITE,
-    heroic: 0, turn: 0, level: null, swell: 0, ult: readiness(hero.heroic, loop),
+    heroic: 0, turn: 0, level: null, swell: 0, down: [], ult: readiness(hero.heroic, loop),
   };
-  const deaths = hero.deaths ?? [];
+  const { deaths } = hero;
   const death = deathAt(deaths, loop);
   const tint = (colour, lit) => lit > state.lit && Object.assign(state, { tint: colour, lit });
   const wave = (colour, age) => !calm && Object.assign(state, { waveTint: colour, wave: age });
@@ -62,6 +64,10 @@ export function portraitAt(hero, loop, rate, calm) {
     }
     return state;
   }
+  state.down = (hero.parties ?? []).flatMap((theirs, body) => {
+    const until = deathAt(theirs, loop)?.until;
+    return until ? [{ body, wait: Number.isFinite(until) ? Math.ceil((until - loop) / LOOPS_PER_SECOND) : null }] : [];
+  });
 
   const heroic = ageOf(latest(hero.heroics, loop)?.loop, loop, HEROIC_SECONDS, rate);
   if (heroic !== null) {
@@ -110,7 +116,8 @@ const beatOf = (left) => 1 - ((left / LOOPS_PER_SECOND) % 1 || 1);
 /** What `portraitAt` needs to know about each player, gathered once a match. */
 export function portraits(model) {
   return model.players.map((player, i) => ({
-    deaths: player.bodies.length === 1 ? player.deaths : null,
+    deaths: allDown(player.bodies),
+    parties: player.bodies.length > 1 ? player.bodies.map((b) => b.deaths) : null,
     heroic: player.heroic,
     heroics: model.casts.filter((c) => c.heroic && c.by[0] === i),
     levels: model.teams[player.team].levels.filter((l) => l.level > 1),

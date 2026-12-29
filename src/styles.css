@@ -19,8 +19,9 @@
   --color-accent: #6a4df0;
   --color-hover: rgb(156 134 255 / 0.22);
   --color-gold: #f3c65a;
-  --font-sans: 'Saira Semi Condensed', sans-serif;
-  --font-head: 'Saira Condensed', sans-serif;
+  --font-sans: 'Heroes Metronic', 'Saira Semi Condensed', sans-serif;
+  --font-head: 'Heroes Metronic', 'Saira Condensed', sans-serif;
+  --font-tight: 'Saira Condensed', sans-serif; /* where there is no room for Metronic */
   --animate-appear: appear 0.4s;
   @keyframes appear { from { opacity: 0; } }
 }
@@ -37,14 +38,16 @@
 /* Low windows, a phone held upright, and a phone on its side: there the teams stand down the
    edges and the map has the height between. player.js asks for `sideways` as well. */
 @custom-variant low (@media (max-height: 800px));
-@custom-variant upright (@media (max-width: 559px), (max-width: 760px) and (min-height: 501px));
+@custom-variant upright {
+  @media (max-width: 559px), ((max-width: 760px) and (min-height: 501px)) { @slot; }
+}
 @custom-variant sideways (@media (max-height: 500px) and (min-width: 560px));
 
 @layer base {
   :root { color-scheme: dark; }
   html, body { height: 100%; overflow: hidden; }
   body { background: var(--color-void); color: var(--color-text); font-weight: 500; line-height: 1.45; }
-  button { cursor: pointer; }
+  button { cursor: pointer; touch-action: manipulation; } /* a double tap is not a zoom */
   a { color: var(--color-link); text-decoration: underline; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   :lang(ko) { word-break: keep-all; }
@@ -62,7 +65,7 @@
 /* A hero's picture over their own colour, or that colour alone. */
 @utility likeness { background: var(--picture, none) center / cover, linear-gradient(var(--hue-lit), var(--hue-dark)); }
 /* One line under a banner: its parts, with dots between them. */
-@utility dotted { & > * + *::before { content: '·'; margin: 0 6px; color: var(--color-quiet); @variant upright { margin: 0 3px; } } }
+@utility dotted { & > * + *::before { content: '·'; margin: 0 0.4em; color: var(--color-quiet); } }
 
 /* A portrait: hexagons in one box. ui/Portrait.jsx sets the variables with every frame. */
 @layer components {
@@ -82,12 +85,19 @@
   .dead .rim { background: conic-gradient(color-mix(in srgb, #fff calc(var(--near, 0) * 100%), var(--team)) calc(var(--back, 0) * 1turn), #3d3658 0); }
   .dead .face { inset: 5px; background: linear-gradient(#120e20c7, #120e20c7), var(--picture, none) center / cover, #120e20; filter: grayscale(1); }
 
+  /* One of a player's heroes who is down, while the others are not. */
+  .fallen { background: var(--team); box-shadow: 0 0 0 1.5px var(--color-void); }
+  .fallen i { background: linear-gradient(#120e2045, #120e2045), var(--picture, none) center / 112%, #120e20; filter: grayscale(0.4); }
+
   /* The heroic they took: bright once it is ready, dark while it comes back, with a rim that fills. */
   .ult { background: #8f82c4; box-shadow: 0 0 0 1.5px var(--color-void); }
   .ult i { background: var(--picture, linear-gradient(#6a4df0, #2b1c70)) center / 122%; transition: filter 0.2s; }
   .ult.ready { background: #e2bcff; box-shadow: 0 0 0 1.5px var(--color-void), 0 0 9px 2px #b46bff; }
-  .ult.spent { background: conic-gradient(#d3a0ff calc(var(--ult, 0) * 1turn), #35295f 0); }
-  .ult.spent i { filter: grayscale(0.75) brightness(0.42); }
+  .ult.spent { background: conic-gradient(#d3a0ff calc(var(--ult, 0) * 1turn), #6552a8 0); }
+  .ult.spent i { filter: grayscale(0.6) brightness(0.58); }
+  /* On a dead hero both are dark, so a wider gap keeps the heroic in front. */
+  .dead .ult { box-shadow: 0 0 0 3px var(--color-void); }
+  .dead .ult.ready { box-shadow: 0 0 0 3px var(--color-void), 0 0 9px 4px #b46bff; }
 }
 
 /* The timeline's handle: one white line, with room around it to take hold of. */

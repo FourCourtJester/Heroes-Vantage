@@ -1,5 +1,6 @@
 // Moments worth a flash in a fight, taken from the players' orders: abilities used, and
 // enemies taking aim at a hero. Whether anything hit is not recorded.
+import { abilityOf } from './abilities.js';
 import { ONE_USE } from './heroics.js';
 import { deathAt } from './moment.js';
 
@@ -8,11 +9,13 @@ const GENERIC = 100; // abilities numbered below this are shared ones: taunts, i
 
 /**
  * @param heroes [{player, body, parts}] the units behind every hero body on the map
- * @param players [{team, deaths, bodies, commands, heroic}], `bodies` being how many heroes they
- *   have and `heroic` the number of their heroic ability, if known
+ * @param players [{team, bodies, commands, heroic, names}], `bodies` being their heroes, each with its
+ *   deaths, `heroic` the number of their heroic ability, if known, and `names` the abilities by number
  * @returns {casts, threats}, both sorted by loop and naming heroes as [player, body].
- *   casts: {loop, by, x?, y?, on?, heroic?, again?} where (x, y) is the spot aimed at, `on` the
- *     hero, and `again` marks a heroic pressed soon after its last use
+ *   casts: {loop, by, ability?, x?, y?, on?, heroic?, again?} where (x, y) is the spot aimed at, `on` the
+ *     hero, `ability` the game's id for it where that is known, and `again` marks a heroic pressed
+ *     soon after its last use. `by` goes on to name
+ *     every other hero of the player's who used it too: [player, body, body, ...]
  *   threats: {loop, on, team} where `team` is the side taking aim
  */
 export function findFights(heroes, players) {
@@ -21,7 +24,7 @@ export function findFights(heroes, players) {
 
   const casts = [];
   const threats = [];
-  for (const [index, { team, deaths, bodies, commands, heroic }] of players.entries()) {
+  for (const [index, { team, bodies, commands, heroic, names = new Map() }] of players.entries()) {
     const pressed = new Map(); // ability -> loop of the last use kept
     let unleashed = -Infinity;
     for (const c of commands) {
@@ -29,12 +32,17 @@ export function findFights(heroes, players) {
       if (on && players[on[0]].team !== team && (c.kind === 'aim' || c.kind === 'follow')) {
         threats.push({ loop: c.loop, on, team });
       }
-      // With several heroes to one player, which of them acted is not known.
-      if (bodies !== 1 || (c.kind !== 'aim' && c.kind !== 'cast') || c.link < GENERIC) continue;
+      if ((c.kind !== 'aim' && c.kind !== 'cast') || c.link < GENERIC) continue;
       const key = `${c.link}.${c.slot}`;
-      if (c.loop - (pressed.get(key) ?? -Infinity) < REPEAT || deathAt(deaths, c.loop)) continue;
+      if (c.loop - (pressed.get(key) ?? -Infinity) < REPEAT) continue;
+      // Someone with several heroes uses it with those selected.
+      const used = bodies.length === 1 ? [0] : c.to.map((unit) => owner.get(unit)).flatMap((o) => (o?.[0] === index ? [o[1]] : []));
+      const by = [...new Set(used)].filter((body) => !deathAt(bodies[body].deaths, c.loop));
+      if (!by.length) continue;
       pressed.set(key, c.loop);
-      const cast = { loop: c.loop, by: [index, 0] };
+      const cast = { loop: c.loop, by: [index, ...by] };
+      const ability = c.link === heroic ? names.get(heroic)?.id : abilityOf(names, c);
+      if (ability) cast.ability = ability;
       if (c.kind === 'aim') Object.assign(cast, { x: c.x, y: c.y });
       if (on) cast.on = on;
       if (c.link === heroic) {

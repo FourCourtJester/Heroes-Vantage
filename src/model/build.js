@@ -2,19 +2,24 @@
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
+import { believed, heroicNumber, namesFor } from './abilities.js';
+import { guardsOf } from './about.js';
 import { findFights } from './fights.js';
 import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
 import { deathAt, trackAt } from './moment.js';
-import { TELLING, readObjectives, stats } from './objectives.js';
+import { TELLING, readObjectives, stats, waiting } from './objectives.js';
+import { coreHealth, coresTally } from './shots.js';
+import { sieges } from './siege.js';
 import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
+import { pairShafts, shaftEnd } from './shafts.js';
 import { readTotals, settleKills, xpSample } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
-import { announce } from './story.js';
+import { announce, campName } from './story.js';
 import { VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
 import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
 import { readWalls } from './walls.js';
@@ -25,15 +30,17 @@ const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 // The game names a few battlegrounds differently in its records than in its files.
 const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
 
+const STAYING = ['site', 'pickup', 'shaft', 'undead']; // these see nothing and walk no lane
+
 /** @param ground {bytes, size} the battleground's walls, for readWalls, when the viewer has them */
-export function buildModel(replay, onProgress = () => {}, ground = null) {
+export function buildModel(replay, onProgress = () => {}, ground = null, abilities = null) {
   const ctx = readTracker(replay);
   onProgress('orders');
   const input = readOrders(replay, ctx);
   onProgress('paths');
   // Not every mode records how large its map is.
   if (ground?.size.w) ctx.size ??= ground.size;
-  return assemble(replay, ctx, input, ground && ctx.size && readWalls(ground.bytes, ctx.size));
+  return assemble(replay, ctx, input, ground && ctx.size && readWalls(ground.bytes, ctx.size), abilities);
 }
 
 export function readTracker(replay) {
@@ -48,6 +55,7 @@ export function readTracker(replay) {
     units: new Map(), // packed tag -> unit
     alive: new Map(), // unit index -> latest unit with that index
     halls: [null, null],
+    ladders: { top: [], bottom: [] },
     levels: [[], []],
     xp: [[], []], // each side's experience by source, a sample a minute
     score: null, // the last score event, which holds the final totals
@@ -93,6 +101,7 @@ export function readTracker(replay) {
         if (!unit) break;
         unit.died = e.loop;
         unit.kills.set(e.loop, e.m_killerPlayerId);
+        unit.slainBy = teamOf(e.m_killerPlayerId);
         unit.points.push(e.loop, e.m_x, e.m_y);
         break;
       }
@@ -151,16 +160,19 @@ function unitBorn(ctx, e, teamOf) {
     const side = sideOf(e.m_controlPlayerId);
     if (side !== null) ctx.halls[side] = { x: e.m_x, y: e.m_y };
   }
+  const ladder = shaftEnd(type);
+  if (ladder) ctx.ladders[ladder].push({ x: e.m_x, y: e.m_y });
   const player = ctx.byId.get(e.m_controlPlayerId);
   const hero = player && isHero(type);
   const structure = structureKind(type);
-  const drawn = hero || structure ? null : classifyUnit(type);
+  const drawn = hero || structure || waiting({ x: e.m_x, y: e.m_y }) ? null : classifyUnit(type);
   const unit = {
     type,
     team: teamOf(e.m_controlPlayerId),
     born: e.loop,
     died: null,
     kills: new Map(), // loop of a death -> player who landed the last hit
+    slainBy: null, // team of whoever landed the latest one
     revivals: [],
     owners: [],
     points: [e.loop, e.m_x, e.m_y],
@@ -207,13 +219,14 @@ function gameStat(ctx, e) {
     const sample = xpSample(e.loop, s);
     if (samples && sample && samples.at(-1)?.loop !== e.loop) samples.push(sample);
   } else if (name === 'JungleCampInit') {
-    ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, boss: false, captures: [], up: [] });
+    ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, kind: null, boss: false, guards: [], captures: [], up: [] });
   } else if (name === 'JungleCampCapture') {
     const team = s.TeamID === 1 ? BLUE : s.TeamID === 2 ? RED : null;
     const camp = ctx.camps.get(s.CampID);
     const boss = /boss/i.test(s.CampType || '');
     if (camp) {
       camp.boss ||= boss;
+      camp.kind ??= campName(s.CampType) ?? null;
       camp.captures.push({ loop: e.loop, team });
     }
     ctx.records.push({ loop: e.loop, name, s, camp });
@@ -256,6 +269,25 @@ export function bodiesOf(player) {
   return parts.length ? [{ label: '', parts }] : [];
 }
 
+/** The commands given to one of a player's several heroes, or to the vehicle that hero is in. */
+export function ordersFor(body, aboard, commands) {
+  const own = new Set(body.parts.map(({ unit }) => unit));
+  return commands.filter(({ loop, to }) => {
+    const stint = aboard.find((s) => loop >= s.from && loop < s.to);
+    return stint ? to.includes(stint.unit) : to.some((unit) => own.has(unit));
+  });
+}
+
+/** Gall is a second head on Cho's shoulders: he has no walk of his own, and gives no orders to. */
+export function carryGall(players) {
+  for (const gall of players.filter((p) => p.heroId === 'Gall')) {
+    const cho = players.find((p) => p.heroId === 'Cho' && p.team === gall.team);
+    if (!cho) continue;
+    const { fixes, track, rides } = cho.bodies[0];
+    Object.assign(gall.bodies[0], { fixes, track, rides });
+  }
+}
+
 const whole = (unit) => ({ unit, from: unit.born, to: Infinity });
 
 export function anchorsOf(body, deaths, extra = []) {
@@ -283,7 +315,7 @@ export function anchorsOf(body, deaths, extra = []) {
   return kept;
 }
 
-function assemble(replay, ctx, input, walls = null) {
+function assemble(replay, ctx, input, walls = null, abilities = null) {
   const loops = ctx.lastLoop;
   const all = [...ctx.units.values()];
   const walkers = [];
@@ -300,8 +332,6 @@ function assemble(replay, ctx, input, walls = null) {
       d.until = returns.find((l) => l > d.loop) ?? Infinity;
       Object.assign(d, lastBlow(ctx, p, d));
     }
-    // Who a command was for is not worked out when a player has several heroes.
-    const commands = bodies.length === 1 ? input.get(p) : [];
     const lives = bodies.map((body) => (bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx)));
     const known = bodies.map((body, n) => ({ anchors: anchorsOf(body, lives[n]), deaths: lives[n] }));
     const rider = new Map(stints.filter((s) => s.player === p)
@@ -323,6 +353,7 @@ function assemble(replay, ctx, input, walls = null) {
         const deaths = lives[n];
         const aboard = [...rider].flatMap(([stint, who]) => (who === n ? [stint] : []));
         const anchors = anchorsOf(body, deaths, aboard.flatMap(anchorsAboard));
+        const commands = bodies.length === 1 ? input.get(p) : ordersFor(body, aboard, input.get(p));
         const out = {
           label: body.label,
           deaths,
@@ -345,6 +376,7 @@ function assemble(replay, ctx, input, walls = null) {
     born: u.born, died: u.died, owners: u.owners.map(({ loop, team }) => ({ loop, team })), type: u.type, reach: reachOf(u.type),
   }));
   const camps = [...ctx.camps.values()];
+  const guards = new Map(camps.map((camp) => [camp, []]));
   const units = [];
   const ridden = new Map(); // vehicle -> what is drawn of it
   for (const u of all) {
@@ -352,7 +384,10 @@ function assemble(replay, ctx, input, walls = null) {
     const { kind, label } = u.drawn;
     if (kind === 'camp') {
       const camp = nearest(camps, u.points[1], u.points[2], 30);
-      if (camp && u.team === null) camp.up.push([u.born, u.died ?? Infinity]);
+      if (camp && u.team === null) {
+        camp.up.push([u.born, u.died ?? Infinity]);
+        guards.get(camp).push(u);
+      }
       if (camp && /Boss|GraveGolem|Archangel/.test(u.type)) camp.boss = true;
       continue;
     }
@@ -360,16 +395,20 @@ function assemble(replay, ctx, input, walls = null) {
     const shown = {
       kind, label, team: u.team, born: u.born, died: u.died,
       owners: u.owners.map(({ loop, team }) => ({ loop, team })),
-      reach: kind === 'site' || kind === 'pickup' ? 0 : reachOf(u.type), // how far it sees
+      reach: STAYING.includes(kind) ? 0 : reachOf(u.type), // how far it sees
       plain: plainInFog(kind, u.type), // shown to the enemy even through fog
-      path: followLanes(u.points, kind === 'site' || kind === 'pickup' || kind === 'watch' ? [] : lanes),
+      path: followLanes(u.points, STAYING.includes(kind) || kind === 'watch' ? [] : lanes),
       ridden: stints.filter((s) => s.unit === u).map((s) => [s.from, s.to]), // by a hero
     };
     units.push(shown);
     if (isVehicle(u.type)) ridden.set(u, shown);
   }
   units.sort((a, b) => a.born - b.born);
-  for (const camp of camps) camp.up = mergeSpans(camp.up);
+  for (const camp of camps) {
+    camp.up = mergeSpans(camp.up);
+    const first = guards.get(camp).filter((u) => u.born < camp.up[0][0] + LOOPS_PER_SECOND);
+    camp.guards = guardsOf(first.map((u) => u.type));
+  }
 
   const size = ctx.size ?? boundsOf(all);
   const model = {
@@ -396,11 +435,13 @@ function assemble(replay, ctx, input, walls = null) {
   };
   // Recorded positions alone show most of the ground, enough to walk round the rest of it.
   const route = makeRouter(inferTerrain(model), walls);
+  const shafts = pairShafts(ctx.ladders);
   for (const { out, aboard, ...hero } of walkers) {
-    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls }, loops);
+    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts }, loops);
     Object.assign(out, { track, rides: without(rides, aboard) });
     for (const stint of aboard) stint.track = track;
   }
+  carryGall(playersOut);
   seatGunners(stints);
   for (const [unit, shown] of ridden) {
     shown.path = vehiclePath(unit.points, stints.filter((s) => s.unit === unit && s.track));
@@ -411,11 +452,19 @@ function assemble(replay, ctx, input, walls = null) {
     if (bodies.length === 1 && commands.length) playersOut[i].drinks = findDrinks(commands, p, bodies[0].track, STEP);
   }
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
-  const heroics = ctx.players.map((p) => findHeroic(input.get(p).filter((c) => !aboardAt(p, c.loop)), p.talents)); // a vehicle's abilities are not the hero's
+  const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
+  const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
+  const heroics = ctx.players.map((p, i) => {
+    const commands = input.get(p).filter((c) => !aboardAt(p, c.loop)); // a vehicle's abilities are not the hero's
+    return heroicNumber(abilities, names[i], takenHeroic(p.talents), commands) ?? findHeroic(commands, p.talents);
+  });
+  const used = (list) => Object.fromEntries(
+    list.filter((c) => c.ability).map((c) => [c.ability, abilities.talents[c.ability] ?? null])
+  );
   const { casts, threats } = findFights(heroes, ctx.players.map((p, i) => ({
-    team: p.team, deaths: p.deaths, bodies: playersOut[i].bodies.length, commands: input.get(p), heroic: heroics[i],
+    team: p.team, bodies: playersOut[i].bodies, commands: input.get(p), heroic: heroics[i], names: names[i],
   })));
-  Object.assign(model, { casts, threats });
+  Object.assign(model, { casts, threats, abilities: used(casts) });
   for (const [i, { talents }] of ctx.players.entries()) {
     const taken = takenHeroic(talents);
     if (!taken) continue;
@@ -434,6 +483,24 @@ function assemble(replay, ctx, input, walls = null) {
     players: playersOut.map(({ team }, i) => ({ team, worth: totals?.[i]?.altars ?? null })),
     distance: (player, loop, spot) => howNear(playersOut[player], input.get(ctx.players[player]), loop, spot),
   });
+  if (model.map.id === 'TowersOfDoom') {
+    const told = (name) => ctx.records.filter((r) => r.name === name);
+    const side = (id) => (id === 1 ? BLUE : id === 2 ? RED : null);
+    model.cores = coreHealth({
+      structures,
+      loops,
+      altars: told('Altar Captured').map(({ loop, s }) => ({ loop, team: side(s['Firing Team']), worth: s['Towns Owned'] + 1 })),
+      bosses: told('JungleCampCapture').filter(({ s }) => campName(s.CampType) === 'camp.boss').map(({ loop, s }) => ({ loop, team: side(s.TeamID) })),
+      sappers: all.filter((u) => /^MercGoblinSapperLaner/.test(u.type) && u.died !== null)
+        .map((u) => ({ loop: u.died, team: u.team, x: u.points.at(-2), y: u.points.at(-1) })),
+    });
+    const tally = coresTally(model.cores);
+    for (const s of spans) if (s.emblem === 'altar') s.tally = tally;
+  } else if (!ctx.telling.some((u) => u.type === 'ScoringAltar')) { // old replays don't name their map
+    const halls = [BLUE, RED].map((t) => all.find((u) => u.structure === 'core' && u.team === t));
+    model.sieges = sieges(model, ctx.players.map((p) =>
+      input.get(p).filter((c) => c.unit && c.unit === halls[1 - p.team]).map((c) => c.loop)));
+  }
   model.events = announce(model, events, ctx.records);
   const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;
   model.over = over;

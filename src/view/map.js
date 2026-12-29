@@ -1,13 +1,16 @@
 // Draws one instant of the match onto the canvas.
+import { aboutAt, coreAt } from '../model/about.js';
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
 import {
   campUp, doom, heroesAt, nextDeath, pathAt, recent, ridingAt, teamAt, trackAt, warning,
 } from '../model/moment.js';
 import { clarity, eyesAt } from '../model/sight.js';
+import { siegeAt } from '../model/siege.js';
 import { spottedAt, veil } from '../model/stealth.js';
 import { nudges, placeLabels } from './crowd.js';
+import { PATHS } from './emblems.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
-import { heroName, t } from '../text.js';
+import { abilityKey, abilityName, heroName, t } from '../text.js';
 import { Fog } from './fog.js';
 import { heroHue, monograms } from './monogram.js';
 
@@ -16,16 +19,19 @@ const TEAM_LIT = ['#b4dcff', '#ffbcc2'];
 const TEAM_DEEP = ['#123a75', '#6d1626'];
 const GOLD = '#f3c65a';
 const VOID = 'rgb(11, 9, 26)';
-const FONT = '"Saira Condensed", sans-serif';
+const FONT = '"Heroes Metronic", "Saira Condensed", sans-serif';
 const TAU = Math.PI * 2;
 const FIGHT_RATE = 4; // played faster than this, single abilities are only noise
 const CAST_LOOPS = 10;
 const HEROIC_LOOPS = 26;
+const SHOWN_LOOPS = 24; // how long an ability's icon stays on whoever used it
+const HEROIC_SHOWN_LOOPS = 48;
 const THREAT_LOOPS = 16;
 const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is averaged over
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
 const GHOST = 0.4; // how strongly the picked hero still shows where the fog hides them
-const SMALL = { minion: true, catapult: true, merc: true };
+const HEART = { hurt: '#ffcf5c', critical: '#ff6a2b' }; // what glows inside a damaged core
+const SMALL = { minion: true, undead: true, catapult: true, merc: true };
 const colour = (team) => (team === null ? GOLD : TEAM[team]);
 
 export class MapView {
@@ -38,6 +44,8 @@ export class MapView {
     this.side = null; // the team whose view this is, or null to see everything
     this.fog = new Fog();
     this.heroes = [];
+    this.marks = []; // everything else that has something to tell: {x, y, r, thing}
+    this.signs = []; // and what lies on the heroes: the abilities they used
     this.widths = new Map();
   }
 
@@ -51,6 +59,7 @@ export class MapView {
     this.scale = ground.scale; // dots to a map cell
     this.corner = [0, model.size.h];
     this.faces = art?.players.map((p) => p.bodies) ?? null;
+    this.art = art;
     if (art?.ground) {
       this.ground = art.ground.image;
       this.scale = art.ground.scale;
@@ -62,11 +71,17 @@ export class MapView {
     this.name(model);
   }
 
-  /** `rate` is the playing speed; `calm` swaps movement in the effects for steady marks. */
-  draw(loop, ratio, rate = 1, calm = false) {
+  /**
+   * `rate` is the playing speed; `calm` swaps movement in the effects for steady marks; `asked`
+   * is what has its card up.
+   */
+  draw(loop, ratio, { rate = 1, calm = false, asked = null } = {}) {
     const { ctx, camera, model } = this;
     this.rate = rate;
     this.calm = calm;
+    this.loop = loop;
+    this.marks = [];
+    this.signs = [];
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = VOID;
     ctx.fillRect(0, 0, camera.width, camera.height);
@@ -77,16 +92,21 @@ export class MapView {
     ctx.drawImage(this.ground, left, top, this.ground.width * k, this.ground.height * k);
 
     this.sites(loop);
+    this.shafts(loop);
     this.camps(loop);
     this.structures(loop);
     this.eyes = this.side === null ? null : eyesAt(model, this.side, loop);
     if (this.eyes) this.fog.draw(ctx, camera, this.eyes, model.walls);
     this.troops(loop);
     this.pings(loop);
+    this.halo(this.markOf(asked));
     this.place(loop);
     this.casts(loop);
     this.tokens(loop);
+    const { plain, heroic } = this.used(loop, asked);
+    for (const use of plain) this.sign(use, asked);
     this.captions();
+    for (const use of heroic) this.sign(use, asked);
   }
 
   /** How clearly the side being watched sees something of `team` at a spot, from 0 to 1. */
@@ -128,6 +148,7 @@ export class MapView {
       const c = team === null ? 'rgba(226, 216, 255, 0.75)' : TEAM[team];
       if (model.awake.some((p) => p.from <= loop && p.to > loop && Math.hypot(p.x - u.path[1], p.y - u.path[2]) < 1)) this.awake(x, y, r, loop);
       const size = u.kind === 'watch' ? r * 0.6 : r;
+      this.marks.push({ x, y, r: size, thing: u });
       ctx.beginPath();
       ctx.arc(x, y, size, 0, TAU);
       ctx.fillStyle = team === null ? 'rgba(190, 170, 255, 0.10)' : `${TEAM[team]}30`;
@@ -141,6 +162,33 @@ export class MapView {
       ctx.stroke();
       ctx.setLineDash([]);
       if (camera.zoom > 7) this.caption(t(u.label), x, y + size + 12, 'rgba(236, 233, 255, 0.85)', 12);
+    }
+  }
+
+  /** The ways into the Haunted Mines and out again, lit while the mines are open. */
+  shafts(loop) {
+    const { ctx, camera, model } = this;
+    const open = model.spans.some((s) => s.key === 'mines' && s.from <= loop && loop < s.to);
+    const r = this.size(2.4, 8, 26);
+    for (const u of model.units) {
+      if (u.born > loop) break;
+      if (u.kind !== 'shaft') continue;
+      const [x, y] = camera.toScreen(u.path[1], u.path[2]);
+      this.marks.push({ x, y, r, thing: u });
+      if (open) this.awake(x, y, r, loop);
+      ctx.globalAlpha = open ? 1 : 0.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fillStyle = open ? '#4a3510' : '#1b1730';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = open ? GOLD : '#a79fce';
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.strokeStyle = 'transparent';
+      emblem(ctx, 'mine', x, y, r * 0.62);
+      ctx.globalAlpha = 1;
+      if (camera.zoom > 7) this.caption(t(u.label), x, y + r + 12, 'rgba(236, 233, 255, 0.85)', 12);
     }
   }
 
@@ -164,6 +212,7 @@ export class MapView {
       const [x, y] = camera.toScreen(camp.x, camp.y);
       const up = campUp(camp, loop);
       const size = camp.boss ? r * 1.5 : r;
+      this.marks.push({ x, y, r: size, thing: camp });
       ctx.globalAlpha = up ? 1 : 0.35;
       polygon(ctx, x, y, size, 4, 0);
       ctx.fillStyle = up ? '#4a3510' : '#1b1730';
@@ -187,13 +236,15 @@ export class MapView {
       const [x, y] = camera.toScreen(s.x, s.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
       const team = teamAt(s, loop);
+      const wall = s.kind === 'wall' || s.kind === 'gate';
+      if (!wall) this.marks.push({ x, y, r: s.kind === 'tower' || s.kind === 'well' ? this.size(1.1, 3.4, 13) : this.keepSize(s.kind), thing: s });
       if (s.died !== null && s.died <= loop) {
         this.rubble(s, x, y);
         continue;
       }
       ctx.fillStyle = team === null ? '#4a3d18' : TEAM_DEEP[team];
       ctx.strokeStyle = colour(team);
-      if (s.kind === 'wall' || s.kind === 'gate') {
+      if (wall) {
         const r = this.size(0.95, 1.6, 9);
         ctx.globalAlpha = 0.8;
         ctx.fillStyle = colour(team);
@@ -219,10 +270,24 @@ export class MapView {
         ctx.fillStyle = '#7ff0d8';
         ctx.fill();
       } else {
-        this.stronghold(s.kind, x, y, team);
+        this.stronghold(s.kind, x, y, team, s.kind === 'core' ? siegeAt(model, s, loop) : null);
         this.dying(s.died, loop, 5, x, y, this.keepSize(s.kind));
+        if (s.kind === 'core') this.health(coreAt(model, s, loop), x, y, this.keepSize(s.kind), team);
       }
     }
+  }
+
+  /** What a damaged core has left, under it. */
+  health(state, x, y, r, team) {
+    if (!state) return;
+    const { ctx } = this;
+    const [w, h] = [r * 2.2, Math.max(4, r * 0.18)];
+    const [left, top] = [x - w / 2, y + r + 5];
+    ctx.fillStyle = 'rgba(8, 5, 22, 0.85)';
+    ctx.fillRect(left - 1.5, top - 1.5, w + 3, h + 3);
+    ctx.fillStyle = TEAM[team];
+    ctx.fillRect(left, top, w * (state.left / state.max), h);
+    if (r > 22) this.caption(`${state.left} / ${state.max}`, x, top + h + 11, '#fff', 13);
   }
 
   keepSize(kind) {
@@ -230,15 +295,18 @@ export class MapView {
     return kind === 'keep' ? this.size(2.9, 10, 36) : this.size(2.4, 8.5, 30);
   }
 
-  stronghold(kind, x, y, team) {
+  /** `state` is how a core stands, if that can be told. */
+  stronghold(kind, x, y, team, state) {
     const { ctx } = this;
     const c = colour(team);
     const r = this.keepSize(kind);
-    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2);
-    glow.addColorStop(0, `${c}66`);
-    glow.addColorStop(1, `${c}00`);
+    // The light of a damaged core shows past the crowd around it.
+    const [light, far] = HEART[state] ? [HEART[state], r * 2.8] : [c, r * 2];
+    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, far);
+    glow.addColorStop(0, `${light}${HEART[state] ? 'aa' : '66'}`);
+    glow.addColorStop(1, `${light}00`);
     ctx.fillStyle = glow;
-    ctx.fillRect(x - r * 2, y - r * 2, r * 4, r * 4);
+    ctx.fillRect(x - far, y - far, far * 2, far * 2);
     ctx.fillStyle = team === null ? '#4a3d18' : TEAM_DEEP[team];
     ctx.lineWidth = Math.max(1.6, r * 0.1);
     ctx.strokeStyle = c;
@@ -246,12 +314,14 @@ export class MapView {
       polygon(ctx, x, y, r, 6, Math.PI / 6);
       ctx.fill();
       ctx.stroke();
-      polygon(ctx, x, y, r * 0.5, 6, Math.PI / 6);
-      ctx.fillStyle = '#fff';
-      ctx.shadowColor = c;
+      if (state === 'shielded') shield(ctx, x, y, r * 0.62);
+      else polygon(ctx, x, y, r * 0.5, 6, Math.PI / 6);
+      ctx.fillStyle = HEART[state] ?? '#fff';
+      ctx.shadowColor = HEART[state] ?? c;
       ctx.shadowBlur = r;
       ctx.fill();
       ctx.shadowBlur = 0;
+      if (HEART[state]) cracks(ctx, x, y, r, state === 'critical' ? 4 : 2);
       return;
     }
     battlement(ctx, x, y, r, kind === 'keep' ? 4 : 3);
@@ -279,7 +349,7 @@ export class MapView {
     this.labels = []; // drawn last, clear of the heroes
     for (const u of model.units) {
       if (u.born > loop) break;
-      if (u.kind === 'site' || u.kind === 'watch' || (u.died !== null && u.died <= loop)) continue;
+      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || (u.died !== null && u.died <= loop)) continue;
       const at = pathAt(u.path, loop);
       const [x, y] = camera.toScreen(at.x, at.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
@@ -292,9 +362,14 @@ export class MapView {
       ctx.fillStyle = last ? OMEN : c;
       ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
       ctx.lineWidth = 1;
-      if (u.kind === 'minion') {
+      if (u.kind === 'minion' || u.kind === 'undead') {
+        const r = this.size(0.45, 1.9, 6);
+        if (u.kind === 'undead') {
+          this.marks.push({ x, y, r, thing: u });
+          if (!last) ctx.fillStyle = '#f4efff';
+        }
         ctx.beginPath();
-        ctx.arc(x, y, this.size(0.45, 1.9, 6), 0, TAU);
+        ctx.arc(x, y, r, 0, TAU);
         ctx.fill();
         ctx.stroke();
       } else if (u.kind === 'catapult' || u.kind === 'merc') {
@@ -302,13 +377,19 @@ export class MapView {
         ctx.fill();
         ctx.stroke();
       } else if (u.kind === 'pickup') {
-        polygon(ctx, x, y, this.size(1.2, 5, 13), 4, 0);
+        const r = this.size(1.2, 5, 13);
+        this.marks.push({ x, y, r, thing: u });
         ctx.fillStyle = team === null ? '#e8dcff' : c;
-        ctx.fill();
-        ctx.stroke();
+        if (u.label === 'skull') emblem(ctx, 'wipe', x, y, r * 1.15);
+        else {
+          polygon(ctx, x, y, r, 4, 0);
+          ctx.fill();
+          ctx.stroke();
+        }
       } else {
         // Wide enough to show round the marker of the hero riding it.
         const r = this.size(2.9, 14, 34) * (ridingAt(u.ridden, loop) ? 1.6 : 1);
+        this.marks.push({ x, y, r, thing: u });
         polygon(ctx, x, y, r, 6, 0);
         ctx.fillStyle = team === null ? '#4a3510' : TEAM_DEEP[team];
         ctx.fill();
@@ -392,7 +473,8 @@ export class MapView {
     const stretch = Math.sqrt(Math.max(1, this.rate));
     const casts = recent(model.casts, loop, HEROIC_LOOPS * stretch);
     const plain = this.rate > FIGHT_RATE ? [] : casts.filter((c) => !c.heroic);
-    for (const cast of [...plain, ...casts.filter((c) => c.heroic)]) {
+    const each = ({ by: [player, ...bodies], ...cast }) => bodies.map((body) => ({ ...cast, by: [player, body] }));
+    for (const cast of [...plain, ...casts.filter((c) => c.heroic)].flatMap(each)) {
       const life = (cast.heroic ? HEROIC_LOOPS : CAST_LOOPS) * stretch;
       if (loop - cast.loop >= life) continue;
       const h = this.shown(cast.by);
@@ -417,6 +499,73 @@ export class MapView {
       streak(ctx, [x, y], tip, !!reached, age, c, h.r * (cast.heroic ? 1.8 : 1), this.calm);
       if (target && target.player.team === h.player.team && target !== h) burst(ctx, ...to, h.r, age, c, this.calm);
     }
+  }
+
+  /**
+   * What each hero has just used, as an icon on their marker: the last ability to the right, and
+   * a heroic, which stays longer, to the left. One whose card is up stays until that is closed.
+   * Returns {plain, heroic}, as heroics are drawn over everything else.
+   */
+  used(loop, asked) {
+    const { model } = this;
+    const stretch = Math.sqrt(Math.max(1, this.rate));
+    const latest = { plain: new Map(), heroic: new Map() }; // hero -> what is shown on them
+    const show = (cast, life) => {
+      const [player, ...bodies] = cast.by;
+      for (const body of bodies) {
+        const h = this.shown([player, body]);
+        if (h && !h.gone && h.clear >= 0.5) latest[cast.heroic ? 'heroic' : 'plain'].set(h, { h, cast, age: loop - cast.loop, life });
+      }
+    };
+    for (const cast of recent(model.casts, loop, HEROIC_SHOWN_LOOPS * stretch)) {
+      if (!cast.heroic && (!abilityName(cast.ability) || this.rate > FIGHT_RATE)) continue;
+      const life = (cast.heroic ? HEROIC_SHOWN_LOOPS : SHOWN_LOOPS) * stretch;
+      if (loop - cast.loop < life) show(cast, life);
+    }
+    if (asked?.by && aboutAt(model, asked, loop)) show(asked, Infinity);
+    return { plain: [...latest.plain.values()], heroic: [...latest.heroic.values()] };
+  }
+
+  /** The icon of an ability on whoever used it, or without the game's pictures, the key it is on. */
+  sign({ h, cast, age, life }, asked) {
+    const { ctx } = this;
+    const { index, team } = h.player;
+    const art = this.art?.players[index];
+    const r = Math.max(9, h.r * 0.56) * (cast.heroic ? 1.2 : 1);
+    const x = h.sx + h.r * (cast.heroic ? -0.86 : 0.86);
+    const y = h.sy - h.r * 0.8;
+    const size = r * (cast === asked ? 1 : this.popping(age));
+    ctx.globalAlpha = (life === Infinity ? 1 : Math.min(1, (life - age) / (life * 0.3))) * h.clear;
+    if (cast.heroic) {
+      const glow = ctx.createRadialGradient(x, y, size * 0.8, x, y, size * 1.6);
+      glow.addColorStop(0, `${HEROIC}b0`);
+      glow.addColorStop(1, `${HEROIC}00`);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, size * 1.6, 0, TAU);
+      ctx.fill();
+    }
+    badge(ctx, cast.heroic ? art?.heroic : art?.abilities[cast.ability], x, y, size, cast === asked ? '#fff' : cast.heroic ? HEROIC : TEAM[team], () => {
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = 'transparent';
+      const key = abilityKey(cast.ability);
+      if (cast.heroic) return emblem(ctx, 'heroic', x, y, size * 0.72);
+      if (!key) {
+        polygon(ctx, x, y, size * 0.42, 4, 0);
+        return ctx.fill();
+      }
+      ctx.font = `700 ${Math.round(size * 1.3)}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(key, x, y + size * 0.08);
+    });
+    ctx.globalAlpha = 1;
+    this.signs.push({ x, y, r, thing: cast });
+  }
+
+  /** A mark comes up a little too large and settles, unless the viewer wants things calm. */
+  popping(age) {
+    return this.calm ? 1 : 1 + 0.45 * Math.max(0, 1 - age / 5) ** 2;
   }
 
   tokens(loop) {
@@ -581,6 +730,42 @@ export class MapView {
     return best;
   }
 
+  /** What a pointer is on: {thing} with a card of its own, or else {hero}. */
+  under(point, reach) {
+    const on = ({ x, y, r }) => Math.hypot(x - point[0], y - point[1]) <= r + 2;
+    const sign = point && this.signs.findLast(on);
+    if (sign) return { hero: null, thing: sign.thing };
+    const hero = this.heroAt(point);
+    return { hero, thing: hero ? null : this.thingAt(point, reach) };
+  }
+
+  /** What has a card at a spot, or the nearest within `reach` pixels of it. */
+  thingAt(point, reach = 6) {
+    if (!point) return null;
+    const near = [];
+    for (const { x, y, r, thing } of this.marks) {
+      const d = Math.hypot(x - point[0], y - point[1]);
+      if (d < Math.max(r, 4) + reach) near.push([d, thing]);
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    return near.find(([, thing]) => aboutAt(this.model, thing, this.loop))?.[1] ?? null;
+  }
+
+  halo(mark) {
+    if (!mark) return;
+    const { ctx } = this;
+    ctx.beginPath();
+    ctx.arc(mark.x, mark.y, mark.r + 3, 0, TAU);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+  }
+
+  /** Where something was last drawn, or undefined if it is not to be seen. */
+  markOf(thing) {
+    return this.marks.find((m) => m.thing === thing) ?? this.signs.find((m) => m.thing === thing);
+  }
+
   caption(label, x, y, fill, px) {
     const { ctx } = this;
     ctx.font = `600 ${px}px ${FONT}`;
@@ -594,6 +779,39 @@ export class MapView {
   }
 }
 
+/** A round picture in a ring. */
+/** A round picture with a rim, or what `instead` draws where there is none. */
+function badge(ctx, image, x, y, r, colour, instead) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fillStyle = '#120d24';
+  ctx.fill();
+  ctx.clip();
+  if (image) ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
+  else instead();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.lineWidth = Math.max(1.5, r * 0.16);
+  ctx.strokeStyle = colour;
+  ctx.stroke();
+}
+
+const shapes = {};
+
+/** One of the viewer's own emblems, `r` to each side of a spot. */
+function emblem(ctx, name, x, y, r) {
+  const shape = (shapes[name] ??= new Path2D(PATHS[name]));
+  ctx.save();
+  ctx.translate(x - r, y - r);
+  ctx.scale(r / 12, r / 12);
+  ctx.lineWidth *= 24 / r;
+  ctx.stroke(shape);
+  ctx.fill(shape, 'evenodd');
+  ctx.restore();
+}
+
 function polygon(ctx, x, y, r, sides, turn) {
   ctx.beginPath();
   for (let i = 0; i < sides; i++) {
@@ -601,6 +819,34 @@ function polygon(ctx, x, y, r, sides, turn) {
     ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
   }
   ctx.closePath();
+}
+
+/** A small heater shield: nothing gets at what stands behind it. */
+function shield(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x + r * 0.45, y - r * 0.68, x + r * 0.85, y - r * 0.68);
+  ctx.bezierCurveTo(x + r * 0.85, y + r * 0.25, x + r * 0.5, y + r * 0.75, x, y + r);
+  ctx.bezierCurveTo(x - r * 0.5, y + r * 0.75, x - r * 0.85, y + r * 0.25, x - r * 0.85, y - r * 0.68);
+  ctx.quadraticCurveTo(x - r * 0.45, y - r * 0.68, x, y - r);
+  ctx.closePath();
+}
+
+const CRACKS = [[-1.1, 0.16], [1.9, -0.14], [0.35, 0.18], [3.3, -0.16]]; // from where, and which way each bends
+
+/** Cracks from the rim of a core to its heart. */
+function cracks(ctx, x, y, r, count) {
+  ctx.beginPath();
+  for (const [a, bend] of CRACKS.slice(0, count)) {
+    for (const [far, turn] of [[0.98, 0], [0.76, bend], [0.6, -bend], [0.3, bend / 2]]) {
+      const at = [x + Math.cos(a + turn) * r * far, y + Math.sin(a + turn) * r * far];
+      if (far > 0.9) ctx.moveTo(...at);
+      else ctx.lineTo(...at);
+    }
+  }
+  ctx.strokeStyle = '#080514';
+  ctx.lineWidth = Math.max(1.4, r * 0.09);
+  ctx.stroke();
 }
 
 function battlement(ctx, x, y, r, teeth) {

@@ -27,19 +27,24 @@ export const TELLING = new RegExp(`^(${[
   'ScoringAltar', 'ControlPointMinimap(Preview)?Icon[ABC]', 'VolskayaVehicle',
   'NukeTargetMinimap(Preview)?IconUnit', 'Warhead(Single|Double|Triple)',
   'Payload_Neutral(_Warning)?', 'ZergHiveControlBeacon', 'JungleCampIconUnit',
-  'GardenTerror', 'UnderworldSummonedBoss', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
+  'GardenTerror', 'UnderworldSummonedBoss(Body)?', 'SoulEater', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
 ].join('|')})$`);
 
 const side = (id) => (id === 1 || id === 2 ? id - 1 : null);
 const seconds = (n) => n * LOOPS_PER_SECOND;
+// How long a team has to hold what there is to hold. The game records only where the bars
+// ended up; these lengths give the same figures, to the percent or one either side of it.
+const POINT_FILLS = 831;
+const HIVE_FILLS = 600;
+const GUARDIANS = 40;
 const PUNISHERS = { Arcane: 'punisher.arcane', Bombard: 'punisher.bombard', Frozen: 'punisher.frozen' };
 
 /**
- * A span is {from, to, key, emblem, team, until?, marks?, left?, tally?}:
+ * A span is {from, to, key, emblem, team, until?, marks?, left?, tally?, unit?}:
  *   until  the loop a countdown runs to
  *   marks  one list of owners {loop, team} per place that can be held
  *   left   the loops at which the things to collect go, one each
- *   tally  scores {loop, score: [blue, red]} as they change
+ *   tally  scores {loop, score: [blue, red]} as they change, in `unit` if they are not a plain count
  *   places where to go, [{x, y, to, team}]: over at loop `to`, taken by `team` if that is known
  * An event is {loop, team, key, emblem, sub, x?, y?}; see text.js for what `sub` may hold.
  * `players` and `distance` are those `readAltars` takes.
@@ -122,7 +127,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     const taken = next(captures, guard.born);
     const shrine = nearest(of(/^DiabloShrine$/), guard);
     span(guard.born - seconds(30), guard.born, 'shrine.soon', 'shrine', { until: guard.born, ...place(shrine) });
-    span(guard.born, taken?.loop, 'shrine.up', 'shrine', place(shrine));
+    const slain = guards.filter((u) => u.born >= guard.born && u.died !== null && u.died <= (taken?.loop ?? loops));
+    const tally = counting(slain.map((u) => ({ loop: u.died, team: u.slainBy })), GUARDIANS);
+    span(guard.born, taken?.loop, 'shrine.up', 'shrine', { tally, ...place(shrine) });
     guard = taken && guards.find((u) => u.born > taken.loop + seconds(20));
   }
   for (const r of captures) {
@@ -156,7 +163,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     span(u.born, u.died, 'point.soon', 'protector', { until: u.died ?? u.born + seconds(120), ...place(u) });
   }
   for (const u of foundry ? of(/^ControlPointMinimapIcon/) : []) {
-    span(u.born, next(points, u.born)?.loop ?? u.died, 'point', 'protector', { marks: [u.owners], ...place(u) });
+    const to = next(points, u.born)?.loop ?? u.died;
+    const tally = filling([u.owners], u.born, to ?? loops, POINT_FILLS);
+    span(u.born, to, 'point', 'protector', { marks: [u.owners], tally, unit: '%', ...place(u) });
   }
   for (const r of points) banner(r.loop, side(r.s.WinningTeam), 'protector', 'protector', [{ team: side(r.s.WinningTeam) }]);
   for (const u of of(/^VolskayaVehicle$/)) champion(u, u.team, 'protector', 'protector');
@@ -168,7 +177,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
   }
   for (const wave of waves(of(/^Warhead(Single|Double|Triple)$/))) {
     const left = wave.map((u) => u.died ?? loops);
-    span(wave[0].born, Math.max(...left), 'warhead.up', 'warhead', { left });
+    const to = Math.max(...left);
+    const picked = told('WarheadJunctionNukeCollected').filter((r) => r.loop >= wave[0].born && r.loop <= to);
+    span(wave[0].born, to, 'warhead.up', 'warhead', { left, tally: counting(picked.map((r) => ({ loop: r.loop, team: side(r.s.OwningTeam) }))) });
   }
   const targets = of(/^NukeTargetMinimapIconUnit$/);
   for (const r of told('WarheadJunctionNukeFired')) {
@@ -193,7 +204,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
   if (beacons.length) {
     for (const [first] of waves(of(/^JungleCampIconUnit$/))) {
       span(first.born - seconds(30), first.born, 'beacon.soon', 'beacon', { until: first.born });
-      span(first.born, next(holds, first.born)?.loop, 'beacon', 'beacon', { marks: beacons });
+      const to = next(holds, first.born)?.loop;
+      const tally = filling(beacons, first.born, to ?? loops, HIVE_FILLS);
+      span(first.born, to, 'beacon', 'beacon', { marks: beacons, tally, unit: '%' });
     }
   }
   for (const r of holds) {
@@ -211,14 +224,11 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     const again = awake.slice(i + 1).find((o) => o.s.TempleID === id)?.loop ?? Infinity;
     const mine = (o) => o.s.TempleID === id && o.loop >= r.loop && o.loop < again;
     const owners = seized.filter(mine).map((o) => ({ loop: o.loop, team: side(o.s.TeamID) }));
-    span(r.loop, shots.filter(mine).at(-1)?.loop ?? owners.at(-1)?.loop, temple(id), 'temple', { marks: [owners] });
+    const fired = shots.filter(mine);
+    const tally = counting(fired.map((o) => ({ loop: o.loop, team: side(o.s.TeamID) })));
+    span(r.loop, fired.at(-1)?.loop ?? owners.at(-1)?.loop, temple(id), 'temple', { marks: [owners], tally });
   });
   for (const r of seized) banner(r.loop, side(r.s.TeamID), temple(r.s.TempleID), 'temple', [{ team: side(r.s.TeamID) }]);
-
-  // Tomb of the Spider Queen
-  for (const r of told('SoulEatersSpawned')) {
-    if (side(r.s.TeamID) !== null) banner(r.loop, side(r.s.TeamID), `webweavers.${side(r.s.TeamID)}`, 'spider');
-  }
 
   // Towers of Doom
   const taken = told('Altar Captured').map((r) => ({ loop: r.loop, team: side(r.s['Firing Team']), worth: r.s['Towns Owned'] + 1 }));
@@ -234,19 +244,54 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     });
   }
 
+  // Haunted Mines. The golems lie in their lanes from the moment the next opening is announced.
+  // Once a team has its skulls the mines empty, and the golems are called a little later.
+  const golems = of(/^UnderworldSummonedBoss$/);
+  const calls = waves(golems.filter(waiting)).map(([u]) => u);
+  for (const [{ born }] of waves(of(/^UnderworldSummonedBossBody$/))) {
+    const opens = born + seconds(30);
+    span(born, Math.min(opens, loops), 'mines.soon', 'mine', { until: opens });
+    const call = next(calls.map((u) => ({ loop: u.born })), opens);
+    if (opens < loops) span(opens, call && call.loop - seconds(3), 'mines', 'mine');
+  }
+  // Nothing tells who took a skull, only how many each team had when its golem rose.
+  const skulls = (loop) => {
+    const score = [0, 0];
+    const counted = told('HauntedMinesGolemsSpawned').filter((r) => Math.abs(r.loop - loop) < seconds(5) && side(r.s.TeamID) !== null);
+    for (const { s } of counted) score[side(s.TeamID)] = s.SkullCount;
+    return counted.length ? score : null;
+  };
+
+  // Gems count once they are turned in, which is told only when a team has enough of them.
+  const gems = (loop, team) => {
+    const paid = told('SoulEatersSpawned').findLast((r) => r.loop <= loop && r.loop > loop - seconds(30) && side(r.s.TeamID) === team);
+    if (!paid) return null;
+    const { TeamScore: own, OpponentScore: other } = paid.s;
+    return team === 0 ? [own, other] : [other, own];
+  };
+
   // Champions that rise for a team without any other record that every version keeps
-  for (const [pattern, key, emblem] of [
+  for (const [pattern, key, emblem, name] of [
     [/^GardenTerror$/, 'terror', 'terror'],
     [/^UnderworldSummonedBoss$/, 'golem', 'golem'],
     [/^(Alliance|Horde)Cavalry$/, 'cavalry', 'cavalry'],
+    [/^SoulEater$/, 'webweavers', 'spider', 'webweaver'],
   ]) {
     for (const team of [0, 1]) {
-      for (const wave of waves(of(pattern).filter((u) => u.team === team))) {
+      for (const wave of waves(of(pattern).filter((u) => u.team === team && !waiting(u)))) {
         const died = wave.map((u) => u.died ?? loops);
-        banner(wave[0].born, team, `${key}.${team}`, emblem, [], place(wave[0]));
-        span(wave[0].born, Math.max(...died), `${key}.${team}`, emblem, { team });
+        const { born } = wave[0];
+        const score = key === 'golem' ? skulls(born) : key === 'webweavers' ? gems(born, team) : null;
+        banner(wave[0].born, team, `${key}.${team}`, emblem, score ? [key === 'golem' ? 'skulls' : 'webweavers.gems', { score }] : [], place(wave[0]));
+        span(wave[0].born, Math.max(...died), name ?? `${key}.${team}`, emblem, { team });
       }
     }
+  }
+  // Before the golems of Haunted Mines rise, the game keeps their place with units off the map.
+  for (const { born, died } of calls) {
+    if (died === null) continue;
+    const score = skulls(died);
+    span(born, died, 'golem', 'golem', { until: died, ...(score && { tally: [{ loop: born, score }] }) });
   }
   for (const wave of waves(of(/^AVMinimapIcon$/).filter((u) => u.born > gates))) {
     span(wave[0].born, Math.max(...wave.map((u) => u.died ?? loops)), 'prison', 'cavalry', { marks: wave.map((u) => u.owners) });
@@ -257,6 +302,43 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
 }
 
 const temple = (id) => ([1, 2, 3].includes(id) ? `temple.${id}` : 'temple');
+
+/** Whether a unit only stands in, in the very corner of the map, for something yet to come. */
+export const waiting = (at) => !at.x && !at.y;
+
+/** The score as each team gets one more, `{loop, team}` at a time, up to `most`. */
+function counting(gains, most = Infinity) {
+  const score = [0, 0];
+  return gains.filter(({ team }) => team !== null).sort((a, b) => a.loop - b.loop).map(({ loop, team }) => {
+    score[team] = Math.min(most, score[team] + 1);
+    return { loop, score: [...score] };
+  });
+}
+
+/**
+ * How full each team's bar is, percent by percent: it rises while the team holds every one of
+ * `places` (lists of owners), takes `full` loops, and stays where it is the rest of the time.
+ */
+function filling(places, from, to, full) {
+  const tally = [];
+  const held = [0, 0];
+  const score = [0, 0];
+  const turns = places.flat().map((o) => o.loop).filter((l) => l > from && l < to).sort((a, b) => a - b);
+  [from, ...turns].forEach((start, i) => {
+    const holders = places.map((owners) => owners.findLast((o) => o.loop <= start)?.team ?? null);
+    const team = holders[0];
+    if (team === null || holders.some((h) => h !== team)) return;
+    const end = turns[i] ?? to;
+    while (score[team] < 100) {
+      const loop = start + Math.ceil(((score[team] + 1) * full) / 100 - held[team]);
+      if (loop > end) break;
+      score[team]++;
+      tally.push({ loop, score: [...score] });
+    }
+    held[team] += end - start;
+  });
+  return tally;
+}
 
 /** Units that appear together, as lists in order of time. */
 function waves(units, gap = seconds(5)) {

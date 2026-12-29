@@ -6,10 +6,12 @@
 // depends on it listens for the frame instead. See hooks.js.
 import { flushSync } from 'react-dom';
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
+import { aboutAt } from './model/about.js';
 import { deathAt, whereIs } from './model/moment.js';
-import { artFor, dropPack, keepPack, openPack, paintingFor } from './pack.js';
+import { artFor, dropPack, frontFor, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
-import { chooseLocale, locale, startText } from './text.js';
+import { chooseLocale, locale, startText, wantTips } from './text.js';
+import { twice } from './twice.js';
 import { Camera } from './view/camera.js';
 import { MapView } from './view/map.js';
 import { seated } from './view/names.js';
@@ -23,21 +25,24 @@ const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styl
 class Player {
   state = {
     locale: null, // null until there are words to show
+    tips: null, // the language that what abilities do is loaded in
     broken: false, // the words did not load
     landing: true, // the first page is up
     busy: false, // it is out of reach, as something is being read
     progress: null, // {stage, stages} of the replay being opened
     problem: null, // the key of what went wrong
     cover: null, // {map, painting, lifting}
-    pack: null, // the game's own pictures, if the viewer has them
+    pack: null, // the game's own pictures, if there are any
+    front: null, // the address of the one behind the first page
     model: null,
     art: null,
     playing: false,
     idle: false, // the pointer rests over a match that runs
     rate: 1,
     picked: null, // the hero body that stands out
-    locked: false, // the camera stays on whoever is picked
+    following: false, // the camera stays on the hero picked out
     side: null, // the team whose view is shown
+    about: null, // {thing, pinned}: what on the map has its card up, and whether it stays
     held: false, // the scoreboard is up for as long as Tab is down
     pinned: false, // or until it is put away
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
@@ -55,6 +60,7 @@ class Player {
   #dirty = true;
   #lastFrame = 0;
   #lastMove = 0;
+  #second = twice();
   #gliding = false; // the camera is still on its way to whoever it follows
   #before = null; // the view to go back to from the whole map
   #worker = null;
@@ -106,8 +112,21 @@ class Player {
     await this.#findPack();
   }
 
+  /** Whether the portraits stand along the edges of the screen. */
+  get low() {
+    return this.#low.matches;
+  }
+
   redraw() {
     this.#dirty = true;
+  }
+
+  async #loadTips() {
+    try {
+      this.set({ tips: await wantTips() });
+    } catch (error) {
+      console.error(error); // abilities then have their names alone
+    }
   }
 
   // Opening a replay
@@ -117,6 +136,7 @@ class Player {
     this.#worker?.terminate();
     this.#dropCover();
     this.set({ playing: false, landing: true, busy: true, problem: null, progress: { stage: 0 } });
+    this.#loadTips();
     const job = (this.#worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
     const fail = (problem) => {
       if (job !== this.#worker) return;
@@ -157,7 +177,7 @@ class Player {
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, locked: false, side: null, held: false, pinned: false,
+        picked: null, following: false, side: null, about: null, held: false, pinned: false,
       })
     );
     this.#lastMove = performance.now();
@@ -199,7 +219,7 @@ class Player {
     const elapsed = Math.min(250, now - this.#lastFrame);
     this.#lastFrame = now;
     const { map, camera, calm } = this;
-    const { model, playing, rate, picked, locked } = this.state;
+    const { model, playing, rate, picked, following } = this.state;
     if (!model) return;
     if (this.#gliding) this.#dirty = true;
     this.#gliding = false;
@@ -215,7 +235,7 @@ class Player {
       camera.update(now);
       this.#dirty = true;
     }
-    if (this.#dirty && locked && picked) {
+    if (this.#dirty && following) {
       const at = this.#placeOf(picked);
       if (at && camera.follow(at, now, calm.matches)) this.#gliding = true;
     }
@@ -223,8 +243,25 @@ class Player {
     if (!this.#dirty) return;
     this.#dirty = false;
     this.seen = Math.max(this.seen, this.time);
-    map.draw(this.time, devicePixelRatio || 1, rate, calm.matches);
+    map.draw(this.time, devicePixelRatio || 1, { rate, calm: calm.matches, asked: this.state.about?.thing });
+    this.#lookAround();
     for (const listener of [...this.#listeners]) listener();
+  }
+
+  /** Puts up the card of what is under the pointer, and takes down that of what is gone. */
+  #lookAround() {
+    const { about, model } = this.state;
+    if (about?.pinned && aboutAt(model, about.thing, this.time)) return;
+    const { map } = this;
+    const { thing } = map.under(map.hover);
+    if (about?.pinned || thing !== (about?.thing ?? null)) this.set({ about: thing && { thing, pinned: false } });
+  }
+
+  /** Keeps the card of something on the map up, or puts away the one that is. */
+  ask(thing) {
+    const { about } = this.state;
+    const again = about?.pinned && about.thing === thing;
+    this.set({ about: thing && !again ? { thing, pinned: true } : null });
   }
 
   /** The viewer is at the controls. */
@@ -284,7 +321,7 @@ class Player {
     parts.hud.style.setProperty('--under', `${top + 10}px`);
     parts.hud.style.setProperty('--box', `${bottom}px`);
     // On a phone on its side the teams stand beside the map, and the objective beside the clock.
-    if (this.#low.matches) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
+    if (this.low) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
     else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
     this.redraw();
   };
@@ -325,17 +362,27 @@ class Player {
     return whereIs(body, model.step, this.time) ?? model.teams[team].hall;
   }
 
-  /** Picks a hero out and goes to them: once, or for as long as the camera is locked. */
+  /** Picks a hero out and goes to them. Whoever follows another hero follows this one from here on. */
   goTo(body) {
     this.#pick(body);
     const at = this.#placeOf(body);
-    if (this.state.locked) this.camera.release(); // to glide over to someone new
+    if (this.state.following) this.camera.release(); // to glide over to someone new
     else if (at) this.#flyTo({ x: at.x, y: at.y, zoom: this.camera.jumpZoom() });
   }
 
   /** Of a hero with several bodies, the first that is alive. */
+  #bodyOf(player) {
+    return player.bodies.find((b) => !deathAt(b.deaths, this.time)) ?? player.bodies[0];
+  }
+
   goToHero(player) {
-    this.goTo(player.bodies.find((b) => !deathAt(b.deaths, this.time)) ?? player.bodies[0]);
+    this.goTo(this.#bodyOf(player));
+  }
+
+  /** What a click on a hero's portrait or line does: goes to them, and the second of two follows. */
+  clickHero(player, click) {
+    if (this.#second(click) && player.bodies.includes(this.state.picked)) this.follow(this.state.picked);
+    else this.goToHero(player);
   }
 
   /** Picks nobody. */
@@ -369,20 +416,27 @@ class Player {
     this.setSide(side === null ? BLUE : side === BLUE ? RED : null);
   }
 
-  /** With nobody picked, the lock waits for whoever is picked next. */
-  setLock(locked) {
+  /** Stays with a hero wherever they go. */
+  follow(body) {
     this.camera.release();
-    this.set({ locked });
+    this.#pick(body);
+    this.set({ following: true });
     this.redraw();
   }
 
-  toggleLock() {
-    this.setLock(!this.state.locked);
+  /** Lets go of the hero being followed, or follows the one picked out or under the pointer. */
+  toggleFollow() {
+    const { following, picked } = this.state;
+    const body = picked ?? this.map.heroAt(this.map.hover)?.body;
+    if (following) this.letGo();
+    else if (body) this.follow(body);
   }
 
-  /** Lets go of whoever is being followed. */
+  /** Stops following, and leaves the camera where it is. */
   letGo() {
-    if (this.state.locked && this.state.picked) this.setLock(false);
+    if (!this.state.following) return;
+    this.camera.release();
+    this.set({ following: false });
   }
 
   goHome() {
@@ -393,13 +447,13 @@ class Player {
   /** Out to the whole map, and back to where it was. */
   stepBack() {
     const { camera } = this;
-    const { picked, locked } = this.state;
+    const { picked, following } = this.state;
     const before = this.#before;
     if (!camera.isHome()) {
-      this.#before = { x: camera.x, y: camera.y, zoom: camera.zoom, held: locked && !!picked };
+      this.#before = { x: camera.x, y: camera.y, zoom: camera.zoom, followed: following && picked };
       this.goHome();
     } else if (before) {
-      if (before.held && picked) this.setLock(true);
+      if (before.followed && before.followed === picked) this.follow(picked);
       else this.#flyTo({ x: before.x, y: before.y, zoom: before.zoom });
       this.#before = null;
     }
@@ -421,15 +475,21 @@ class Player {
 
   /** Puts away whatever is in front of the map, or else lets go of the hero picked out. */
   escape() {
-    const { held, pinned } = this.state;
+    const { held, pinned, about } = this.state;
     if (held || pinned) this.showScores(false, false);
+    else if (about?.pinned) this.ask(null);
     else this.unpick();
   }
 
   // The game's own pictures
 
   async #findPack() {
-    this.set({ pack: await openPack() });
+    const pack = await openPack();
+    this.set({ pack });
+    frontFor(pack).then((front) => this.set({ front }));
+    await letterFrom(pack);
+    this.map.widths.clear(); // of labels, as measured in the lettering before
+    this.layout();
   }
 
   /** Changes what is kept, with the first page out of reach until it is done. */
@@ -464,6 +524,7 @@ class Player {
     }
     if (this.state.model) this.map.name(this.state.model);
     this.set({ locale });
+    if (this.state.model) this.#loadTips();
   }
 }
 

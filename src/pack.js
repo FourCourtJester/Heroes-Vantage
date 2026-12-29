@@ -1,6 +1,6 @@
-// Pictures and walls from the viewer's own copy of the game, as tools/extract_assets.mjs takes
-// them. They are Blizzard's, so the public page has none and never asks for them. A viewer can
-// hand over their own pack/ folder there: what is needed of it is kept in their browser.
+// Pictures, walls and lettering from the game, as tools/extract_assets.mjs takes them. They come
+// with the page, from public/pack/. A page without them has its own drawings to fall back on, and
+// a viewer can hand over a pack/ folder there: what is needed of it is kept in their browser.
 import { VIKINGS } from './model/units.js';
 
 const VERSION = 1;
@@ -12,26 +12,28 @@ const VIKING_UNITS = Object.fromEntries(Object.entries(VIKINGS).map(([type, labe
 const urlOf = (file) => new URL(file, HOME).href;
 const usable = (manifest) => (manifest?.version === VERSION ? manifest : null);
 
-/** The folder the viewer handed over, or else the one beside this page. Null without either. */
+/** The pack beside this page, or else the folder the viewer handed over. Null without either. */
 export async function openPack() {
-  try {
-    const shelf = (await self.caches?.has(SHELF)) && (await caches.open(SHELF));
-    const kept = shelf && (await shelf.match(urlOf('manifest.json')));
-    const manifest = kept && usable(await kept.json());
-    if (manifest) return { manifest, kept: true, read: (file) => shelf.match(urlOf(file)) };
-  } catch {
-    // Some private windows keep nothing.
-  }
-  if (HOME.hostname.endsWith('.github.io')) return null;
   try {
     const read = async (file) => {
       const response = await fetch(urlOf(file), { cache: 'no-cache' });
       return response.ok ? response : null;
     };
     const manifest = usable(await (await read('manifest.json'))?.json());
-    return manifest && { manifest, kept: false, read };
+    if (manifest) {
+      self.caches?.delete(SHELF).catch(() => {}); // one handed over earlier only takes up room now
+      return { manifest, kept: false, read };
+    }
   } catch {
-    return null; // the viewer has its own drawings to fall back on
+    // There is none, or the page is offline.
+  }
+  try {
+    const shelf = (await self.caches?.has(SHELF)) && (await caches.open(SHELF));
+    const kept = shelf && (await shelf.match(urlOf('manifest.json')));
+    const manifest = kept && usable(await kept.json());
+    return manifest ? { manifest, kept: true, read: (file) => shelf.match(urlOf(file)) } : null;
+  } catch {
+    return null; // some private windows keep nothing
   }
 }
 
@@ -40,17 +42,22 @@ const faceOf = (unit) => unit?.portrait ?? unit?.icon ?? null;
 /** The icon of a heroic, by the name the model gives it: that of a talent, or for Tracer an ability. */
 const heroicIcon = ({ talents, heroes }, name) =>
   talents?.[name] ?? heroes.Tracer?.abilities?.find((a) => a.id === name)?.icon ?? null;
+const abilityIcon = ({ talents, heroes }, heroId, id, talent) =>
+  heroes[heroId]?.abilities?.find((a) => a.id === id)?.icon ?? talents?.[talent] ?? null;
 const heroicsOf = ([id, { talents = [] }]) =>
   id === 'Tracer' ? ['TracerPulseBomb'] : talents.filter(([, tier]) => tier === (id === 'Varian' ? 2 : 4)).map(([name]) => name);
 
 /** Every file the viewer has a use for, which is far less than a pack holds. */
 export function useful(manifest) {
-  const { heroes, units, maps } = manifest;
+  const { heroes, units, maps, talents = {}, fonts = {} } = manifest; // a pack made before fonts were taken has none
   const files = [
     ...Object.values(heroes).map((hero) => hero.portrait),
+    ...Object.values(heroes).flatMap(({ abilities = [] }) => abilities.map((a) => a.icon)),
+    ...Object.values(talents).flat(),
     ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
     ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
+    ...Object.values(fonts),
   ];
   return [...new Set(files.filter(Boolean))];
 }
@@ -102,6 +109,30 @@ export async function keepPack(files) {
 
 export const dropPack = () => caches.delete(SHELF);
 
+// Metronic, the typeface of the game. The styles and the map ask for it first, and get Saira
+// whenever it isn't here, or for a letter it hasn't got.
+const WEIGHTS = { text: '100 500', head: '600 900' };
+let lettering = [];
+
+/** Writes everything in the game's typeface if the pack has it, or else in the viewer's own. */
+export async function letterFrom(pack) {
+  const faces = await Promise.all(
+    Object.entries(WEIGHTS).map(async ([use, weight]) => {
+      const file = pack?.manifest.fonts?.[use];
+      try {
+        const bytes = file && (await (await pack.read(file))?.arrayBuffer());
+        return bytes ? await new FontFace('Heroes Metronic', bytes, { weight }).load() : null;
+      } catch (error) {
+        console.error(error); // a font that can't be read is no reason to do without the pictures
+        return null;
+      }
+    })
+  );
+  for (const face of lettering) document.fonts.delete(face);
+  lettering = faces.every(Boolean) ? faces : []; // one without the other would be a jumble
+  for (const face of lettering) document.fonts.add(face);
+}
+
 /** The battleground a match was played on: the exact file, or else today's one of that name. */
 const placeOf = (manifest, { title, file }) => manifest.maps[manifest.mapFiles[file] ?? manifest.titles[title.toLowerCase()]];
 
@@ -112,17 +143,20 @@ export async function groundFor(pack, map) {
   return found ? { bytes: new Uint8Array(await found.arrayBuffer()), size: { w, h } } : null;
 }
 
-/** The files a match needs: a face for each hero and body, their heroics, and the ground. */
-export function wanted(manifest, { map, players }) {
+/** The files a match needs: a face for each hero and body, their abilities, and the ground. */
+export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
+  const used = players.map(() => new Set());
+  for (const { by, ability } of casts) if (ability) used[by[0]].add(ability);
   return {
     minimap: placeOf(manifest, map)?.minimap ?? null,
-    players: players.map(({ heroId, bodies, heroic }) => {
+    players: players.map(({ heroId, bodies, heroic }, i) => {
       const face = manifest.heroes[heroId]?.portrait ?? null;
       const own = ({ label }) => faceOf(manifest.units[VIKING_UNITS[label]]);
       return {
         face,
         bodies: bodies.map((body) => own(body) ?? (body.label ? null : face)),
         heroic: heroic ? heroicIcon(manifest, heroic.name) : null,
+        abilities: Object.fromEntries([...used[i]].map((id) => [id, abilityIcon(manifest, heroId, id, abilities[id])])),
       };
     }),
   };
@@ -150,6 +184,16 @@ export async function paintingFor(pack, map) {
   return image && { image, release: () => made.forEach((url) => URL.revokeObjectURL(url)) };
 }
 
+// Those of the game's paintings that suit a first page: a scene, with no writing in it.
+const FRONT = ['alterac-pass', 'braxis-holdout', 'volskaya-foundry', 'warhead-junction'];
+
+/** One of them for the first page, another on another visit. Null without any. */
+export async function frontFor(pack) {
+  const files = FRONT.map((key) => pack?.manifest.maps[key]?.loading).filter(Boolean);
+  const image = await load(pack, files[Math.floor(Math.random() * files.length)], []);
+  return image?.src ?? null;
+}
+
 /** The pictures for a match, or null where there is none. */
 export async function artFor(pack, model) {
   if (!pack) return null;
@@ -158,8 +202,9 @@ export async function artFor(pack, model) {
   const get = (file) => load(pack, file, made);
   const [ground, ...faces] = await Promise.all([
     get(minimap?.file),
-    ...players.map(async ({ face, bodies, heroic }) => ({
+    ...players.map(async ({ face, bodies, heroic, abilities }) => ({
       face: await get(face), bodies: await Promise.all(bodies.map(get)), heroic: await get(heroic),
+      abilities: Object.fromEntries(await Promise.all(Object.entries(abilities).map(async ([id, file]) => [id, await get(file)]))),
     })),
   ]);
   const release = () => {

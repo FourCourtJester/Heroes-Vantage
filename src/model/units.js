@@ -4,7 +4,7 @@ const NOT_DRAWN =
   /Globe|Dummy|Missile|Blocker|Sconce|Tracker|Camera|Destroyed|Cocoon|Zerged|Preview|Warning|Icon(?!A$|B$|C$)/;
 
 const STRUCTURES = [
-  [/^\w*Core$/, 'core'],
+  [/^\w*Core$|^VanndarStormpike$|^DrekThar$/, 'core'], // the two generals of Alterac Pass
   [/^Town.*TownHallL3/, 'keep'],
   [/^Town.*TownHall/, 'fort'],
   [/CannonTower/, 'tower'],
@@ -46,6 +46,13 @@ const OBJECTIVES = {
   DocksPirateCaptain: ['site', 'blackheart'],
   DocksTreasureChest: ['pickup', 'chest'],
   UnderworldSummonedBoss: ['titan', 'golem'],
+  UnderworldBoss: ['titan', 'mines.boss'],
+  UnderworldMinion: ['undead', 'undead'],
+  UnderworldRangedMinion: ['undead', 'undead'],
+  ItemUnderworldPowerup: ['pickup', 'skull'],
+  HoleLadderDown: ['shaft', 'shaft'],
+  HoleLadderUp: ['shaft', 'shaft'],
+  SoulEater: ['titan', 'webweaver'],
   AVMinimapIcon: ['site', 'prison'],
   AllianceCavalry: ['titan', 'cavalry.0'],
   HordeCavalry: ['titan', 'cavalry.1'],

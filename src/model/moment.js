@@ -36,6 +36,14 @@ export const deathAt = (deaths, loop) => {
   return d && d.until > loop ? d : null;
 };
 
+/** When all of a player's heroes lie dead at once, as deaths of the player: {loop, until}. */
+export const allDown = ([first, ...others]) => others.reduce(
+  (down, { deaths }) => down.flatMap((a) => deaths
+    .map((b) => ({ loop: Math.max(a.loop, b.loop), until: Math.min(a.until, b.until) }))
+    .filter((both) => both.loop < both.until)),
+  first?.deaths ?? [],
+);
+
 /**
  * How many loops ahead an end starts to show. Fast playback stretches it so that it can
  * still be seen, but only so far, or half the match would be a warning.

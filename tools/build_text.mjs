@@ -6,9 +6,11 @@
 // https://github.com/jamiephan/HeroesOfTheStorm_Gamedata; its text and its tables are read.
 // Words come from the game wherever it has them, so the viewer says what the game says.
 // The rest are in tools/own_words.mjs.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+// text/tips/ has what each ability does, apart from the rest as only a replay needs it.
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readCatalog } from './extract/catalog.mjs';
+import { attributes, readCatalog } from './extract/catalog.mjs';
+import { readNumbers, rounded } from './extract/numbers.mjs';
 import { openSource } from './extract/source.mjs';
 import { OWN, UNTRANSLATED } from './own_words.mjs';
 
@@ -32,7 +34,6 @@ const FROM_GAME = {
     slower: 'UI/ReplayDecSpeed',
     faster: 'UI/ReplayIncSpeed',
     fullscreen: 'UI/Fullscreen',
-    box: 'UI/ReplayHide',
     language: 'UI/Language',
     loading: 'UI/Loading',
     scoreboard: 'UI/HelpControl_Scoreboard_Name',
@@ -43,7 +44,6 @@ const FROM_GAME = {
   },
   [GAME]: {
     close: 'UI/Wheel/Close',
-    lock: 'UI/Tooltip/LockCamera',
     'team.0': 'UI/HeroLeaderPanel/BlueTeam',
     'team.1': 'UI/HeroLeaderPanel/RedTeam',
     'wins.0': 'Param/Value/lib_UIUI_33023126',
@@ -95,9 +95,31 @@ const FROM_GAME = {
     'golem.0': 'Param/Value/lib_UIUI_57C6D82D',
     'golem.1': 'Param/Value/lib_UIUI_114C2761',
     golem: 'Param/Value/lib_MapM_8C0F57BC',
+    'mines.soon': 'UI/MapMechanics/MinesOpen',
+    'mines.boss': 'Unit/Name/UnderworldBoss',
+  undead: 'Unit/Name/UnderworldMinion',
+    skull: 'Unit/Name/ItemUnderworldPowerup',
+    shaft: 'Unit/Name/HoleLadderDown',
     'temple.1': 'Param/Value/lib_UIUI_3E1DF626',
     'temple.2': 'Param/Value/lib_UIUI_5799501A',
     'temple.3': 'Param/Value/lib_UIUI_696AB2FD',
+
+    // What the cards on the map tell of a thing; see src/model/about.js.
+    tower: 'Unit/Name/TownCannonTowerL2',
+    well: 'Unit/Name/TownMoonwellL2',
+    watch: 'Minimap/Tooltip/WatchTower',
+    'about.core': 'UI/ARAM/ObjectiveDescription',
+    'about.keep': 'LoadingScreen/Help11',
+    'about.fort': 'LoadingScreen/Help12',
+    'about.camp': 'Param/Value/lib_MapM_FEC29940',
+    'about.camp.shots': 'Param/Value/lib_MapM_F93FF8F2',
+    'guard.giant': 'Unit/Name/MercDefenderSiegeGiant',
+    'guard.knight': 'Unit/Name/MercDefenderMeleeKnight',
+    'guard.mage': 'Unit/Name/MercDefenderRangedMage',
+    'about.guard.knight': 'Button/Tooltip/MercMeleeKnight',
+    'about.guard.mage': 'Actor/InfoText/MercDefenderRangedMage',
+    'about.guard.sapper': 'Actor/InfoText/MercGoblinSapper',
+    'about.guard.shaman': 'Actor/InfoText/MercSummonerLaner',
     olaf: 'Unit/Name/HeroOlaf',
     baleog: 'Unit/Name/HeroBaleog',
     erik: 'Unit/Name/HeroErik',
@@ -106,13 +128,24 @@ const FROM_GAME = {
     'core.lost': 'Param/Value/lib_PEB1_C68D61AD',
     wipe: 'Param/Value/lib_PEB1_362DF7D1',
   },
+  [map('volskayadata')]: { 'guard.trooper': 'Unit/Name/MercSiegeTrooperDefender' },
+  [map('alteracpass')]: {
+    'general.VanndarStormpike': 'Unit/Name/VanndarStormpike',
+    'general.DrekThar': 'Unit/Name/DrekThar',
+    'about.general': 'Alterac/General/TIP/Info',
+  },
   'heroesbrawlmods/arenamodemods/trialgrounds.stormmod': { point: 'CapturePoint' },
+  'heroes.stormmod/base.stormmaps/maps/heroes/singleplayermaps/startingexperience/tutorial01.stormmap': {
+    'about.watch': 'Param/Value/DB7185A9',
+  },
   'heroes.stormmod/base.stormmaps/maps/heroes/singleplayermaps/startingexperience/tutorialmapmechanics.stormmap': {
     'lane.top': 'Param/Value/55B57A74',
     'lane.middle': 'Param/Value/3D4242A8',
     'lane.bottom': 'Param/Value/29840A3F',
   },
 };
+
+const loading = (id) => `UI/MapLoadingScreen/${id}`;
 
 // The rest of the map words are looked for in every file, since maps share them unevenly.
 const ANYWHERE = {
@@ -143,6 +176,8 @@ const ANYWHERE = {
   temple: 'Unit/Name/LuxoriaTemple',
   'temple.up': 'Param/Value/lib_MLCP_3A942881',
   gems: 'Unit/Name/SoulCage',
+  webweaver: 'Unit/Name/SoulEater',
+  'webweavers.gems': 'Param/Value/lib_MSOC_A3064F0E',
   'webweavers.0': 'Param/Value/lib_MSOC_E8FAF7E1',
   'webweavers.1': 'Param/Value/lib_MSOC_A62679E1',
   altar: 'Param/Value/lib_MTOD_C5A84577',
@@ -159,10 +194,49 @@ const ANYWHERE = {
   prison: 'Param/Value/lib_MMAP_9B9D6F6C',
   'cavalry.0': 'Unit/Name/AllianceCavalry',
   'cavalry.1': 'Unit/Name/HordeCavalry',
+
+  'guard.sapper': 'Unit/Name/MercGoblinSapperDefender',
+  'guard.horseman': 'Unit/Name/MercHorsemanDefender',
+  'guard.shaman': 'Unit/Name/MercSummonerDefender',
+  'guard.hound': 'Unit/Name/MercSummonerDefenderMinion',
+  'guard.sentinel': 'Unit/Name/MercDefenderSentinel',
+  'guard.impaler': 'Unit/Name/MercSiegeTrooperDefender',
+  respawns: 'Param/Expression/lib_MDNC_564704B7',
+  'about.altar': loading('TowersofDoom/Description2'),
+  'about.town': loading('TowersofDoom/Description3'),
+  'about.core.towers': loading('TowersofDoom/Description1'),
+  'about.shrine.sun': loading('Dragonshire/Description1'),
+  'about.shrine.moon': loading('Dragonshire/Description1'),
+  'about.dragon': loading('Dragonshire/Description2'),
+  'about.dragon.out': loading('Dragonshire/Description3'),
+  'about.tribute': loading('CursedHollow/Description2'),
+  'about.temple': loading('SkyTemple/Description2'),
+  'about.shrine': loading('InfernalShrines/Description2'),
+  'about.punisher.out': loading('InfernalShrines/Description3'),
+  'about.immortal.out': loading('BattlefieldOfEternity/Description3'),
+  'about.gems': loading('TombOfTheSpiderQueen/Description2'),
+  'about.webweaver.out': loading('TombOfTheSpiderQueen/Description3'),
+  'about.point': loading('Volskaya/Description1'),
+  'about.protector.out': loading('Volskaya/Description2'),
+  'about.beacon': loading('HoldOut/Description1'),
+  'about.payload.out': loading('Hanamura/Description2'),
+  'about.blackheart': loading('BlackheartsBay/Description3'),
+  'about.chest': loading('BlackheartsBay/Description1'),
+  'about.seed': loading('GardenOfTerror/Description2'),
+  'about.terror.out': loading('GardenOfTerror/Description3'),
+  mines: 'Param/Value/lib_MHtM_4D4729AD',
+  'about.shaft': loading('HauntedMines/Description1'),
+  'about.mines.boss': loading('HauntedMines/Description2'),
+  'about.undead': 'Button/Tooltip/UnderworldMinion',
+  'about.skull': loading('HauntedMines/Description3'),
+  'about.golem.out': loading('HauntedMines/Description3'),
+  'about.prison': loading('AlteracValley/Description1'),
+  'about.cavalry.out': loading('AlteracValley/Description2'),
+  'about.core.alterac': loading('AlteracValley/Description3'),
+  'about.warhead': loading('WarheadJunction/Description2'),
 };
 
 // Map names by the id we give them: the files' own names for the same map vary.
-const loading = (id) => `UI/MapLoadingScreen/${id}`;
 const MAPS = {
   AlteracPass: [map('alteracpass'), 'DocInfo/Name'],
   BattlefieldOfEternity: [GAME, loading('BattlefieldOfEternity')],
@@ -200,6 +274,7 @@ const plain = (value) =>
     .replace(/<n\s*\/?>/gi, ' ')
     .replace(/<[^>]*>/g, '')
     .replace(/%(\w+)%/g, '{$1}')
+    .replace(/~(\w+)~/g, '{$1}')
     .replace(/\s+/g, ' ')
     .replace(/\s*[:：]\s*$/, '')
     .replace(/\s*[(（]\s*(Ctrl|Control) ?\+ ?\w\s*[)）]\s*$/i, '') // the game's shortcut, not ours
@@ -218,20 +293,116 @@ function readStrings(path) {
   return out;
 }
 
-/** The heroic abilities by the talent that brings them, each with the entry that names it. */
-function heroicNames(catalog) {
-  const names = { TracerPulseBomb: 'Button/Name/TracerPulseBomb' }; // hers from the start
+/** The heroic abilities by the talent that brings them, each with its button. */
+function heroicButtons(catalog) {
+  const buttons = { TracerPulseBomb: 'TracerPulseBomb' }; // hers from the start
   for (const id of catalog.ids('CHero')) {
     const tier = id === 'Varian' ? '2' : '4';
     for (const { Talent, Tier } of id === 'Tracer' ? [] : catalog.all('CHero', id, 'TalentTreeArray')) {
-      if (Tier === tier) names[Talent] = catalog.value('CButton', catalog.value('CTalent', Talent, 'Face') ?? Talent, 'Name');
+      if (Tier === tier) buttons[Talent] = catalog.value('CTalent', Talent, 'Face') ?? Talent;
     }
   }
-  return names;
+  return buttons;
+}
+
+/** The abilities that abilities.json can tell apart, each with its button. */
+function abilityButtons(catalog) {
+  const { heroes, talents } = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8'));
+  const buttons = {};
+  for (const [hero, abilities] of Object.entries(heroes)) {
+    const own = new Map(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil, Button }) => [Abil, Button]));
+    for (const id of Object.keys(abilities)) {
+      const talent = talents[id];
+      buttons[id] = own.get(id) ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)) ?? id;
+    }
+  }
+  return buttons;
+}
+
+const nameEntry = (catalog, button) => catalog.value('CButton', button, 'Name') ?? `Button/Name/${button}`;
+const tipEntry = (catalog, button) => catalog.value('CButton', button, 'Tooltip') ?? `Button/Tooltip/${button}`;
+
+const KEYS = { Ability1: 'Q', Ability2: 'W', Ability3: 'E', Heroic: 'R', Trait: 'D' };
+
+/** The key each ability is on as the game comes. */
+async function abilityKeys(source, ids) {
+  const keys = {};
+  for (const path of source.list(/\/gamedata\/.*\.xml$|data\.xml$/)) {
+    for (const [, inner] of (await source.read(path)).toString('utf8').matchAll(/<LayoutButtons ([^>]*)>/g)) {
+      const { AbilCmd = '', Slot } = attributes(inner);
+      const id = AbilCmd.split(',')[0];
+      if (KEYS[Slot] && ids.has(id)) keys[id] ??= KEYS[Slot];
+    }
+  }
+  return keys;
+}
+
+/** The one of a word's `forms` that agrees with what comes `before` it, by the game's rules. */
+function agreeing(rule, forms, before, locale) {
+  if (rule === 'plural') {
+    const said = /(\d+(?:[.,]\d+)?)(?:~[\d.~]+)?\D*$/.exec(before)?.[1].replace(',', '.');
+    const kind = new Intl.PluralRules(locale.slice(0, 2)).select(Number(said ?? 2));
+    return forms[{ one: 0, few: 1, many: 2 }[kind] ?? 1] ?? forms.at(-1);
+  }
+  // In Korean by the sound the word before ends on: a consonant (`l` is one of its own) or not.
+  const last = before.trimEnd().at(-1) ?? '';
+  const l = /[178]/.test(last) || (/\p{Script=Hangul}/u.test(last) && (last.charCodeAt(0) - 0xac00) % 28 === 8);
+  const closed = l || /[036]/.test(last) || (/\p{Script=Hangul}/u.test(last) && (last.charCodeAt(0) - 0xac00) % 28 > 0);
+  return forms[closed && !(l && forms[1] === '로') ? 0 : 1];
+}
+
+/** The game's colours are at times opened twice or never closed: [brackets] always come in pairs. */
+function paired(text) {
+  return text.split('\n').map((line) => {
+    let open = false;
+    const even = line.replace(/[[\]]/g, (mark) => {
+      if ((mark === '[') === open) return '';
+      open = !open;
+      return mark;
+    });
+    return open ? even.replace(/\[([^[]*)$/, '$1') : even;
+  }).join('\n');
+}
+
+/**
+ * What an ability does, with a line break for each of the game's and [brackets] around what it
+ * colours. A number that grows with the hero is given as `80~4`, for 80 at level 1 and 4% more
+ * with each level, and as `1.5~4~2` where it is to be shown to 2 decimals. The others are done.
+ */
+function tip(value, numbers, locale) {
+  const lost = [];
+  // Some entries are written as a cell of a table, in quotes that double those inside.
+  const text = value
+    .replace(/^"(.*)"$/s, (all, inside) => inside.replaceAll('""', '"'))
+    .replace(/<d\s+(?:ref|const)\s*=\s*"([^"]*)"([^>]*)>/gi, (all, formula, more) => {
+      const { value: base, grows, steady } = numbers.told(formula);
+      if (!Number.isFinite(base) || !steady) lost.push(formula);
+      if (!grows) return rounded(base, more).toLocaleString(`${locale.slice(0, 2)}-${locale.slice(2)}`, { useGrouping: false, maximumFractionDigits: 4 });
+      const places = /pre[ci]+sion\s*=\s*"([1-9])/i.exec(more)?.[1];
+      return `${Number(base.toFixed(4))}~${Number((grows * 100).toFixed(3))}${places ? `~${places}` : ''}`;
+    })
+    .replace(/<lang\s+rule="(\w+)"[^>]*>([^<]*)<\/lang>/gi, (all, rule, forms, at, whole) =>
+      agreeing(rule, forms.split(',').map((form) => form.replaceAll('|c|', ',')), whole.slice(0, at).replace(/<[^>]*>/g, ''), locale))
+    .replace(/<\/?n\s*\/?>/gi, '\n')
+    .replace(/<c\s[^>]*>/gi, '[')
+    .replace(/<\/c>/gi, ']')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .replace(/\[\s*\]/g, '')
+    .trim();
+  return { text: paired(text), lost };
 }
 
 async function build(root) {
-  const named = heroicNames(await readCatalog(await openSource(root)));
+  const source = await openSource(root);
+  const catalog = await readCatalog(source);
+  const numbers = await readNumbers(source);
+  const heroicOnes = heroicButtons(catalog);
+  const abilityOnes = abilityButtons(catalog);
+  const keys = await abilityKeys(source, new Set(Object.keys(abilityOnes)));
+  mkdirSync(new URL('../text/tips/', import.meta.url), { recursive: true });
   const mods = existsSync(join(root, 'mods')) ? join(root, 'mods') : root;
   const cache = new Map();
   const strings = (mod, locale) => {
@@ -277,19 +448,44 @@ async function build(root) {
         if (id && !/^_|^(Random|TestHero|UnknownHero|AbathurSymbiote|GreymaneWorgen|DeathwingWorldBreaker|HeroJunkrat|ChoGallBundleProduct)$/.test(id)) heroes[id] ??= plain(value);
       }
     }
+    const said = (name) => heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
+    const told = (button, whose) => {
+      const value = said(tipEntry(catalog, button));
+      if (!value) return;
+      const { text, lost } = tip(value, numbers, locale);
+      // Better nothing than a hole in a sentence.
+      if (lost.length) missing.push(...lost.map((formula) => `${locale} number for ${whose}: ${formula}`));
+      else return text;
+    };
     const heroics = {};
-    for (const [talent, name] of Object.entries(named)) {
-      const value = heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
+    // Abilities the game has since dropped have no name in it, and go without.
+    const abilities = {};
+    const tips = { heroics: {}, abilities: {} };
+    for (const [id, button] of Object.entries(abilityOnes)) {
+      const value = said(nameEntry(catalog, button));
+      if (value) abilities[id] = plain(value);
+      tips.abilities[id] = told(button, id);
+    }
+    const same = new Map(Object.entries(tips.abilities).map(([id, text]) => [text, id]));
+    for (const [talent, button] of Object.entries(heroicOnes)) {
+      const value = said(nameEntry(catalog, button));
       if (value) heroics[talent] = plain(value);
       else missing.push(`${locale} heroic ${talent}`);
+      const text = told(button, talent);
+      tips.heroics[talent] = same.has(text) ? `=${same.get(text)}` : text;
+      if (!text) missing.push(`${locale} what ${talent} does`);
     }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
-      `${JSON.stringify({ words, maps, heroes: sorted(heroes), heroics: sorted(heroics) }, null, 1)}\n`
+      `${JSON.stringify({ words, maps, heroes: sorted(heroes), heroics: sorted(heroics), abilities: sorted(abilities) }, null, 1)}\n`
+    );
+    writeFileSync(
+      new URL(`../text/tips/${locale}.json`, import.meta.url),
+      `${JSON.stringify({ abilities: sorted(tips.abilities), heroics: sorted(tips.heroics) }, null, 1)}\n`
     );
   }
-  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles }, null, 1)}\n`);
+  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys }, null, 1)}\n`);
   return missing;
 }
 

@@ -1,8 +1,9 @@
 // The map under the pointer: drag to pan, pinch or wheel to zoom, click a hero to go there,
-// hold one to stay there.
+// double-click one to stay with them, click anything else to keep its card.
 import { player } from './player.js';
+import { twice } from './twice.js';
 
-const HOLD_MS = 400; // how long a press on a hero is before it holds the camera on them
+const FINGER = 18; // pixels by which a fingertip may miss what it is after
 const STILL = 4; // pixels a press may travel and still count as a click
 
 /** @returns what stops watching again */
@@ -10,8 +11,8 @@ export function watchPointer(canvas) {
   const { camera, map } = player;
   const pointers = new Map();
   let travelled = 0;
-  let holding = 0; // the timer of a press that may become a hold
-  let kept = false; // it did, so the rest of the press does nothing
+  let first = null; // the hero of the last click, who has moved on by the second of a double one
+  const second = twice();
 
   const off = new AbortController();
   const on = (type, listener, options) => canvas.addEventListener(type, listener, { signal: off.signal, ...options });
@@ -19,18 +20,7 @@ export function watchPointer(canvas) {
   on('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    clearTimeout(holding);
-    if (pointers.size > 1) return;
-    travelled = 0;
-    kept = false;
-    const hero = e.button === 0 && map.heroAt([e.clientX, e.clientY]);
-    if (!hero) return;
-    holding = setTimeout(() => {
-      if (travelled > STILL) return;
-      kept = true;
-      player.setLock(true);
-      player.goTo(hero.body);
-    }, HOLD_MS);
+    if (pointers.size === 1) travelled = 0;
   });
 
   on('pointermove', (e) => {
@@ -45,7 +35,7 @@ export function watchPointer(canvas) {
         const is = Math.hypot(spot[0] - other[0], spot[1] - other[1]);
         if (!camera.trail) camera.panBy(dx / 2, dy / 2);
         if (was > 0) camera.zoomAt((spot[0] + other[0]) / 2, (spot[1] + other[1]) / 2, is / was);
-      } else if (travelled > STILL && !kept) {
+      } else if (travelled > STILL) {
         player.letGo();
         camera.panBy(dx, dy);
         canvas.toggleAttribute('data-dragging', true);
@@ -53,19 +43,23 @@ export function watchPointer(canvas) {
       pointers.set(e.pointerId, spot);
     }
     map.hover = e.pointerType === 'touch' ? null : spot;
-    canvas.toggleAttribute('data-hero', !!map.heroAt(map.hover));
+    canvas.toggleAttribute('data-target', !!(({ hero, thing }) => hero ?? thing)(map.under(map.hover)));
     player.redraw();
   });
 
   for (const type of ['pointerup', 'pointercancel']) {
     on(type, (e) => {
-      clearTimeout(holding);
-      const click = type === 'pointerup' && pointers.size === 1 && travelled <= STILL && !kept;
-      const hero = click && map.heroAt([e.clientX, e.clientY]);
+      const click = type === 'pointerup' && pointers.size === 1 && travelled <= STILL;
+      const spot = [e.clientX, e.clientY];
+      const { hero, thing } = click ? map.under(spot, e.pointerType === 'touch' ? FINGER : undefined) : {};
       pointers.delete(e.pointerId);
       canvas.toggleAttribute('data-dragging', false);
+      if (!click) return;
+      if (second(e) && first) return player.follow(first);
+      first = hero?.body;
+      if (player.state.about?.pinned || thing) player.ask(thing);
+      else if (!hero) player.unpick();
       if (hero) player.goTo(hero.body);
-      else if (click) player.unpick();
     });
   }
 
@@ -80,8 +74,5 @@ export function watchPointer(canvas) {
     player.zoomBy(Math.exp(-e.deltaY * lines * 0.0016), e.clientX, e.clientY);
   }, { passive: false });
 
-  return () => {
-    clearTimeout(holding);
-    off.abort();
-  };
+  return () => off.abort();
 }

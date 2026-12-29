@@ -36,7 +36,7 @@ export default function App() {
         ref={canvas}
         id="map"
         hidden={!model}
-        className={`fixed inset-0 size-full touch-none ${idle ? 'cursor-none' : 'cursor-grab data-hero:cursor-pointer data-dragging:cursor-grabbing'}`}
+        className={`fixed inset-0 size-full touch-none ${idle ? 'cursor-none' : 'cursor-grab data-target:cursor-pointer data-dragging:cursor-grabbing'}`}
       />
       {/* Built anew in a new language: its parts are drawn again only when the match moves on. */}
       {model && <Hud key={locale} model={model} art={art} />}

@@ -1,17 +1,20 @@
 // What runs the match, and the tab that puts it away and brings it back.
+import { useEffect, useState } from 'react';
 import { canFill, toggleFull } from '../fullscreen.js';
 import { useMoment, usePart, usePlayer } from '../hooks.js';
 import { clockText } from '../model/moment.js';
 import { RATES, player as viewer } from '../player.js';
 import { t } from '../text.js';
-import { Icon, Padlock } from './icons.jsx';
+import { Icon } from './icons.jsx';
 import IconButton from './IconButton.jsx';
 import LanguagePicker from './LanguagePicker.jsx';
 import Timeline from './Timeline.jsx';
 
 const SLIDE = 'duration-300 ease-[ease]';
 const LIT = 'hover:bg-[rgb(156_134_255/0.22)]';
-const CELL = `h-10 w-10 place-items-center ${LIT} upright:w-8 sideways:w-9`;
+const CELL = `h-10 w-10 place-items-center ${LIT} upright:w-8 upright:max-[480px]:w-7 sideways:w-9`;
+
+const TELL = 6000; // how long the tab says how to get the box back, in milliseconds
 
 const Control = ({ className = `grid ${CELL}`, ...props }) => <IconButton className={className} {...props} />;
 
@@ -20,20 +23,37 @@ function Tab() {
   const boxUp = usePlayer((s) => s.boxUp);
   const rate = usePlayer((s) => s.rate);
   const playing = usePlayer((s) => s.playing);
+  const [telling, setTelling] = useState(!boxUp);
+  useEffect(() => {
+    setTelling(!boxUp);
+    if (boxUp) return undefined;
+    const quiet = setTimeout(setTelling, TELL, false);
+    return () => clearTimeout(quiet);
+  }, [boxUp]);
   const small = 'size-[13px] fill-quiet group-hover:fill-white';
   return (
     <IconButton
       ref={usePart('tab')}
       id="tab"
-      label="box"
+      label={boxUp ? 'box.hide' : 'box.show'}
       hotkey="T"
       aria-controls="replay-box"
-      aria-expanded={boxUp}
       className={`group absolute bottom-[calc(var(--gap)+var(--box,88px)-1px)] left-1/2 flex min-w-[104px] -translate-x-1/2 items-center justify-center gap-1.5 px-[26px] pt-2.5 transition-[bottom] before:absolute before:inset-[10px_0_0] before:-z-1 before:tab-shape before:bg-[linear-gradient(var(--color-edge),var(--color-edge))] before:bg-size-[100%_1px] before:bg-top before:bg-no-repeat before:bg-panel hover:before:bg-hover hover:before:bg-none ${SLIDE} ${boxUp ? 'h-[30px]' : 'h-[38px]'}`}
       onClick={() => viewer.toggleBox()}
     >
       {!boxUp && !playing && <Icon name="pause" className={small} />}
       {!boxUp && rate !== 1 && <span id="pace" className="font-head text-[16px]/none font-bold text-gold">{rate}×</span>}
+      {!boxUp && (
+        <span
+          id="way-back"
+          className={`grid transition-[grid-template-columns,opacity,margin] ${SLIDE} ${telling ? 'grid-cols-[1fr]' : '-mr-1.5 grid-cols-[0fr] opacity-0 group-hover:mr-0 group-hover:grid-cols-[1fr] group-hover:opacity-100'}`}
+        >
+          <span className="flex min-w-0 items-center gap-2 overflow-hidden text-[15px]/none whitespace-nowrap">
+            <kbd className="border border-edge px-1.5 py-[3px] font-head text-[14px]/none font-bold pointer-coarse:hidden">T</kbd>
+            {t('box.show')}
+          </span>
+        </span>
+      )}
       <Icon name="chevron" className={`${small} transition-transform ${SLIDE} ${boxUp ? '' : 'rotate-180'}`} />
     </IconButton>
   );
@@ -73,7 +93,6 @@ function Pace() {
 }
 
 function Tools() {
-  const locked = usePlayer((s) => s.locked);
   const pinned = usePlayer((s) => s.pinned);
   const scores = usePlayer((s) => s.held || s.pinned);
   return (
@@ -84,18 +103,9 @@ function Tools() {
       </label>
       <Control id="scores" label="scoreboard" aria-expanded={scores} aria-controls="scoreboard" onClick={() => viewer.showScores(false, !pinned)}><Icon name="table" /></Control>
       <Control id="open" label="another" onClick={() => viewer.parts.file.click()}><Icon name="folder" /></Control>
-      <Control
-        id="lock"
-        label="lock"
-        hotkey="L"
-        aria-pressed={locked}
-        className={`hidden h-10 w-10 place-items-center min-[481px]:grid upright:w-8 sideways:w-9 ${locked ? 'bg-white text-ink' : LIT}`}
-        onClick={() => viewer.toggleLock()}
-      >
-        <Padlock shut={locked} />
-      </Control>
       <Control id="home" label="wholeMap" hotkey="Z" onClick={() => viewer.goHome()}><Icon name="whole" /></Control>
       {canFill && <Control id="full" label="fullscreen" hotkey="Alt+Enter" className={`hidden ${CELL} min-[361px]:grid`} onClick={toggleFull}><Icon name="full" /></Control>}
+      <Control id="tuck" label="box.hide" hotkey="T" onClick={() => viewer.toggleBox()}><Icon name="tuck" /></Control>
     </div>
   );
 }
