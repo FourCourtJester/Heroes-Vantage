@@ -32,7 +32,7 @@ export function guardsOf(types) {
 }
 
 /** What kind of camp it is: as the game called it, or else by who guards it. */
-export const campKind = ({ kind, boss, guards = [] }) =>
+const campKind = ({ kind, boss, guards = [] }) =>
   kind ?? (boss ? 'camp.boss' : guards.map((g) => KEPT_BY[g.name]).find(Boolean) ?? 'xp.camps');
 
 // How long an ability can still be asked about, once its card is up.

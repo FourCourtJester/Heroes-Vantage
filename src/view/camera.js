@@ -1,10 +1,10 @@
 // Map coordinates to screen pixels, with zoom, pan and eased jumps. North is up.
+import { clamp, dist, easeOut } from '../model/maths.js';
 
 const TWEEN_MS = 550;
 const LEAP = 8; // map units; further than this between two frames is a jump, not a walk
 const MAX_ZOOM = 26; // pixels per map unit
 
-const ease = (t) => 1 - (1 - t) ** 3;
 
 export class Camera {
   constructor() {
@@ -61,7 +61,7 @@ export class Camera {
       this.trail.zoom = null;
     }
     const [mx, my] = this.toMap(sx, sy);
-    this.zoom = Math.max(this.minZoom, Math.min(MAX_ZOOM, this.zoom * factor));
+    this.zoom = clamp(this.zoom * factor, this.minZoom, MAX_ZOOM);
     const [nx, ny] = this.toMap(sx, sy);
     this.x += mx - nx;
     this.y += my - ny;
@@ -82,7 +82,7 @@ export class Camera {
   follow(at, now, instant = false) {
     this.tween = null;
     const { trail } = this;
-    if (!trail || Math.hypot(at.x - trail.x, at.y - trail.y) > LEAP) {
+    if (!trail || dist(at, trail) > LEAP) {
       this.trail = {
         dx: this.x - at.x,
         dy: this.y - at.y,
@@ -93,7 +93,7 @@ export class Camera {
     }
     const { dx, dy, from, zoom, start } = this.trail;
     const t = instant ? 1 : Math.min(1, (now - start) / TWEEN_MS);
-    const e = ease(t);
+    const e = easeOut(t);
     Object.assign(this.trail, { x: at.x, y: at.y });
     this.x = at.x + dx * (1 - e);
     this.y = at.y + dy * (1 - e);
@@ -109,14 +109,14 @@ export class Camera {
 
   /** Close enough to follow a skirmish, but never zooms out. */
   jumpZoom() {
-    return Math.max(this.zoom, Math.min(MAX_ZOOM, this.home().zoom * 2.2));
+    return clamp(this.home().zoom * 2.2, this.zoom, MAX_ZOOM);
   }
 
   update(now) {
     if (!this.tween) return;
     const { from, to, start } = this.tween;
     const t = Math.min(1, (now - start) / TWEEN_MS);
-    const e = ease(t);
+    const e = easeOut(t);
     this.x = from.x + (to.x - from.x) * e;
     this.y = from.y + (to.y - from.y) * e;
     this.zoom = from.zoom * (to.zoom / from.zoom) ** e;
@@ -125,7 +125,7 @@ export class Camera {
 
   clamp() {
     const { box } = this;
-    this.x = Math.max(box.x0, Math.min(box.x1, this.x));
-    this.y = Math.max(box.y0, Math.min(box.y1, this.y));
+    this.x = clamp(this.x, box.x0, box.x1);
+    this.y = clamp(this.y, box.y0, box.y1);
   }
 }

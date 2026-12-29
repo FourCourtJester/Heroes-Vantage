@@ -1,5 +1,5 @@
 // The way in: a replay to choose, and what the viewer may want settled before it starts.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePart, usePlayer } from '../hooks.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
@@ -52,44 +52,6 @@ function Support() {
         </a>
       ))}
     </p>
-  );
-}
-
-/** For a page that came without the game's pictures: a folder of them to choose. */
-function Pack({ away }) {
-  const pack = usePlayer((s) => s.pack);
-  const folder = useRef(null);
-  if (pack && !pack.kept) return null;
-  const button = 'border border-edge px-4 py-1.5 text-[15px] hover:bg-accent/30';
-  const words = 'mx-auto my-2 max-w-[34em] text-pretty';
-  return (
-    <details id="pack" className={`mt-5 text-[15px] text-quiet ${away}`}>
-      <summary className="cursor-pointer text-link">{t('pack.add')}</summary>
-      {pack ? (
-        <div id="pack-kept">
-          <p className={words}>{t('pack.kept')}</p>
-          <button id="pack-drop" type="button" className={button} onClick={() => viewer.dropPack()}>{t('pack.drop')}</button>
-        </div>
-      ) : (
-        <div id="pack-none">
-          <p className={words}>{t('pack.about')} <a className="text-link underline" href={`${HOME}#use-the-games-own-pictures`}>{t('pack.how')}</a></p>
-          <button id="pack-choose" type="button" className={button} onClick={() => folder.current.click()}>{t('pack.choose')}</button>
-          <input
-            ref={folder}
-            id="pack-folder"
-            type="file"
-            webkitdirectory=""
-            multiple
-            hidden
-            onChange={(e) => {
-              const files = [...e.target.files];
-              e.target.value = '';
-              viewer.keepPack(files);
-            }}
-          />
-        </div>
-      )}
-    </details>
   );
 }
 
@@ -146,7 +108,6 @@ export default function Landing({ status }) {
           <span className="wrap-anywhere text-text">Documents\Heroes of the Storm\Accounts\…\Replays\Multiplayer</span>
         </p>
         <Support />
-        <Pack away={away} />
       </div>
       <footer className="relative text-center text-[14px] text-quiet">
         <label>{t('language')} <LanguagePicker className="border border-edge bg-solid px-1.5 py-1 text-inherit" /></label>

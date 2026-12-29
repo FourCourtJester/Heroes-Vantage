@@ -2,6 +2,7 @@
 // reaches only as far as the match has been watched, so it does not tell how long that lasts.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, usePlayer } from '../hooks.js';
+import { clamp } from '../model/maths.js';
 import { clockText } from '../model/moment.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
@@ -12,11 +13,11 @@ const REACH = 5; // pixels to either side of the pointer in which it finds somet
 
 function Hint({ model, spoilers, x, width }) {
   const node = useRef(null);
-  const loop = Math.max(0, Math.min(1, (x - EDGE) / (width - 2 * EDGE))) * viewer.end;
+  const loop = clamp((x - EDGE) / (width - 2 * EDGE)) * viewer.end;
   const near = spoilers ? eventNear(model.events, loop, (REACH / width) * model.loops) : null;
   useLayoutEffect(() => {
     const half = node.current.offsetWidth / 2;
-    node.current.style.left = `${Math.max(half, Math.min(width - half, x))}px`;
+    node.current.style.left = `${clamp(x, half, width - half)}px`;
   });
   return (
     <div ref={node} id="hint" className="pointer-events-none absolute bottom-[calc(100%+12px)] -translate-x-1/2 border border-edge bg-solid px-2.5 py-1 font-head text-[14px]/[1.3] font-semibold whitespace-nowrap" aria-hidden="true">

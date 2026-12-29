@@ -1,5 +1,6 @@
 // Keeps a brawl readable: markers that would overlap ease apart, and names give way to
 // markers. Both are worked out afresh for each instant and remember nothing.
+import { clamp } from '../model/maths.js';
 
 const GAP = 2.2; // marker centres stay this many radii apart
 const REACH = 2.2; // and no marker strays further than this from its true place
@@ -93,7 +94,7 @@ export function placeLabels(labels, tokens, r) {
         // A name that is itself fading out blocks others less.
         free = Math.min(free, 1 - p.alpha + Math.max(0, Math.max(dx, dy) / SOFT));
       }
-      return Math.max(0, Math.min(1, free));
+      return clamp(free);
     };
     const [first, second] = label.spots;
     const a = room(first);

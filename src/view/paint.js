@@ -1,4 +1,5 @@
 // Paints the inferred ground as raised stone in the Nexus void. Pure pixels, no assets.
+import { clamp } from '../model/maths.js';
 
 const THEMES = [
   // [the map's id or name, stone, stone in shadow, void glow]
@@ -41,7 +42,7 @@ function noise(x, y) {
 
 const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 7, y * 2.1 + 3) * 0.29 + noise(x * 4.3, y * 4.3 + 11) * 0.16;
 const ramp = (v, lo, hi) => {
-  const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+  const t = clamp((v - lo) / (hi - lo));
   return t * t * (3 - 2 * t);
 };
 
@@ -89,7 +90,7 @@ export function paintTerrain(terrain, model, scale = 6) {
         const inland = ramp(v, EDGE, EDGE + 0.42);
         const left = field[px > 1 ? i - 2 : i];
         const above = field[py > 1 ? i - 2 * width : i];
-        const slope = Math.max(-0.5, Math.min(0.5, (v - left) * 2.2 + (v - above) * 3.4));
+        const slope = clamp((v - left) * 2.2 + (v - above) * 3.4, -0.5, 0.5);
         const slab = slabs(x, y);
         const grain = fbm(x * 0.9, y * 0.9);
         const tone = 0.34 + inland * 0.3 + (grain - 0.5) * 0.36 + slope * 0.7 + slab;
@@ -97,7 +98,7 @@ export function paintTerrain(terrain, model, scale = 6) {
         const bush = wild[i];
         const rise = (bush - wild[px > 1 ? i - 2 : i]) * 0.5 + (bush - wild[py > 1 ? i - 2 * width : i]) * 0.8;
         const clump = noise(x * 1.3, y * 1.3) * 0.55 + noise(x * 3.1, y * 3.1) * 0.45 - 0.5;
-        const t = Math.max(0, Math.min(1.25, tone + path * 0.17 + rise * 0.55 + bush * (clump * 0.55 - 0.26 - slab)));
+        const t = clamp(tone + path * 0.17 + rise * 0.55 + bush * (clump * 0.55 - 0.26 - slab), 0, 1.25);
         r = dark[0] + (lit[0] - dark[0]) * t + path * 12;
         g = dark[1] + (lit[1] - dark[1]) * t + path * 10;
         b = dark[2] + (lit[2] - dark[2]) * t + path * 5;
@@ -157,7 +158,7 @@ function laneMask(lanes, w, h) {
       const len = Math.hypot(bx - ax, by - ay) || 1;
       for (let y = Math.max(0, Math.floor(Math.min(ay, by) - 5)); y < Math.min(h, Math.max(ay, by) + 5); y++) {
         for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - 5)); x < Math.min(w, Math.max(ax, bx) + 5); x++) {
-          const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (len * len)));
+          const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (len * len));
           const d = Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t);
           mask[y * w + x] = Math.max(mask[y * w + x], 1 - ramp(d, 1.6, 4));
         }
@@ -168,8 +169,8 @@ function laneMask(lanes, w, h) {
 }
 
 function sample(grid, w, h, x, y) {
-  const cx = Math.max(0, Math.min(w - 1.001, x));
-  const cy = Math.max(0, Math.min(h - 1.001, y));
+  const cx = clamp(x, 0, w - 1.001);
+  const cy = clamp(y, 0, h - 1.001);
   const ix = Math.floor(cx);
   const iy = Math.floor(cy);
   const fx = cx - ix;

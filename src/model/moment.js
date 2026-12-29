@@ -1,20 +1,12 @@
 // What the match looks like at one instant. Everything here depends only on the model and
 // the time asked for, so seeking backwards works exactly like playing forwards.
 import { LOOPS_PER_SECOND } from './constants.js';
+import { clamp, countWhile } from './maths.js';
 
 const JUMP = 6; // a bigger move than this between two samples was a teleport
 export const FADE = 3 * LOOPS_PER_SECOND;
 
-function countUpTo(list, loop) {
-  let lo = 0;
-  let hi = list.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (list[mid].loop <= loop) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
+const countUpTo = (list, loop) => countWhile(list.length, (i) => list[i].loop <= loop);
 
 /** The last entry of a list sorted by `.loop` at or before `loop`. */
 export function latest(list, loop) {
@@ -59,7 +51,7 @@ export const nextDeath = (deaths, loop) => deaths[countUpTo(deaths, loop)]?.loop
 
 export function trackAt(track, step, loop) {
   const count = track.length / 2;
-  const at = Math.max(0, Math.min(count - 1, loop / step));
+  const at = clamp(loop / step, 0, count - 1);
   const i = Math.floor(at);
   const j = Math.min(count - 1, i + 1);
   const [x0, y0, x1, y1] = [track[i * 2], track[i * 2 + 1], track[j * 2], track[j * 2 + 1]];
@@ -70,28 +62,15 @@ export function trackAt(track, step, loop) {
 
 /** Whether `loop` falls in one of the spans [[from, to], ...], sorted by time. */
 export function ridingAt(rides, loop) {
-  let lo = 0;
-  let hi = rides.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (rides[mid][0] <= loop) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo > 0 && loop < rides[lo - 1][1];
+  const begun = countWhile(rides.length, (i) => rides[i][0] <= loop);
+  return begun > 0 && loop < rides[begun - 1][1];
 }
 
 export function pathAt(path, loop) {
-  let lo = 0;
-  let hi = path.length / 3;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (path[mid * 3] <= loop) lo = mid + 1;
-    else hi = mid;
-  }
-  const i = Math.max(0, lo - 1) * 3;
+  const i = Math.max(0, countWhile(path.length / 3, (at) => path[at * 3] <= loop) - 1) * 3;
   if (i + 3 >= path.length) return { x: path[i + 1], y: path[i + 2] };
   const span = path[i + 3] - path[i];
-  const f = span > 0 ? Math.max(0, Math.min(1, (loop - path[i]) / span)) : 0;
+  const f = span > 0 ? clamp((loop - path[i]) / span) : 0;
   return {
     x: path[i + 1] + (path[i + 4] - path[i + 1]) * f,
     y: path[i + 2] + (path[i + 5] - path[i + 2]) * f,

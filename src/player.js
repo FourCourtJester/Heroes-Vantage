@@ -7,8 +7,9 @@
 import { flushSync } from 'react-dom';
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { aboutAt } from './model/about.js';
+import { clamp } from './model/maths.js';
 import { deathAt, whereIs } from './model/moment.js';
-import { artFor, dropPack, frontFor, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
+import { artFor, frontFor, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText, wantTalents, wantTips } from './text.js';
 import { twice } from './twice.js';
@@ -158,17 +159,23 @@ class Player {
       this.set({ landing: true, busy: false, problem, progress: null });
       job.terminate();
     };
+    const match = {};
     job.onmessage = async ({ data }) => {
       if (job !== this.#worker) return;
-      if (data.error) fail(data.error);
-      else if (data.stage) {
+      if (data.error) return fail(data.error);
+      if (data.stage) {
         this.set({ progress: { stage: data.stage, stages: data.stages } });
         if (data.map) this.#showCover(data.map);
-      } else {
-        job.terminate();
-        const art = await artFor(this.state.pack, data.model);
-        if (job === this.#worker) this.#begin(data, art);
+        return;
       }
+      Object.assign(match, data);
+      if (data.model) {
+        match.art = await artFor(this.state.pack, data.model);
+        if (job !== this.#worker) return;
+        if (!match.art?.ground) return job.postMessage('paint'); // and it comes back with `ground`
+      }
+      job.terminate();
+      this.#begin(match);
     };
     job.onerror = () => fail('error.load');
     file.arrayBuffer().then(
@@ -177,10 +184,9 @@ class Player {
     );
   }
 
-  #begin({ model, bounds, ground }, art) {
-    art?.release();
+  #begin({ model, bounds, ground, art }) {
     const { map, camera } = this;
-    map.show(model, ground, art);
+    map.show(model, art, ground);
     map.picked = null;
     map.side = null;
     camera.release();
@@ -209,8 +215,7 @@ class Player {
     const turn = this.#coverTurn;
     this.set({ cover: { map, painting: null, lifting: false }, landing: false });
     const painting = await paintingFor(this.state.pack, map);
-    if (turn !== this.#coverTurn) painting?.release();
-    else if (painting) this.set({ cover: { ...this.state.cover, painting } });
+    if (painting && turn === this.#coverTurn) this.set({ cover: { ...this.state.cover, painting } });
   }
 
   /** Clears the way to the match, gently unless the viewer wants no movement. */
@@ -223,7 +228,6 @@ class Player {
   #dropCover() {
     clearTimeout(this.#lifting);
     this.#coverTurn++;
-    this.state.cover?.painting?.release();
     this.set({ cover: null });
   }
 
@@ -284,7 +288,7 @@ class Player {
   };
 
   seek(loop) {
-    this.time = Math.max(0, Math.min(this.state.model.loops, loop));
+    this.time = clamp(loop, 0, this.state.model.loops);
     this.redraw();
   }
 
@@ -309,7 +313,7 @@ class Player {
 
   shiftRate(by) {
     const { rate } = this.state;
-    this.set({ rate: RATES[Math.max(0, Math.min(RATES.length - 1, RATES.indexOf(rate) + by))] });
+    this.set({ rate: RATES[clamp(RATES.indexOf(rate) + by, 0, RATES.length - 1)] });
   }
 
   /**
@@ -512,27 +516,6 @@ class Player {
     await letterFrom(pack);
     this.map.widths.clear(); // of labels, as measured in the lettering before
     this.layout();
-  }
-
-  /** Changes what is kept, with the first page out of reach until it is done. */
-  async #changePack(change) {
-    this.set({ problem: null, busy: true });
-    try {
-      if ((await change()) === false) this.set({ problem: 'error.pack' });
-    } catch (error) {
-      console.error(error);
-      this.set({ problem: 'error.keep' });
-    }
-    await this.#findPack();
-    this.set({ busy: false });
-  }
-
-  keepPack(files) {
-    if (files.length) this.#changePack(() => keepPack(files));
-  }
-
-  dropPack() {
-    this.#changePack(async () => void (await dropPack()));
   }
 
   // Language

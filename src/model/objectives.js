@@ -4,6 +4,7 @@
 import { text } from '../decode/replay.js';
 import { readAltars } from './altars.js';
 import { FIXED, LOOPS_PER_SECOND } from './constants.js';
+import { dist } from './maths.js';
 
 export function stats(event) {
   const out = { players: [] };
@@ -351,4 +352,4 @@ function waves(units, gap = seconds(5)) {
 }
 
 const nearest = (list, at) =>
-  list.reduce((best, u) => (!best || Math.hypot(u.x - at.x, u.y - at.y) < Math.hypot(best.x - at.x, best.y - at.y) ? u : best), null);
+  list.reduce((best, u) => (!best || dist(u, at) < dist(best, at) ? u : best), null);

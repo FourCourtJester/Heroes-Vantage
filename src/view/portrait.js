@@ -1,6 +1,7 @@
 // The state of one scoreboard portrait at one instant, as plain numbers. The stylesheet
 // turns them into rings and light. Like the map, it depends on nothing but the time.
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
+import { clamp, easeOut } from '../model/maths.js';
 import { allDown, deathAt, doom, latest, nextDeath, warning } from '../model/moment.js';
 import { HEROIC, OMEN, beat } from './effects.js';
 
@@ -11,8 +12,6 @@ const REBIRTH_WARNING = 3;
 const WHITE = '#ffffff';
 const VIOLET = '#b46bff'; // deeper than on the map, to hold up over any face
 
-const clamp = (t) => Math.max(0, Math.min(1, t));
-const out = (t) => 1 - (1 - clamp(t)) ** 3;
 
 /**
  * How far through its `seconds` on screen something that began at `loop` is, or null when
@@ -72,7 +71,7 @@ export function portraitAt(hero, loop, rate, calm) {
   const heroic = ageOf(latest(hero.heroics, loop)?.loop, loop, HEROIC_SECONDS, rate);
   if (heroic !== null) {
     state.heroic = clamp((1 - heroic) * 1.6);
-    state.turn = calm ? 0 : out(heroic) * 2.5;
+    state.turn = calm ? 0 : easeOut(heroic) * 2.5;
     tint(VIOLET, 0.92 * (1 - clamp(heroic * 2.6)) ** 1.5);
     if (heroic < 0.45) wave(HEROIC, heroic / 0.45);
     if (!calm) state.swell = (1 - clamp(heroic * 1.6)) ** 2;

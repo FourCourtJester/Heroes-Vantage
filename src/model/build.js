@@ -7,6 +7,7 @@ import { guardsOf } from './about.js';
 import { findFights } from './fights.js';
 import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
+import { dist } from './maths.js';
 import { buildTrack, paceOf } from './movement.js';
 import { trail } from './misha.js';
 import { deathAt, pathAt, trackAt } from './moment.js';
@@ -45,7 +46,7 @@ export function buildModel(replay, onProgress = () => {}, ground = null, abiliti
   return assemble(replay, ctx, input, ground && ctx.size && readWalls(ground.bytes, ctx.size), abilities);
 }
 
-export function readTracker(replay) {
+function readTracker(replay) {
   const roster = replay.details.m_playerList;
   const ctx = {
     size: null,
@@ -237,7 +238,7 @@ function gameStat(ctx, e) {
 }
 
 /** Which of a player's hero units is the one on the map, and when. */
-export function bodiesOf(player) {
+function bodiesOf(player) {
   const vikings = player.heroes.filter((u) => u.type in VIKINGS);
   if (vikings.length) {
     return Object.keys(VIKINGS)
@@ -290,7 +291,7 @@ export function carryGall(players) {
 
 const whole = (unit) => ({ unit, from: unit.born, to: Infinity });
 
-export function anchorsOf(body, deaths, extra = []) {
+function anchorsOf(body, deaths, extra = []) {
   const anchors = [...extra];
   body.parts.forEach(({ unit, from, to }, n) => {
     for (let i = 0; i < unit.points.length; i += 3) {
@@ -576,13 +577,13 @@ function besideMisha(all, player, commands) {
  * seconds. Zero if they had just been told to use what stands there.
  */
 function howNear({ bodies }, commands, loop, spot) {
-  const told = (c) => c.unit && c.loop <= loop && c.loop > loop - 12 * LOOPS_PER_SECOND && Math.hypot(c.x - spot.x, c.y - spot.y) < 1;
+  const told = (c) => c.unit && c.loop <= loop && c.loop > loop - 12 * LOOPS_PER_SECOND && dist(c, spot) < 1;
   if (commands.some(told)) return 0;
   return Math.min(...bodies.map(({ deaths, track }) => {
     let sum = 0;
     for (let s = 0; s < 4; s++) {
       const at = deathAt(deaths, loop - s * LOOPS_PER_SECOND) ? null : trackAt(track, STEP, loop - s * LOOPS_PER_SECOND);
-      sum += at ? Math.hypot(at.x - spot.x, at.y - spot.y) : Infinity;
+      sum += at ? dist(at, spot) : Infinity;
     }
     return sum / 4;
   }));

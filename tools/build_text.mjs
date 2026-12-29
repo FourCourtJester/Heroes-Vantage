@@ -159,7 +159,6 @@ const loading = (id) => `UI/MapLoadingScreen/${id}`;
 // The rest of the map words are looked for in every file, since maps share them unevenly.
 const ANYWHERE = {
   seed: 'Unit/Name/ItemSeedPickup',
-  'seed.soon': 'UI/MapMechanic/Garden/SeedsSpawnSoon',
   immortal: 'Param/Value/lib_MLBD_67C84773',
   'immortal.soon': 'Param/Value/lib_MLBD_3E1E4069',
   'immortal.up': 'Param/Value/lib_MLBD_D4A013BF',
@@ -170,7 +169,6 @@ const ANYWHERE = {
   blackheart: 'Unit/Name/DocksPirateCaptain',
   ship: 'Unit/Name/JungleBattleship',
   'beacon.soon': 'Param/Value/lib_SCHO_6639B1F4',
-  'beacon.up': 'Param/Value/lib_SCHO_C04266F1',
   beacon: 'Param/Value/lib_SCHO_63EB6567',
   swarm: 'Param/Value/lib_SCHO_3B6609ED',
   'zerg.0': 'Param/Value/lib_SCHO_DB948499',
@@ -191,7 +189,6 @@ const ANYWHERE = {
   'webweavers.1': 'Param/Value/lib_MSOC_A62679E1',
   altar: 'Param/Value/lib_MTOD_C5A84577',
   'altar.soon': 'Param/Value/lib_MTOD_F838B570',
-  'towers.ready': 'Param/Value/lib_MTOD_87ED2AC6',
   'point.soon': 'UI/MapMechanic/Volskaya/ControlPointWillUnlock',
   protector: 'Unit/Name/VolskayaVehicle',
   warhead: 'Param/Value/lib_MSC2_D074B31F',

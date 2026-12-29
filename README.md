@@ -78,7 +78,7 @@ The full folder looks like this:
 
 To take other pictures into `pack/` as well, add part of their name, such as `--also homescreenbackground`.
 
-**To publish without them,** delete `public/pack/`, or only `public/pack/fonts/` for the typeface. The viewer then draws the ground from the match, shows heroes by their initials and sets its text in Saira. The first page of such a site offers viewers **Use the game's own pictures**, where they can choose a `pack/` folder of their own. What the viewer needs of it is kept in their browser and never uploaded.
+**To publish without them,** delete `public/pack/`, or only `public/pack/fonts/` for the typeface. The viewer then draws the ground from the match, shows heroes by their initials and sets its text in Saira.
 
 ## Controls
 
@@ -175,11 +175,11 @@ Replays from a newer game version than the viewer has been checked with still op
 | `src/ui/` | The page itself, as React components |
 | `src/styles.css` | Tailwind, with this page's colours, typefaces and the few shapes it has no class for |
 | `src/pointer.js`, `src/shortcuts.js` | The mouse and touch on the map, and the keyboard |
-| `src/worker.js` | Runs `decode/` and `model/`, up to the painted ground, off the main thread |
+| `src/worker.js` | Runs `decode/` and `model/` off the main thread, and paints the ground where the game's picture of it is missing |
 | `src/decode/` | Opens the replay archive and decodes its events |
 | `src/model/` | Turns events into a timeline that can be read at any moment |
 | `src/view/` | The camera, and everything drawn on a canvas |
-| `src/pack.js` | Finds the game's pictures and walls for a match, and keeps a folder chosen on a page that came without them |
+| `src/pack.js` | Finds the game's pictures and walls for a match |
 | `src/text.js` | The words on screen, in the chosen language |
 | `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`) and talents (`text/talents/`), for each language, as JSON |
 | `abilities.json` | What the numbers for abilities in replays stand for, in each game version |

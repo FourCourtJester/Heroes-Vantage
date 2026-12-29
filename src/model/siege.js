@@ -2,6 +2,7 @@
 // when a core can be attacked at all, who goes for it and for how long, and when it falls.
 // Everything between those is an estimate, and is only ever told as one of a few states.
 import { LOOPS_PER_SECOND } from './constants.js';
+import { dist } from './maths.js';
 import { deathAt, latest, pathAt, teamAt, whereIs } from './moment.js';
 
 // A core has 14,000 life and a shield of half that, both growing with its level much as heroes do.
@@ -111,7 +112,7 @@ export function sieges(model, orders) {
     const lanes = lanesOf(structures, team);
     const open = general ? 0 : openedAt(structures, team);
     const end = core.died ?? loops;
-    const near = (at) => at && Math.hypot(at.x - core.x, at.y - core.y) < REACH;
+    const near = (at) => at && dist(at, core) < REACH;
     const foes = players.flatMap((p, i) => (p.team === team ? [] : [{ bodies: p.bodies, told: orders[i] }]));
     const others = units.filter((u) => u.kind in MIGHT);
     const pressureAt = (loop) => {

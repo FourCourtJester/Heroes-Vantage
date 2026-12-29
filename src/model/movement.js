@@ -5,6 +5,7 @@
 // commands the way the game would, then easing the remaining error across the gap so
 // that the track always passes through every recorded position.
 import { LOOPS_PER_SECOND, STEP } from './constants.js';
+import { countWhile, dist } from './maths.js';
 import { isWall, nearestOpen } from './walls.js';
 import { onSameFloor, throughShafts } from './shafts.js';
 
@@ -32,19 +33,9 @@ const WALKS = [4.4, 4.62, 4.83]; // units per second
 const REACHES = [1.5, 2.5, 4, 5.5, 7]; // attack range
 const USUAL = { walk: WALKS[1] / LOOPS_PER_SECOND, reach: REACHES[3] };
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Index of the first command at or after `loop`. */
-function firstFrom(commands, loop) {
-  let lo = 0;
-  let hi = commands.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (commands[mid].loop < loop) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
+const firstFrom = (commands, loop) => countWhile(commands.length, (i) => commands[i].loop < loop);
 
 /**
  * Carries out commands from `start.x, start.y` between two loops, writing one sample per

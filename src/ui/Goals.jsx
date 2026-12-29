@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { useFrame, useMoment } from '../hooks.js';
 import { LOOPS_PER_SECOND } from '../model/constants.js';
+import { clamp } from '../model/maths.js';
 import { goalsOf, mapName } from '../text.js';
 
 const FADE = 1.5 * LOOPS_PER_SECOND;
@@ -22,7 +23,7 @@ export default function Briefing({ model }) {
   const node = useRef(null);
   const before = useMoment((time) => time < model.gates);
   useFrame((time) => {
-    if (node.current) node.current.style.opacity = Math.max(0, Math.min(1, (model.gates - time) / FADE));
+    if (node.current) node.current.style.opacity = clamp((model.gates - time) / FADE);
   });
   const goals = goalsOf(model.map);
   if (!before || !goals.length) return null;
