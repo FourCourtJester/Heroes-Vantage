@@ -26,6 +26,7 @@ const useScores = (model) =>
 
 function Row({ player, initials, picture, score, over }) {
   const picked = usePlayer((s) => player.bodies.includes(s.picked));
+  const followed = usePlayer((s) => s.following && player.bodies.includes(s.picked));
   const { dead, values, totals } = score;
   return (
     <tr className={`player ${picked ? 'picked bg-hover' : 'hover:bg-hover'} group border-t border-l-4 border-t-edge/35 border-l-team`}>
@@ -33,7 +34,8 @@ function Row({ player, initials, picture, score, over }) {
         <button
           type="button"
           className="flex w-[232px] items-center gap-[9px] py-[2px] pr-2 pl-1.5 text-left focus-visible:-outline-offset-2 max-[1420px]:w-[186px] low:py-px upright:w-[148px] upright:gap-1.5 upright:px-1 upright:py-[2px] sideways:w-[190px] sideways:gap-1.5 sideways:px-1 sideways:py-0"
-          onClick={() => viewer.goToHero(player)}
+          title={t(followed ? 'follow.stop' : 'follow.start')}
+          onClick={(e) => viewer.clickHero(player, e.nativeEvent)}
         >
           <span
             className={`chip grid h-[34px] w-8 flex-none place-items-center hexagon likeness font-head text-[13px] leading-none font-bold low:h-[31px] low:w-[29px] upright:h-7 upright:w-[26px] upright:text-[11px] sideways:h-[23px] sideways:w-[21px] sideways:text-[10px] ${dead ? 'opacity-50' : ''}`}

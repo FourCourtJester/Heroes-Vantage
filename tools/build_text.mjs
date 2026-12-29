@@ -32,7 +32,6 @@ const FROM_GAME = {
     slower: 'UI/ReplayDecSpeed',
     faster: 'UI/ReplayIncSpeed',
     fullscreen: 'UI/Fullscreen',
-    box: 'UI/ReplayHide',
     language: 'UI/Language',
     loading: 'UI/Loading',
     scoreboard: 'UI/HelpControl_Scoreboard_Name',
@@ -43,7 +42,6 @@ const FROM_GAME = {
   },
   [GAME]: {
     close: 'UI/Wheel/Close',
-    lock: 'UI/Tooltip/LockCamera',
     'team.0': 'UI/HeroLeaderPanel/BlueTeam',
     'team.1': 'UI/HeroLeaderPanel/RedTeam',
     'wins.0': 'Param/Value/lib_UIUI_33023126',

@@ -86,6 +86,24 @@ export const OWN = {
     'Replay-Steuerung', 'Replay controls', 'Controles de la repetición', 'Controles de la repetición', 'Commandes du replay',
     'Controlli del replay', '리플레이 조작', 'Sterowanie powtórką', 'Controles do replay', 'Управление повтором', '录像控制', '戰鬥錄影控制',
   ],
+  'box.hide': [
+    'Steuerung ausblenden', 'Hide controls', 'Ocultar controles', 'Ocultar controles', 'Masquer les commandes', 'Nascondi controlli',
+    '조작 숨기기', 'Ukryj sterowanie', 'Ocultar controles', 'Скрыть управление', '隐藏控制栏', '隱藏控制列',
+  ],
+  'box.show': [
+    'Steuerung einblenden', 'Show controls', 'Mostrar controles', 'Mostrar controles', 'Afficher les commandes', 'Mostra controlli',
+    '조작 표시', 'Pokaż sterowanie', 'Exibir controles', 'Показать управление', '显示控制栏', '顯示控制列',
+  ],
+  'follow.start': [
+    'Doppelklick oder L: folgen', 'Double-click or L to follow', 'Doble clic o L para seguir', 'Doble clic o L para seguir',
+    'Double-clic ou L pour suivre', 'Doppio clic o L per seguire', '두 번 클릭 또는 L: 따라가기', 'Podwójne kliknięcie lub L: śledź',
+    'Clique duplo ou L para seguir', 'Двойной щелчок или L: следовать', '双击或按 L 跟随', '點兩下或按 L 跟隨',
+  ],
+  'follow.stop': [
+    'Esc oder L: nicht mehr folgen', 'Esc or L to stop following', 'Esc o L para dejar de seguir', 'Esc o L para dejar de seguir',
+    'Échap ou L pour ne plus suivre', 'Esc o L per non seguire più', 'Esc 또는 L: 따라가기 중지', 'Esc lub L: przestań śledzić',
+    'Esc ou L para parar de seguir', 'Esc или L: больше не следовать', '按 Esc 或 L 停止跟随', '按 Esc 或 L 停止跟隨',
+  ],
   spoilers: [
     'Spoiler ausblenden', 'Hide spoilers', 'Ocultar spoilers', 'Ocultar spoilers', 'Masquer les spoilers', 'Nascondi gli spoiler',
     '스포일러 숨기기', 'Ukryj spoilery', 'Ocultar spoilers', 'Скрыть спойлеры', '隐藏剧透', '隱藏劇透',

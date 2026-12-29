@@ -81,14 +81,14 @@ To take other pictures as well, add part of their name, such as `--also homescre
 | Skip back or forward 10 seconds | Click the timeline | B F or ← → |
 | Back to the start | Start of the timeline | Ctrl+E |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
-| Hide or bring back the replay box | Tab on its upper edge | T |
+| Hide or bring back the replay box | Last button in the box, or the tab on its upper edge | T |
 | Hide spoilers, or show them | Question mark beside the timeline | S |
 | Go to a hero and see only what their team sees | | 1 to 9, and 0 for the tenth |
 | See everything, with nobody picked out | | E |
-| Go to a hero and pick them out | Click their portrait or their marker | |
-| Follow a hero | Hold on their marker, or click the padlock | C or L |
-| Stop following | Drag the map, or click the padlock again | C or L |
-| Stop picking them out | Click empty ground | Backspace or Esc |
+| Go to a hero and pick them out | Click their marker, their portrait or their line on the scoreboard | |
+| Follow a hero | Double-click their marker, their portrait or their line on the scoreboard | L or C |
+| Stop following | Drag the map | L or C again |
+| Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
 | See the scoreboard | List button | Hold Tab |
 | See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
@@ -104,11 +104,11 @@ These are the game's own default keys for watching a replay, wherever a browser 
 - The game hides its timeline with Ctrl+T, which opens a tab in a browser. Here it is T.
 - V, S, L, Space, the arrows and Alt+Enter are this viewer's own.
 
-The replay box stays until you put it away, and then stays away until you bring it back. Every key works without it, and the viewer remembers your choice.
+The replay box stays until you put it away, and then stays away until you bring it back. For a few seconds the tab it leaves behind says how. Every key works without it, and the viewer remembers your choice.
 
 With spoilers hidden, the timeline doesn't say how long the match is and carries no marks. It reaches only as far as you have watched, so the handle doesn't give the length away either. You can go back to anything you have seen, and skip ahead with F or →. You can also choose this on the first page, before a replay opens, and the viewer remembers it.
 
-With the padlock shut, clicking another hero moves the camera on to them, and zooming keeps them in the middle. When they die the camera waits where they fell, then goes to where they return.
+A target on a portrait marks the hero being followed. L and C follow whoever is picked out or, with nobody picked out, the hero under the pointer. While you follow one hero, clicking another moves the camera on to them, and zooming keeps them in the middle. When they die the camera waits where they fell, then goes to where they return.
 
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
 

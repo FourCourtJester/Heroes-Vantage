@@ -44,7 +44,7 @@
   :root { color-scheme: dark; }
   html, body { height: 100%; overflow: hidden; }
   body { background: var(--color-void); color: var(--color-text); font-weight: 500; line-height: 1.45; }
-  button { cursor: pointer; }
+  button { cursor: pointer; touch-action: manipulation; } /* a double tap is not a zoom */
   a { color: var(--color-link); text-decoration: underline; }
   :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   :lang(ko) { word-break: keep-all; }

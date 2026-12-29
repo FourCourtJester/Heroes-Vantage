@@ -10,6 +10,7 @@ import { deathAt, whereIs } from './model/moment.js';
 import { artFor, dropPack, keepPack, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText } from './text.js';
+import { twice } from './twice.js';
 import { Camera } from './view/camera.js';
 import { MapView } from './view/map.js';
 import { seated } from './view/names.js';
@@ -36,7 +37,7 @@ class Player {
     idle: false, // the pointer rests over a match that runs
     rate: 1,
     picked: null, // the hero body that stands out
-    locked: false, // the camera stays on whoever is picked
+    following: false, // the camera stays on the hero picked out
     side: null, // the team whose view is shown
     held: false, // the scoreboard is up for as long as Tab is down
     pinned: false, // or until it is put away
@@ -55,6 +56,7 @@ class Player {
   #dirty = true;
   #lastFrame = 0;
   #lastMove = 0;
+  #second = twice();
   #gliding = false; // the camera is still on its way to whoever it follows
   #before = null; // the view to go back to from the whole map
   #worker = null;
@@ -157,7 +159,7 @@ class Player {
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, locked: false, side: null, held: false, pinned: false,
+        picked: null, following: false, side: null, held: false, pinned: false,
       })
     );
     this.#lastMove = performance.now();
@@ -199,7 +201,7 @@ class Player {
     const elapsed = Math.min(250, now - this.#lastFrame);
     this.#lastFrame = now;
     const { map, camera, calm } = this;
-    const { model, playing, rate, picked, locked } = this.state;
+    const { model, playing, rate, picked, following } = this.state;
     if (!model) return;
     if (this.#gliding) this.#dirty = true;
     this.#gliding = false;
@@ -215,7 +217,7 @@ class Player {
       camera.update(now);
       this.#dirty = true;
     }
-    if (this.#dirty && locked && picked) {
+    if (this.#dirty && following) {
       const at = this.#placeOf(picked);
       if (at && camera.follow(at, now, calm.matches)) this.#gliding = true;
     }
@@ -325,17 +327,27 @@ class Player {
     return whereIs(body, model.step, this.time) ?? model.teams[team].hall;
   }
 
-  /** Picks a hero out and goes to them: once, or for as long as the camera is locked. */
+  /** Picks a hero out and goes to them. Whoever follows another hero follows this one from here on. */
   goTo(body) {
     this.#pick(body);
     const at = this.#placeOf(body);
-    if (this.state.locked) this.camera.release(); // to glide over to someone new
+    if (this.state.following) this.camera.release(); // to glide over to someone new
     else if (at) this.#flyTo({ x: at.x, y: at.y, zoom: this.camera.jumpZoom() });
   }
 
   /** Of a hero with several bodies, the first that is alive. */
+  #bodyOf(player) {
+    return player.bodies.find((b) => !deathAt(b.deaths, this.time)) ?? player.bodies[0];
+  }
+
   goToHero(player) {
-    this.goTo(player.bodies.find((b) => !deathAt(b.deaths, this.time)) ?? player.bodies[0]);
+    this.goTo(this.#bodyOf(player));
+  }
+
+  /** What a click on a hero's portrait or line does: goes to them, and the second of two follows. */
+  clickHero(player, click) {
+    if (this.#second(click) && player.bodies.includes(this.state.picked)) this.follow(this.state.picked);
+    else this.goToHero(player);
   }
 
   /** Picks nobody. */
@@ -369,20 +381,27 @@ class Player {
     this.setSide(side === null ? BLUE : side === BLUE ? RED : null);
   }
 
-  /** With nobody picked, the lock waits for whoever is picked next. */
-  setLock(locked) {
+  /** Stays with a hero wherever they go. */
+  follow(body) {
     this.camera.release();
-    this.set({ locked });
+    this.#pick(body);
+    this.set({ following: true });
     this.redraw();
   }
 
-  toggleLock() {
-    this.setLock(!this.state.locked);
+  /** Lets go of the hero being followed, or follows the one picked out or under the pointer. */
+  toggleFollow() {
+    const { following, picked } = this.state;
+    const body = picked ?? this.map.heroAt(this.map.hover)?.body;
+    if (following) this.letGo();
+    else if (body) this.follow(body);
   }
 
-  /** Lets go of whoever is being followed. */
+  /** Stops following, and leaves the camera where it is. */
   letGo() {
-    if (this.state.locked && this.state.picked) this.setLock(false);
+    if (!this.state.following) return;
+    this.camera.release();
+    this.set({ following: false });
   }
 
   goHome() {
@@ -393,13 +412,13 @@ class Player {
   /** Out to the whole map, and back to where it was. */
   stepBack() {
     const { camera } = this;
-    const { picked, locked } = this.state;
+    const { picked, following } = this.state;
     const before = this.#before;
     if (!camera.isHome()) {
-      this.#before = { x: camera.x, y: camera.y, zoom: camera.zoom, held: locked && !!picked };
+      this.#before = { x: camera.x, y: camera.y, zoom: camera.zoom, followed: following && picked };
       this.goHome();
     } else if (before) {
-      if (before.held && picked) this.setLock(true);
+      if (before.followed && before.followed === picked) this.follow(picked);
       else this.#flyTo({ x: before.x, y: before.y, zoom: before.zoom });
       this.#before = null;
     }

@@ -7,8 +7,7 @@ import { player as viewer } from '../player.js';
 import { heroicName, t } from '../text.js';
 import { caption, heroicState, inFull, syllables } from '../view/names.js';
 import { portraitAt } from '../view/portrait.js';
-import { Emblem, Padlock } from './icons.jsx';
-import IconButton from './IconButton.jsx';
+import { Emblem, Icon } from './icons.jsx';
 import { hues, painted } from './likeness.js';
 
 // From the back. styles.css draws each of them from the variables set below.
@@ -51,7 +50,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
   const hex = useRef(null);
   const set = useRef({});
   const picked = usePlayer((s) => player.bodies.includes(s.picked));
-  const locked = usePlayer((s) => s.locked);
+  const followed = usePlayer((s) => s.following && player.bodies.includes(s.picked));
   const now = () => portraitAt(hero, viewer.time, viewer.state.rate, viewer.calm.matches);
 
   useFrame(() => {
@@ -77,7 +76,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
   const theirs = name === player.name;
   const state = dead ? `, ${t('dead')}${wait === null ? '' : ` ${clockText(wait * LOOPS_PER_SECOND)}`}` : '';
   const label = [inFull(player) + state, heroic && heroicState(player.heroic, { ready: heroic === 'ready', wait: cooldown })];
-  const title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}${heroic && `\n${heroicName(player.heroic)}`}`;
+  const title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}${heroic && `\n${heroicName(player.heroic)}`}\n${t(followed ? 'follow.stop' : 'follow.start')}`;
 
   return (
     <li className="relative w-[clamp(40px,5.2vw,76px)] upright:min-w-0 upright:flex-[0_1_38px] sideways:h-[calc(var(--row)-2px)] sideways:w-full">
@@ -87,7 +86,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
         aria-label={label.filter(Boolean).join('. ')}
         aria-pressed={picked}
         title={title}
-        onClick={() => viewer.goToHero(player)}
+        onClick={(e) => viewer.clickHero(player, e.nativeEvent)}
       >
         <span
           ref={hex}
@@ -109,16 +108,10 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
           {theirs ? syllables(name).flatMap((part, i) => [part, <wbr key={i} />]) : name}
         </span>
       </button>
-      {picked && (
-        <IconButton
-          label="lock"
-          hotkey="L"
-          aria-pressed={locked}
-          className={`lock absolute -top-[3px] -right-[2px] z-2 grid size-6 place-items-center rounded-full border border-white after:absolute after:inset-[-5px] hover:bg-white hover:text-ink upright:-top-2 upright:-right-1 upright:size-5 ${locked ? 'bg-white text-ink' : 'bg-solid text-white'}`}
-          onClick={() => viewer.toggleLock()}
-        >
-          <Padlock shut={locked} className="size-[15px] fill-current upright:size-[13px]" />
-        </IconButton>
+      {followed && (
+        <span className="followed pointer-events-none absolute -top-[3px] -right-[2px] z-2 grid size-6 place-items-center rounded-full bg-white text-ink upright:-top-2 upright:-right-1 upright:size-5">
+          <Icon name="follow" className="size-[18px] fill-current upright:size-[15px]" />
+        </span>
       )}
     </li>
   );
