@@ -37,12 +37,12 @@ ol { list-style: none; padding: 0; }
 .neutral { --team: var(--gold); --team-deep: #4a3510; }
 
 /* Top bar: five heroes, the score, five heroes. */
-#top { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max-content; max-width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: clamp(6px, 1.4vw, 22px); padding: 8px clamp(8px, 2vw, 34px) 10px; }
+#top { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: max-content; max-width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: clamp(5px, 0.75vw, 14px); padding: 4px clamp(8px, 1.2vw, 22px) 6px; }
 /* One sheet of glass behind it all, cut like the score. */
-#top::before { content: ''; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 26px 100%, 0 calc(100% - 26px)); background: linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat, linear-gradient(rgba(20, 15, 46, 0.78), rgba(20, 15, 46, 0.56)); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-.roster { flex: 1 1 0; min-width: 0; display: flex; gap: clamp(2px, 0.5vw, 8px); padding-top: 4px; }
+#top::before { content: ''; position: absolute; inset: 0; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 18px)); background: linear-gradient(var(--edge), var(--edge)) bottom / 100% 1px no-repeat, linear-gradient(rgba(20, 15, 46, 0.78), rgba(20, 15, 46, 0.56)); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.roster { flex: 1 1 0; min-width: 0; display: flex; gap: clamp(2px, 0.25vw, 4px); padding-top: 3px; }
 .roster.blue { justify-content: flex-end; }
-.roster li { position: relative; width: clamp(40px, 6.2vw, 86px); }
+.roster li { position: relative; width: clamp(40px, 5.2vw, 76px); }
 .hero { width: 100%; display: block; text-align: center; }
 /* A portrait. js/view/portrait.js sets the variables; every layer is a hexagon in one box. */
 .hex { --six: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); --band: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 6% 28%, 6% 72%, 50% 94%, 94% 72%, 94% 28%, 50% 6%); position: relative; display: grid; place-items: center; aspect-ratio: 0.9; margin: 0 auto; width: min(88%, 64px); transform: scale(calc(1 + var(--swell, 0) * 0.16)); }
@@ -56,14 +56,19 @@ ol { list-style: none; padding: 0; }
 .hex .rise { --top: calc(var(--rise, 0) * 170% - 10%); background: linear-gradient(to top, transparent calc(var(--top) - 60%), var(--gold) calc(var(--top) - 8%), #fff var(--top), transparent var(--top)); opacity: var(--rise-lit, 0); }
 .hex .wave { clip-path: var(--band); background: var(--wave-tint, #fff); opacity: var(--wave-lit, 0); transform: scale(calc(1 + var(--wave, 0) * 0.75)); }
 .hex b { position: relative; white-space: nowrap; font: 700 clamp(15px, 1.9vw, 25px)/1 var(--head); text-shadow: 0 1px 3px rgba(6, 4, 18, 0.8); }
-/* The healing well: a drop that empties when the hero drinks and slowly fills again. */
-.well { position: absolute; right: 1%; bottom: 1%; width: 24%; aspect-ratio: 1; border-radius: 0 50% 50% 50%; transform: rotate(45deg); border: 1px solid #4e9f94; background: linear-gradient(-45deg, #4e9f94 calc(var(--well, 0) * 100%), #0c2b2e 0); box-shadow: 0 0 0 1.5px var(--void); }
-.well.full { border-color: #7ff0d8; background: #7ff0d8; }
+/* The heroic they took: bright once it is ready, dark while it comes back, with a rim that fills. */
+.ult { position: absolute; right: -13%; bottom: -5%; width: 50%; aspect-ratio: 1; border-radius: 50%; background: #8f82c4; box-shadow: 0 0 0 1.5px var(--void); }
+.ult i { inset: 2px; clip-path: none; border-radius: 50%; display: grid; place-items: center; background: var(--picture, linear-gradient(#6a4df0, #2b1c70)) center / 122%; transition: filter 0.2s; }
+.ult svg { width: 72%; fill: #fff; }
+.ult.ready { background: #e2bcff; box-shadow: 0 0 0 1.5px var(--void), 0 0 9px 2px #b46bff; }
+.ult.spent { background: conic-gradient(#d3a0ff calc(var(--ult, 0) * 1turn), #35295f 0); }
+.ult.spent i { filter: grayscale(0.75) brightness(0.42); }
+.ult em { position: absolute; inset: 0; display: grid; place-items: center; font: 700 clamp(11px, 0.85vw, 16px)/1 var(--head); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 .hero:hover .halo { opacity: 0.5; }
 .hero.picked { position: relative; z-index: 1; }
 .hero.picked .halo { opacity: 1; }
 .hero:focus-visible { outline-offset: 0; }
-.hero .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 5px; padding: 0 2px; font: 600 clamp(11px, 1vw, 14px)/1.25 var(--head); overflow: hidden; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.hero .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 4px; padding: 0 1px; font: 600 clamp(11px, 1vw, 14px)/1.1 var(--head); overflow: hidden; overflow-wrap: anywhere; hyphens: auto; text-wrap: balance; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 .hero .name[translate='no'] { hyphens: manual; }
 .hero.picked .name { background: #fff; color: #120d24; text-shadow: none; }
 /* The rim of a dead hero fills clockwise until they return. */
@@ -82,7 +87,7 @@ ol { list-style: none; padding: 0; }
 .lock svg { width: 15px; height: 15px; fill: currentColor; }
 .lock:hover, .lock[aria-pressed='true'], .controls #lock[aria-pressed='true'] { background: #fff; color: #120d24; }
 
-#score { display: flex; align-items: stretch; background: var(--panel); border: 1px solid var(--edge); border-top: 0; margin-top: -8px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px)); }
+#score { display: flex; align-items: stretch; background: var(--panel); border: 1px solid var(--edge); border-top: 0; margin-top: -4px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px)); }
 #score .side { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: clamp(44px, 5vw, 68px); padding: 8px 6px 6px; background: linear-gradient(var(--team-deep), transparent); }
 .level { font: 700 clamp(22px, 2.5vw, 32px)/1 var(--head); }
 .fallen { display: flex; align-items: center; gap: 4px; color: var(--team); }

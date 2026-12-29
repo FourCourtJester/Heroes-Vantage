@@ -18,7 +18,7 @@ const blanks = (s) => (s.match(/\{\w+\}/g) ?? []).sort().join();
 test('every language has every word, map and hero, with the same blanks to fill', () => {
   assert.equal(codes.length, 12);
   for (const code of codes) {
-    for (const part of ['words', 'maps', 'heroes']) {
+    for (const part of ['words', 'maps', 'heroes', 'heroics']) {
       assert.deepEqual(Object.keys(tables[code][part]).sort(), Object.keys(tables.enUS[part]).sort(), `${code} ${part}`);
       for (const [key, value] of Object.entries(tables[code][part])) {
         assert.ok(value.trim(), `${code} ${key} is empty`);

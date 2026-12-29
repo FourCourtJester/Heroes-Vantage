@@ -314,8 +314,9 @@ export const OWN = {
   ],
 };
 
-// Where the game's own text for a key is still in English, or is not text at all.
+// Where the game's own text for a key is still in English, is not text at all, or does not fit.
 export const UNTRANSLATED = {
+  ready: { zhCN: '就绪', plPL: 'Gotowe' }, // the game's word there is about the player
   'payload.soon': { zhCN: '运载目标即将出现' },
   'map AlteracPass': { koKR: '알터랙 고개' },
   'map IndustrialDistrict': { koKR: '공업 지구' },

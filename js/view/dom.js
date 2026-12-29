@@ -1,4 +1,5 @@
 // Small helpers for the panels that are built from page elements.
+import { emblem } from './emblems.js';
 import { heroHue } from './monogram.js';
 
 export const make = (tag, className, content) => {
@@ -16,6 +17,17 @@ let pictures = null;
 
 /** The pictures for the match now showing, if there are any. */
 export const usePictures = (art) => (pictures = art);
+
+/** The badge of a player's heroic: its icon or, without one, a drawn star. */
+export function heroicBadge(player) {
+  const node = make('span', 'ult');
+  const picture = pictures?.players[player.index].heroic;
+  if (picture) node.style.setProperty('--picture', `url("${picture.src}")`);
+  const icon = make('i');
+  if (!picture) icon.append(emblem('heroic'));
+  node.append(icon, make('em'));
+  return node;
+}
 
 /** Gives a portrait its hero's picture or, without one, its colours. True if there was a picture. */
 export function dressFace(node, player) {

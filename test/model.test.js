@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tableFor } from '../js/decode/replay.js';
 import { LOOPS_PER_SECOND, STEP } from '../js/model/constants.js';
+import { COOLDOWNS } from '../js/model/cooldowns.js';
 import { buildTrack } from '../js/model/movement.js';
 import { findFights } from '../js/model/fights.js';
-import { findHeroic } from '../js/model/heroics.js';
+import { findHeroic, spentTimes, takenHeroic } from '../js/model/heroics.js';
 import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt, whereIs } from '../js/model/moment.js';
 import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
@@ -275,6 +276,47 @@ test('pressing a heroic again straight away is still one use', () => {
   assert.deepEqual(casts.filter((c) => c.heroic).map((c) => c.loop), [100, 600]);
 });
 
+test('a heroic is away for as long as the game says, or until its next use', () => {
+  const at = (seconds) => seconds * LOOPS_PER_SECOND;
+  const uses = (...seconds) => seconds.map((s) => ({ loop: at(s) }));
+  const spans = (name, talents, casts) =>
+    spentTimes({ name, loop: at(100) }, talents, casts)?.map((s) => [s.loop / LOOPS_PER_SECOND, s.until / LOOPS_PER_SECOND]);
+  const army = 'ArthasHeroicAbilityArmyoftheDead';
+  const [seconds] = COOLDOWNS[army];
+  assert.deepEqual(spans(army, [], uses(200, 400)), [[200, 200 + seconds], [400, 400 + seconds]]);
+  // Whatever brought it back early, being used again proves that it was ready.
+  assert.deepEqual(spans(army, [], uses(200, 230)), [[200, 230], [230, 230 + seconds]]);
+  // A talent that shortens it counts from the moment it is picked.
+  const talent = { name: 'ArthasMasteryLegionOfNorthrendArmyoftheDead', loop: at(300) };
+  assert.deepEqual(spans(army, [talent], uses(200, 400)).map(([a, b]) => b - a), [seconds, seconds - 30]);
+  // One that can be saved up is only away once the last of them is used.
+  const [stored, [wait, holds]] = Object.entries(COOLDOWNS).find(([, [, max, first]]) => max === 2 && first === 2);
+  assert.equal(holds, 2);
+  assert.deepEqual(spans(stored, [], uses(200, 201)), [[201, 200 + wait]]);
+  assert.equal(spentTimes({ name: 'AlwaysAtWork', loop: 0 }, [], []), null);
+});
+
+test('the heroic taken is the fourth pick, or what Tracer has from the start', () => {
+  assert.equal(takenHeroic(picks('Hero', 5, 100, 200)), null);
+  assert.equal(takenHeroic(picks('Hero', 5, 100, 200, 400)).loop, 400 * LOOPS_PER_SECOND);
+  const taken = takenHeroic(picks('TracerTalent', 5));
+  assert.deepEqual(taken, { name: 'TracerPulseBomb', loop: 0 });
+  // Hers comes back by the damage she deals, so nobody can say when.
+  assert.ok(spentTimes(taken, [], [{ loop: 50 }, { loop: 60, again: true }]).every((s) => s.loop === 50 && !s.sure));
+});
+
+test('a portrait shows a heroic once it is taken: ready, or how long until it is', () => {
+  const heroic = { name: 'x', loop: 400, spent: [{ loop: 800, until: 1600, sure: true }, { loop: 2000, until: 2400, sure: false }] };
+  assert.equal(readiness(null, 500), null);
+  assert.equal(readiness(heroic, 399), null);
+  assert.deepEqual(readiness(heroic, 400), { known: true, ready: true, back: 1, wait: null });
+  assert.deepEqual(readiness(heroic, 1200), { known: true, ready: false, back: 0.5, wait: 25 });
+  assert.equal(readiness(heroic, 1600).ready, true);
+  assert.deepEqual(readiness(heroic, 2100), { known: true, ready: false, back: 0, wait: null });
+  // Nothing is claimed about a player whose uses can't be told.
+  assert.deepEqual(readiness({ ...heroic, spent: null }, 900), { known: false, ready: false, back: 1, wait: null });
+});
+
 test('a drink needs the hero to reach their own well', () => {
   const { track } = buildTrack({ anchors: [{ loop: 0, x: 0, y: 0, spawn: true }] }, 4000);
   const click = (loop, x, team = 0) => ({ loop, kind: 'follow', x, y: 0, unit: { structure: 'well', team } });
@@ -288,12 +330,11 @@ test('a drink needs the hero to reach their own well', () => {
 test('a portrait counts down to the return, then flashes', () => {
   const hero = {
     deaths: [{ loop: 1000, until: 1320 }, { loop: 5000, until: Infinity }],
-    drinks: [{ loop: 400 }], wellsUntil: 3000, heroics: [{ loop: 700 }], levels: [{ loop: 200, level: 2 }],
+    heroic: { name: 'x', loop: 400, spent: [] }, heroics: [{ loop: 700 }], levels: [{ loop: 200, level: 2 }],
   };
   const look = (loop, rate = 1, calm = false) => portraitAt(hero, loop, rate, calm);
-  assert.equal(look(100).well, 1);
-  assert.equal(look(400).well, 0);
-  assert.equal(look(3001).well, null);
+  assert.equal(look(100).ult, null);
+  assert.equal(look(400).ult.ready, true);
   assert.equal(look(199).level, null);
   assert.ok(look(205).level > 0);
   assert.ok(look(702).heroic > 0 && look(702).lit > 0);

@@ -3,11 +3,13 @@
 //   node tools/build_text.mjs <game data>
 //
 // <game data> is an unpacked copy of the game's text, such as a clone of
-// https://github.com/jamiephan/HeroesOfTheStorm_Gamedata; only the .txt files are read.
+// https://github.com/jamiephan/HeroesOfTheStorm_Gamedata; its text and its tables are read.
 // Words come from the game wherever it has them, so the viewer says what the game says.
 // The rest are in tools/own_words.mjs.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readCatalog } from './extract/catalog.mjs';
+import { openSource } from './extract/source.mjs';
 import { OWN, UNTRANSLATED } from './own_words.mjs';
 
 export const LOCALES = {
@@ -50,6 +52,7 @@ const FROM_GAME = {
     level: 'ScoreValue/Name/Level',
     teamLevel: 'ScoreValue/Name/TeamLevel',
     heroic: 'UI/HeroicAbility',
+    ready: 'UI/ArenaHeroSelect/PlayerReadyButton',
     'score.kills': 'ScoreValue/Name/SoloKill',
     'score.assists': 'ScoreValue/Name/Assists',
     'score.deaths': 'ScoreValue/Name/Deaths',
@@ -215,7 +218,20 @@ function readStrings(path) {
   return out;
 }
 
-function build(root) {
+/** The heroic abilities by the talent that brings them, each with the entry that names it. */
+function heroicNames(catalog) {
+  const names = { TracerPulseBomb: 'Button/Name/TracerPulseBomb' }; // hers from the start
+  for (const id of catalog.ids('CHero')) {
+    const tier = id === 'Varian' ? '2' : '4';
+    for (const { Talent, Tier } of id === 'Tracer' ? [] : catalog.all('CHero', id, 'TalentTreeArray')) {
+      if (Tier === tier) names[Talent] = catalog.value('CButton', catalog.value('CTalent', Talent, 'Face') ?? Talent, 'Name');
+    }
+  }
+  return names;
+}
+
+async function build(root) {
+  const named = heroicNames(await readCatalog(await openSource(root)));
   const mods = existsSync(join(root, 'mods')) ? join(root, 'mods') : root;
   const cache = new Map();
   const strings = (mod, locale) => {
@@ -261,10 +277,16 @@ function build(root) {
         if (id && !/^_|^(Random|TestHero|UnknownHero|AbathurSymbiote|GreymaneWorgen|DeathwingWorldBreaker|HeroJunkrat|ChoGallBundleProduct)$/.test(id)) heroes[id] ??= plain(value);
       }
     }
+    const heroics = {};
+    for (const [talent, name] of Object.entries(named)) {
+      const value = heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
+      if (value) heroics[talent] = plain(value);
+      else missing.push(`${locale} heroic ${talent}`);
+    }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
-      `${JSON.stringify({ words, maps, heroes: sorted(heroes) }, null, 1)}\n`
+      `${JSON.stringify({ words, maps, heroes: sorted(heroes), heroics: sorted(heroics) }, null, 1)}\n`
     );
   }
   writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles }, null, 1)}\n`);
@@ -272,7 +294,7 @@ function build(root) {
 }
 
 if (!process.argv[2]) throw new Error('Give the path of the unpacked game text.');
-const missing = build(process.argv[2]);
+const missing = await build(process.argv[2]);
 if (missing.length) {
   console.error(`Not found:\n${missing.join('\n')}`);
   process.exitCode = 1;

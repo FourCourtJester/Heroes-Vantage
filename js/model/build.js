@@ -3,7 +3,7 @@
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
 import { findFights } from './fights.js';
-import { findHeroic } from './heroics.js';
+import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
 import { deathAt, trackAt } from './moment.js';
@@ -318,6 +318,7 @@ function assemble(replay, ctx, input, walls = null) {
       globes: counted ? p.globes : null,
       totals: totals?.[index] ?? null, // what is only counted when the match ends
       drinks: null, // stays so when there is nothing to tell from
+      heroic: null, // {name, loop, spent}, `spent` being null when its uses can't be told
       bodies: bodies.map((body, n) => {
         const deaths = lives[n];
         const aboard = [...rider].flatMap(([stint, who]) => (who === n ? [stint] : []));
@@ -410,11 +411,17 @@ function assemble(replay, ctx, input, walls = null) {
     if (bodies.length === 1 && commands.length) playersOut[i].drinks = findDrinks(commands, p, bodies[0].track, STEP);
   }
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
+  const heroics = ctx.players.map((p) => findHeroic(input.get(p).filter((c) => !aboardAt(p, c.loop)), p.talents)); // a vehicle's abilities are not the hero's
   const { casts, threats } = findFights(heroes, ctx.players.map((p, i) => ({
-    team: p.team, deaths: p.deaths, bodies: playersOut[i].bodies.length, commands: input.get(p),
-    heroic: findHeroic(input.get(p).filter((c) => !aboardAt(p, c.loop)), p.talents), // a vehicle's abilities are not the hero's
+    team: p.team, deaths: p.deaths, bodies: playersOut[i].bodies.length, commands: input.get(p), heroic: heroics[i],
   })));
   Object.assign(model, { casts, threats });
+  for (const [i, { talents }] of ctx.players.entries()) {
+    const taken = takenHeroic(talents);
+    if (!taken) continue;
+    const uses = casts.filter((c) => c.by[0] === i && (c.heroic || c.again));
+    playersOut[i].heroic = { ...taken, spent: heroics[i] === null ? null : spentTimes(taken, talents, uses) };
+  }
   const stealth = findStealth(heroes, ctx.players.map((p, i) => ({
     team: p.team, heroId: p.heroId, bodies: playersOut[i].bodies.length, commands: input.get(p), talents: p.talents,
   })));

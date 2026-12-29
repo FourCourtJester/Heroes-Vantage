@@ -2,17 +2,14 @@
 // turns them into rings and light. Like the map, it depends on nothing but the time.
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
 import { deathAt, doom, latest, nextDeath, warning } from '../model/moment.js';
-import { RECHARGE } from '../model/wells.js';
 import { HEROIC, OMEN, beat } from './effects.js';
 
 const RETURN_SECONDS = 1.2;
 const LEVEL_SECONDS = 1.4;
 const HEROIC_SECONDS = 2.2;
-const DRINK_SECONDS = 1.2;
 const REBIRTH_WARNING = 3;
 const WHITE = '#ffffff';
 const VIOLET = '#b46bff'; // deeper than on the map, to hold up over any face
-const WATER = '#7ff0d8';
 
 const clamp = (t) => Math.max(0, Math.min(1, t));
 const out = (t) => 1 - (1 - clamp(t)) ** 3;
@@ -29,8 +26,8 @@ function ageOf(began, loop, seconds, rate) {
 
 /**
  * @param hero one of `portraits`: what happens to a hero in the match, each list sorted by
- *   loop. `deaths` is null for a player with several heroes, and `drinks` is null when they
- *   are not known. `wellsUntil` is when the team's last healing well falls.
+ *   loop. `deaths` is null for a player with several heroes. `heroic` is what the model holds
+ *   on the heroic they took, or null.
  * @returns
  *   dead, wait: lying dead, and the seconds until they return (null when they don't)
  *   back: how much of the wait is over; near: 0 to 1 over its last seconds
@@ -39,24 +36,17 @@ function ageOf(began, loop, seconds, rate) {
  *   heroic, turn: light running round the rim, how strong and how far round
  *   level: gold rising through the portrait, 0 to 1 (null for none)
  *   swell: how far the portrait has grown, 0 to 1
- *   well: how full the healing-well drop is, or null to show none
+ *   ult: the heroic they took, as `readiness` gives it, or null before there is one
  */
 export function portraitAt(hero, loop, rate, calm) {
   const state = {
     dead: false, wait: null, back: 0, near: 0, tint: WHITE, lit: 0, wave: null, waveTint: WHITE,
-    heroic: 0, turn: 0, level: null, swell: 0, well: null,
+    heroic: 0, turn: 0, level: null, swell: 0, ult: readiness(hero.heroic, loop),
   };
   const deaths = hero.deaths ?? [];
   const death = deathAt(deaths, loop);
   const tint = (colour, lit) => lit > state.lit && Object.assign(state, { tint: colour, lit });
   const wave = (colour, age) => !calm && Object.assign(state, { waveTint: colour, wave: age });
-
-  if (hero.drinks && loop < hero.wellsUntil) {
-    const drink = latest(hero.drinks, loop);
-    state.well = drink ? clamp((loop - drink.loop) / RECHARGE) : 1;
-    const age = ageOf(drink?.loop, loop, DRINK_SECONDS, rate);
-    if (age !== null && !death) tint(WATER, 0.6 * (1 - age));
-  }
 
   state.level = ageOf(latest(hero.levels, loop)?.loop, loop, LEVEL_SECONDS, rate);
 
@@ -97,19 +87,32 @@ export function portraitAt(hero, loop, rate, calm) {
   return state;
 }
 
+/**
+ * How a heroic stands: {known, ready, back, wait}, or null before it is taken. `back` is how much
+ * of its cooldown is over and `wait` the seconds left, null when nobody can say. `known` is
+ * false when its uses can't be told, so that nothing is claimed about it.
+ */
+export function readiness(heroic, loop) {
+  if (!heroic || heroic.loop > loop) return null;
+  const spent = heroic.spent && latest(heroic.spent, loop);
+  if (!spent || spent.until <= loop) return { known: heroic.spent !== null, ready: heroic.spent !== null, back: 1, wait: null };
+  if (!spent.sure) return { known: true, ready: false, back: 0, wait: null };
+  return {
+    known: true, ready: false,
+    back: clamp((loop - spent.loop) / (spent.until - spent.loop)),
+    wait: Math.ceil((spent.until - loop) / LOOPS_PER_SECOND),
+  };
+}
+
 /** How far through the current second of a countdown it is. */
 const beatOf = (left) => 1 - ((left / LOOPS_PER_SECOND) % 1 || 1);
 
 /** What `portraitAt` needs to know about each player, gathered once a match. */
 export function portraits(model) {
-  return model.players.map((player, i) => {
-    const wells = model.structures.filter((s) => s.kind === 'well' && s.team === player.team);
-    return {
-      deaths: player.bodies.length === 1 ? player.deaths : null,
-      drinks: wells.length ? player.drinks : null,
-      wellsUntil: Math.max(...wells.map((s) => s.died ?? Infinity)),
-      heroics: model.casts.filter((c) => c.heroic && c.by[0] === i),
-      levels: model.teams[player.team].levels.filter((l) => l.level > 1),
-    };
-  });
+  return model.players.map((player, i) => ({
+    deaths: player.bodies.length === 1 ? player.deaths : null,
+    heroic: player.heroic,
+    heroics: model.casts.filter((c) => c.heroic && c.by[0] === i),
+    levels: model.teams[player.team].levels.filter((l) => l.level > 1),
+  }));
 }

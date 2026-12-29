@@ -3,10 +3,10 @@ const KINDS = ['CHero', 'CTalent', 'CButton', 'CActorUnit', 'CMap'];
 const ENTRY = new RegExp(`<(${KINDS.join('|')})(\\s[^>]*?)?(/>|>([\\s\\S]*?)</\\1>)`, 'g');
 const FIELD = /<(\/?)([\w.]+)((?:\s+[\w:.]+\s*=\s*"[^"]*")*)\s*(\/?)>/g;
 
-const attributes = (text = '') => Object.fromEntries([...text.matchAll(/([\w:.]+)\s*=\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]));
+export const attributes = (text = '') => Object.fromEntries([...text.matchAll(/([\w:.]+)\s*=\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]));
 
 /** The fields directly inside an entry, each with what is directly inside it. */
-function fieldsOf(body) {
+export function fieldsOf(body) {
   const fields = [];
   const open = [];
   for (const [, closing, name, inner, single] of body.matchAll(FIELD)) {

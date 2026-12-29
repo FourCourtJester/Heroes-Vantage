@@ -111,9 +111,9 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Hero positions.** A replay stores a hero's position about every 15 seconds, and also when they are targeted, die or revive. Between those points, the viewer carries out the player's own clicks: heroes walk where they were sent, go round walls (the game's own if you have [its files](#use-the-games-own-pictures), or else those worked out from where units went), stop to use abilities and speed up on a mount. It then corrects the drift, so a hero always passes through each recorded position. In between, positions are estimates.
 - **Mounts.** A horseshoe badge marks a mounted hero. Mounting up is recorded, but getting off is not. The viewer ends a ride when the hero attacks, uses an ability, is targeted by an enemy, dies or stands still for five seconds.
 - **Abilities.** When a player uses an ability, a ring leaves their hero and a streak runs towards where they pointed. Replays record the button press and the aim, not whether it hit. Above 4× speed these are left out, except for heroics.
-- **Heroic abilities.** These flash violet on the map and on the hero's portrait. Replays number abilities without naming them, so the viewer works out the heroic from when it was picked, when it was first used and how often. In the test replays it finds one for about nineteen players in twenty who picked a heroic. Tracer starts with hers, so it can't be told apart.
+- **Heroic abilities.** These flash violet on the map and on the hero's portrait. Replays number abilities without naming them, so the viewer works out which one is the heroic from when it was picked, when it was first used and how often. In the test replays it finds one for about nineteen players in twenty who picked a heroic.
+- **Heroic cooldowns.** The badge on a portrait is the heroic that player took, which the replay does record. It is bright when the heroic is ready, and dark with the seconds left while it isn't. Replays don't record cooldowns, so they come from the game's current figures, with the talents that shorten a heroic or add a charge. Other things that bring one back early aren't counted, but using it again proves it was ready, so the badge then puts itself right. An old replay may have been played with other figures. Tracer's comes back as she deals damage, so hers goes dark for 30 seconds without a number. Computer players and heroes with several bodies show which heroic they took, but not whether it is ready.
 - **Vehicles.** The Dragon Knight and the Volskaya protector stay where they stand until a hero climbs in, then the hero and the vehicle move as one.
-- **Healing wells.** The drop on a portrait empties when the hero drinks and fills as the well recharges. A drink is a click on a well that the hero then walked up to. The recharge time isn't recorded: 85 seconds is judged from the gaps between drinks. Computer players and heroes with several bodies have no drop.
 - **Being targeted.** Brackets in the enemy's colour close on a hero when an enemy player clicks them, to attack or with an ability. Computer players give no orders, so their heroes show neither cue.
 - **Deaths to come.** Heroes, bosses and buildings beat orange for a few seconds before they fall, because the replay already knows the moment. The hero's portrait beats too, then its rim fills up until they return. Minions and mercenaries turn orange just before they die.
 - **Crowds.** Markers that would overlap are moved apart, with a thread back to the hero's real place.
@@ -137,7 +137,7 @@ Replays from a newer game version than the viewer has been checked with still op
 | `js/pack.js` | Finds the game's own pictures and walls for a match, if you have taken them, and keeps a folder chosen on the page |
 | `js/text.js` | The words on screen, in the chosen language |
 | `js/app.js` | The clock and the controls |
-| `text/` | Words, map names and hero names for each language, as JSON |
+| `text/` | Words and the names of maps, heroes and heroics for each language, as JSON |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
 | `tools/` | Scripts that take pictures, words and event layouts from the game's files |
 
@@ -165,13 +165,17 @@ python3 tools/build_protocols.py path/to/heroprotocol protocols
 
 Once a replay from the new version plays correctly, raise `CHECKED_BUILD` in `js/decode/replay.js` to remove the notice.
 
-The words in `text/` are built from the game's own strings, so new heroes and maps get their official names in every language. Clone [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata) and run:
+The words in `text/` are built from the game's own strings, so new heroes and maps get their official names in every language. The cooldowns in `js/model/cooldowns.js` come from the same place. Clone [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata) and run:
 
 ```bash
 node tools/build_text.mjs path/to/heroesofthestorm_gamedata
 ```
 
-It lists any string it needs that the game no longer has. The few phrases the game doesn't have, such as the front page and the error messages, are in `tools/own_words.mjs`. They have not been checked by native speakers.
+```bash
+node tools/build_heroics.mjs path/to/heroesofthestorm_gamedata
+```
+
+The first lists any string it needs that the game no longer has. The few phrases the game doesn't have, such as the front page and the error messages, are in `tools/own_words.mjs`. They have not been checked by native speakers.
 
 ## Credits
 

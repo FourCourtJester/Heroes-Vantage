@@ -1,9 +1,9 @@
 // The panels around the map. Like the map, each is redrawn from the current time alone.
 import { BLUE, LOOPS_PER_SECOND, RED } from '../model/constants.js';
 import { clockText, killsAt, levelAt } from '../model/moment.js';
-import { heroName, mapName, t, writePage } from '../text.js';
+import { heroName, heroicName, mapName, t, writePage } from '../text.js';
 import { SLOTS, bannerKind, bannersAt, objectivesAt, planBanners } from './alerts.js';
-import { dressFace, make, write } from './dom.js';
+import { dressFace, heroicBadge, make, write } from './dom.js';
 import { emblem } from './emblems.js';
 import { monograms } from './monogram.js';
 import { portraitAt, portraits } from './portrait.js';
@@ -94,8 +94,8 @@ export class Hud {
       const pictured = dressFace(hex, player);
       const name = pictured ? '' : names[i];
       const mark = make('b', '', name);
-      const well = make('span', 'well');
-      hex.append(...LAYERS.map((name) => make('i', name)), mark, well);
+      const ult = heroicBadge(player);
+      hex.append(...LAYERS.map((name) => make('i', name)), mark, ult);
       const under = make('span', 'name', caption(player, pictured));
       if (under.textContent === player.name) {
         under.translate = false;
@@ -103,7 +103,7 @@ export class Hud {
       }
       button.append(hex, under);
       const seat = seats.indexOf(player) + 1;
-      button.title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}`;
+      const title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}`;
       button.addEventListener('click', () => this.onHero(player));
       const item = make('li');
       const lock = make('button', 'lock');
@@ -114,7 +114,7 @@ export class Hud {
       lock.addEventListener('click', () => this.onLock());
       item.append(button, lock);
       lists[player.team].append(item);
-      return { button, lock, hex, mark, well, name, set: {} };
+      return { button, lock, hex, mark, ult, name, title, set: {} };
     });
     for (const list of lists) writePage(list);
     this.heroes = portraits(model);
@@ -163,17 +163,27 @@ export class Hud {
       slot.button.classList.toggle('dead', now.dead);
       write(slot.mark, now.wait === null ? slot.name : String(now.wait));
       this.paint(slot, now, calm);
+      const ult = now.ult && this.heroicState(player.heroic, now.ult);
       const state = now.dead ? `, ${t('dead')}${now.wait === null ? '' : ` ${clockText(now.wait * LOOPS_PER_SECOND)}`}` : '';
-      const label = inFull(player) + state;
+      const label = [inFull(player) + state, ult].filter(Boolean).join('. ');
       if (slot.button.getAttribute('aria-label') !== label) slot.button.setAttribute('aria-label', label);
+      const title = now.ult ? `${slot.title}\n${heroicName(player.heroic)}` : slot.title;
+      if (slot.button.title !== title) slot.button.title = title;
     });
     this.objectives(loop, rate, calm);
     this.banners(loop, rate, calm);
     this.feed(loop, rate);
   }
 
+  /** A heroic in words: its name, and whether it is ready or in how long. */
+  heroicState(heroic, { ready, wait }) {
+    const name = heroicName(heroic);
+    if (ready) return `${name}, ${t('ready')}`;
+    return wait === null ? name : `${name}, ${clockText(wait * LOOPS_PER_SECOND)}`;
+  }
+
   /** Hands a portrait's state to the stylesheet, touching only what changed. */
-  paint({ hex, well, set }, now, calm) {
+  paint({ hex, ult, set }, now, calm) {
     const put = (name, value) => {
       const text = typeof value === 'number' ? value.toFixed(3) : value;
       if (set[name] === text) return;
@@ -193,9 +203,12 @@ export class Hud {
     // Without movement, the gold covers the portrait at once and fades.
     put('--rise', now.level === null ? 0 : calm ? 0.6 : now.level);
     put('--rise-lit', now.level === null ? 0 : calm ? 0.6 * (1 - now.level) : Math.min(1, (1 - now.level) * 3));
-    well.hidden = now.well === null;
-    well.classList.toggle('full', now.well === 1);
-    put('--well', now.well ?? 0);
+    ult.hidden = now.ult === null;
+    if (!now.ult) return;
+    ult.classList.toggle('ready', now.ult.ready);
+    ult.classList.toggle('spent', now.ult.known && !now.ult.ready);
+    put('--ult', now.ult.back);
+    write(ult.lastChild, now.ult.wait === null ? '' : String(now.ult.wait));
   }
 
   /** Lines stay up for the same time on the wall clock however fast the match runs. */

@@ -1,6 +1,7 @@
 // Works out which of a player's abilities is their heroic. The replay numbers abilities but
 // does not name them; it does say when each talent was picked, and the fourth is the heroic.
 import { LOOPS_PER_SECOND } from './constants.js';
+import { CHANGES, COOLDOWNS } from './cooldowns.js';
 
 /** Presses closer together than this are one use: recasts, charges, a second try. */
 export const ONE_USE = 5 * LOOPS_PER_SECOND;
@@ -8,6 +9,8 @@ const GENERIC = 100; // as in fights.js
 const PRACTISED = 8; // uses that make an ability one of the hero's own
 const KIN = 12; // a hero's abilities are numbered about this near each other
 const SLOW = 60 * LOOPS_PER_SECOND; // a usual wait between uses of a heroic
+const PULSE_BOMB = 'TracerPulseBomb'; // the one heroic that is not a talent
+const PULSE_SECONDS = 30; // it fills up by dealing damage, which takes longer than this
 const STRAY = [40 * LOOPS_PER_SECOND, 400 * LOOPS_PER_SECOND]; // the wait expected of a far number
 
 /** Which talent is the heroic. */
@@ -78,4 +81,61 @@ function usualWait(loops) {
   }
   waits.sort((a, b) => a - b);
   return waits[waits.length >> 1] ?? 0;
+}
+
+/** The heroic a player took and when, as {name, loop}, or null while there is none. */
+export function takenHeroic(talents) {
+  if (talents[0]?.name.startsWith('Tracer')) return { name: PULSE_BOMB, loop: 0 };
+  return talents[pickOf(talents[0]?.name)] ?? null;
+}
+
+/** What the game has this heroic at by `loop`, talents counted. Null if it is always at work. */
+function termsAt({ name }, talents, loop) {
+  if (!COOLDOWNS[name]) return null;
+  let [seconds, holds = 1, first = 1] = COOLDOWNS[name];
+  for (const talent of talents) {
+    const change = talent.loop <= loop && CHANGES[talent.name]?.[name];
+    if (!change) continue;
+    seconds += change.seconds ?? 0;
+    holds += change.charges ?? 0;
+  }
+  return { wait: seconds * LOOPS_PER_SECOND, holds, first };
+}
+
+/**
+ * When a heroic was used up. The replay does not say when one is ready again, so that goes by
+ * the game's own cooldown; but whatever cut it short, the next use proves that it was ready.
+ * @param taken from `takenHeroic`
+ * @param uses the casts of it, sorted; a use soon after another is marked `again`
+ * @returns [{loop, until, sure}], `sure` being false when it may take longer than `until`,
+ *   or null for one that is always at work
+ */
+export function spentTimes(taken, talents, uses) {
+  if (taken.name === PULSE_BOMB) {
+    return uses.filter((u) => !u.again).map(({ loop }) => ({ loop, until: loop + PULSE_SECONDS * LOOPS_PER_SECOND, sure: false }));
+  }
+  const terms = termsAt(taken, talents, taken.loop);
+  if (!terms) return null;
+  const spent = [];
+  let ready = terms.first;
+  let next = ready < terms.holds ? taken.loop + terms.wait : Infinity; // when one more comes back
+  for (const { loop, again } of uses) {
+    const { wait, holds } = termsAt(taken, talents, loop);
+    // Only those that are saved up can be used twice in a moment. Otherwise it is one use.
+    if (again && holds === 1) continue;
+    if (ready < holds && next === Infinity) next = loop; // a talent has just made room for more
+    while (ready < holds && next <= loop) {
+      ready++;
+      next = ready < holds ? next + wait : Infinity;
+    }
+    if (!ready) {
+      spent.at(-1).until = loop;
+      ready = 1;
+      next = Infinity;
+    }
+    ready--;
+    if (next === Infinity) next = loop + wait;
+    if (!ready) spent.push({ loop, until: next, sure: true });
+  }
+  return spent;
 }

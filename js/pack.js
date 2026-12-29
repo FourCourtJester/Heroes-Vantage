@@ -37,10 +37,18 @@ export async function openPack() {
 
 const faceOf = (unit) => unit?.portrait ?? unit?.icon ?? null;
 
+/** The icon of a heroic, by the name the model gives it: that of a talent, or for Tracer an ability. */
+const heroicIcon = ({ talents, heroes }, name) =>
+  talents?.[name] ?? heroes.Tracer?.abilities?.find((a) => a.id === name)?.icon ?? null;
+const heroicsOf = ([id, { talents = [] }]) =>
+  id === 'Tracer' ? ['TracerPulseBomb'] : talents.filter(([, tier]) => tier === (id === 'Varian' ? 2 : 4)).map(([name]) => name);
+
 /** Every file the viewer has a use for, which is far less than a pack holds. */
-export function useful({ heroes, units, maps }) {
+export function useful(manifest) {
+  const { heroes, units, maps } = manifest;
   const files = [
     ...Object.values(heroes).map((hero) => hero.portrait),
+    ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
     ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
   ];
@@ -104,14 +112,18 @@ export async function groundFor(pack, map) {
   return found ? { bytes: new Uint8Array(await found.arrayBuffer()), size: { w, h } } : null;
 }
 
-/** The files a match needs: a face for each hero and body, and the ground. */
+/** The files a match needs: a face for each hero and body, their heroics, and the ground. */
 export function wanted(manifest, { map, players }) {
   return {
     minimap: placeOf(manifest, map)?.minimap ?? null,
-    players: players.map(({ heroId, bodies }) => {
+    players: players.map(({ heroId, bodies, heroic }) => {
       const face = manifest.heroes[heroId]?.portrait ?? null;
       const own = ({ label }) => faceOf(manifest.units[VIKING_UNITS[label]]);
-      return { face, bodies: bodies.map((body) => own(body) ?? (body.label ? null : face)) };
+      return {
+        face,
+        bodies: bodies.map((body) => own(body) ?? (body.label ? null : face)),
+        heroic: heroic ? heroicIcon(manifest, heroic.name) : null,
+      };
     }),
   };
 }
@@ -146,7 +158,9 @@ export async function artFor(pack, model) {
   const get = (file) => load(pack, file, made);
   const [ground, ...faces] = await Promise.all([
     get(minimap?.file),
-    ...players.map(async ({ face, bodies }) => ({ face: await get(face), bodies: await Promise.all(bodies.map(get)) })),
+    ...players.map(async ({ face, bodies, heroic }) => ({
+      face: await get(face), bodies: await Promise.all(bodies.map(get)), heroic: await get(heroic),
+    })),
   ]);
   const release = () => {
     lent.forEach((url) => URL.revokeObjectURL(url));

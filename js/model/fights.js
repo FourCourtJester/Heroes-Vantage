@@ -11,7 +11,8 @@ const GENERIC = 100; // abilities numbered below this are shared ones: taunts, i
  * @param players [{team, deaths, bodies, commands, heroic}], `bodies` being how many heroes they
  *   have and `heroic` the number of their heroic ability, if known
  * @returns {casts, threats}, both sorted by loop and naming heroes as [player, body].
- *   casts: {loop, by, x?, y?, on?, heroic?} where (x, y) is the spot aimed at and `on` the hero
+ *   casts: {loop, by, x?, y?, on?, heroic?, again?} where (x, y) is the spot aimed at, `on` the
+ *     hero, and `again` marks a heroic pressed soon after its last use
  *   threats: {loop, on, team} where `team` is the side taking aim
  */
 export function findFights(heroes, players) {
@@ -37,7 +38,7 @@ export function findFights(heroes, players) {
       if (c.kind === 'aim') Object.assign(cast, { x: c.x, y: c.y });
       if (on) cast.on = on;
       if (c.link === heroic) {
-        if (c.loop - unleashed > ONE_USE) cast.heroic = true;
+        cast[c.loop - unleashed > ONE_USE ? 'heroic' : 'again'] = true;
         unleashed = c.loop;
       }
       casts.push(cast);
