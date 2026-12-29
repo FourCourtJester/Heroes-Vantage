@@ -7,7 +7,7 @@ import { inflateSync } from 'node:zlib';
 import { useful, wanted } from '../js/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
-import { idAmong, placeMinimap, readBushes, readGround } from '../tools/extract/maps.mjs';
+import { idAmong, placeMinimap, readBushes, readGround, readMap } from '../tools/extract/maps.mjs';
 import { Source, asLocal, standIn } from '../tools/extract/source.mjs';
 
 /** A DDS of one 4 by 4 block. */
@@ -188,4 +188,9 @@ test('the game is opened through a stand-in, so that it is never written to', { 
   } finally {
     for (const made of [game, folder]) if (made) rmSync(made, { recursive: true, force: true });
   }
+});
+
+test('a one-line note among the maps is passed over, and a broken map is not', () => {
+  assert.equal(readMap(Buffer.from('Standard Data: Teams01.StormMod')), null);
+  assert.throws(() => readMap(Buffer.alloc(64)));
 });

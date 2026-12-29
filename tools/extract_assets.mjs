@@ -94,7 +94,7 @@ export async function extract({ source, out, also = null, say = () => {} }) {
   }
 
   const files = source.list(/\.(s2ma|stormmap)$/);
-  say(`Reading ${files.length} battleground files`);
+  say(`Looking for battlegrounds in ${files.length} files`);
   for (const path of files) {
     let bytes;
     let map;
@@ -105,7 +105,7 @@ export async function extract({ source, out, also = null, say = () => {} }) {
       missing.set(path, error.message);
       continue;
     }
-    for (const problem of map.problems) missing.set(path, problem);
+    if (!map) continue;
     const hash = createHash('sha256').update(bytes).digest('hex'); // what a replay calls the map by
     if (manifest.mapFiles[hash]) continue;
     const title = map.titles.enus ?? Object.values(map.titles)[0] ?? hash.slice(0, 8);
@@ -123,8 +123,10 @@ export async function extract({ source, out, also = null, say = () => {} }) {
     if (map.preview) entry.preview = save(`maps/${key}/preview.png`, writePng(map.preview));
     if (map.select) entry.select = save(`maps/${key}/select.png`, map.select);
     const loading = art.maps[id] ?? map.loading;
-    const screen = loading && (await take(loading));
+    const own = loading && !source.picture(loading) && map.own(loading);
+    const screen = own ? save(`maps/${key}/loading.png`, writePng(own)) : loading && (await take(loading));
     if (screen) entry.loading = screen;
+    for (const problem of map.problems) missing.set(path, problem);
     manifest.maps[key] = entry;
     manifest.mapFiles[hash] = key;
     for (const name of Object.values(map.titles)) manifest.titles[name.toLowerCase()] ??= key;
@@ -165,7 +167,7 @@ async function main() {
     const { manifest, missing, pictures } = await extract({ source, out, also, say: (text) => console.log(`${text}…`) });
     const maps = Object.values(manifest.maps);
     console.log(`\nDone: ${pictures} pictures, and ${maps.length} battlegrounds, ${maps.filter((m) => m.minimap).length} with a minimap, in ${resolve(out)}`);
-    if (missing.length) console.log(`${missing.length} things could not be had; missing.txt there lists them.`);
+    if (missing.length) console.log(`${missing.length} pictures the game names could not be had, which is normal for a few; missing.txt there lists them.`);
   } finally {
     source.close?.();
   }

@@ -6,15 +6,23 @@ import { readImage } from './image.mjs';
 
 const nameOf = (path) => path.slice(path.lastIndexOf('\\') + 1);
 
-/** What one map archive holds. `problems` says what could not be read. */
+const NOTE = 'Standard Data:'; // all that some of the files say, and then a name
+
+/**
+ * What one map archive holds. `problems` says what could not be read. Null for the files among
+ * the maps that are not one: the parts that maps share, and notes of one line.
+ */
 export function readMap(bytes) {
+  if (bytes.toString('latin1', 0, NOTE.length) === NOTE) return null;
   const archive = new MPQArchive(new Uint8Array(bytes).buffer, { inflate: (data) => inflateSync(data) });
   const read = (path) => {
     const found = path && archive.readFile(path);
     return found ? Buffer.from(found) : null;
   };
+  const about = read('MapInfo');
+  if (!about) return null;
   const files = read('(listfile)')?.toString('utf8').split(/\r?\n/).filter(Boolean) ?? [];
-  const find = (pattern) => files.find((path) => pattern.test(nameOf(path)));
+  const find = (fits) => files.find((path) => fits(nameOf(path)));
 
   const titles = {};
   for (const path of files) {
@@ -22,10 +30,10 @@ export function readMap(bytes) {
     const title = locale && read(path)?.toString('utf8').match(/^DocInfo\/Name=(.+?)\s*$/m)?.[1];
     if (title) titles[locale.toLowerCase()] = title.replace(/<[^>]*>/g, '');
   }
-  const info = readInfo(read('MapInfo'));
+  const info = readInfo(about);
   const problems = [];
-  const picture = (what, pattern) => {
-    const path = find(pattern);
+  const picture = (what, fits) => {
+    const path = find(fits);
     if (!path) return null;
     try {
       return readImage(read(path));
@@ -34,8 +42,8 @@ export function readMap(bytes) {
       return null;
     }
   };
-  const minimap = picture('minimap', /^customminimap\.dds$/i);
-  const [walls, outside, opaque] = ['Pcl', 'Pnp', 'Vbl'].map((name) => read(find(new RegExp(`^CellAttribute_${name}$`))));
+  const minimap = picture('minimap', (name) => /^customminimap\.(dds|tga)$/i.test(name));
+  const [walls, outside, opaque] = ['Pcl', 'Pnp', 'Vbl'].map((name) => read(find((file) => file === `CellAttribute_${name}`)));
   return {
     titles,
     size: [info.width, info.height],
@@ -44,8 +52,13 @@ export function readMap(bytes) {
     minimap,
     place: minimap && placeMinimap(minimap, info, [walls, outside]),
     ground: readGround(info, walls, outside, opaque, readBushes(info, read('Objects')?.toString('utf8'))),
-    preview: picture('preview', /^ReplaysPreviewImage\.tga$/i),
-    select: readPng(read(find(/^Storm_UI_Gamemode_MapSelect_.*\.png$/i))),
+    preview: picture('preview', (name) => /^ReplaysPreviewImage\.tga$/i.test(name)),
+    /** A picture the map brings along itself, by the name the game's tables give it. */
+    own: (reference) => {
+      const wanted = nameOf(reference).toLowerCase();
+      return picture(wanted, (name) => name.toLowerCase() === wanted);
+    },
+    select: readPng(read(find((name) => /^Storm_UI_Gamemode_MapSelect_.*\.png$/i.test(name)))),
     problems,
   };
 }
