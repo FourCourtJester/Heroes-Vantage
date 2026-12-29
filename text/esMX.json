@@ -87,6 +87,9 @@
   "core.lost": "Núcleo destruido",
   "wipe": "Todos los héroes asesinados",
   "guard.trooper": "Soldado de asalto",
+  "general.VanndarStormpike": "Vanndar Pico Tormenta",
+  "general.DrekThar": "Drek'Thar",
+  "about.general": "Obtiene una bonificación de Armadura por cada fortaleza aliada en pie",
   "point": "Punto de captura",
   "about.watch": "Capturar una torre de vigilancia le otorga a tu equipo visión sobre el área cercana.",
   "lane.top": "Superior",
@@ -205,7 +208,12 @@
   "about.fell": "Destruido en el {time}",
   "about.since": "Desde el {time}",
   "about.last": "Última captura en el {time}",
-  "about.unrecorded": "Las repeticiones no registran cuánto daño ha sufrido."
+  "about.beaten": "Derrotado en el {time}",
+  "about.shielded": "Invulnerable hasta que caigan todos los fuertes y fortalezas de una línea",
+  "about.whole": "Probablemente con toda la vida",
+  "about.hurt": "Probablemente dañado",
+  "about.critical": "Probablemente en estado crítico",
+  "about.estimate": "Estimado según los ataques recibidos: las repeticiones no registran su vida."
  },
  "maps": {
   "AlteracPass": "Paso de Alterac",

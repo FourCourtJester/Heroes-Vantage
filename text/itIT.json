@@ -87,6 +87,9 @@
   "core.lost": "Nucleo distrutto",
   "wipe": "Tutti gli eroi uccisi",
   "guard.trooper": "Truppa d'assalto",
+  "general.VanndarStormpike": "Vanndar Piccatonante",
+  "general.DrekThar": "Drek'Thar",
+  "about.general": "Fornisce un bonus alla resistenza per ogni fortezza alleata che resiste.",
   "point": "Punto di conquista",
   "about.watch": "Conquistare una torre di guardia fornisce visuale sull'area circostante.",
   "lane.top": "Alto",
@@ -205,7 +208,12 @@
   "about.fell": "Distrutto a {time}",
   "about.since": "Da {time}",
   "about.last": "Ultima conquista a {time}",
-  "about.unrecorded": "I replay non registrano quanti danni ha subito."
+  "about.beaten": "Sconfitto a {time}",
+  "about.shielded": "Invulnerabile finché non cadono tutti i forti e le fortezze di una corsia",
+  "about.whole": "Probabilmente illeso",
+  "about.hurt": "Probabilmente danneggiato",
+  "about.critical": "Probabilmente in condizioni critiche",
+  "about.estimate": "Stima basata sugli attacchi subiti: i replay non ne registrano la salute."
  },
  "maps": {
   "AlteracPass": "Passo d'Alterac",

@@ -4,7 +4,7 @@ const NOT_DRAWN =
   /Globe|Dummy|Missile|Blocker|Sconce|Tracker|Camera|Destroyed|Cocoon|Zerged|Preview|Warning|Icon(?!A$|B$|C$)/;
 
 const STRUCTURES = [
-  [/^\w*Core$/, 'core'],
+  [/^\w*Core$|^VanndarStormpike$|^DrekThar$/, 'core'], // the two generals of Alterac Pass
   [/^Town.*TownHallL3/, 'keep'],
   [/^Town.*TownHall/, 'fort'],
   [/CannonTower/, 'tower'],

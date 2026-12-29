@@ -10,6 +10,7 @@ import { buildTrack, paceOf } from './movement.js';
 import { deathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats } from './objectives.js';
 import { coreHealth } from './shots.js';
+import { sieges } from './siege.js';
 import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
@@ -456,6 +457,10 @@ function assemble(replay, ctx, input, walls = null) {
       sappers: all.filter((u) => /^MercGoblinSapperLaner/.test(u.type) && u.died !== null)
         .map((u) => ({ loop: u.died, team: u.team, x: u.points.at(-2), y: u.points.at(-1) })),
     });
+  } else if (!ctx.telling.some((u) => u.type === 'ScoringAltar')) { // old replays don't name their map
+    const halls = [BLUE, RED].map((t) => all.find((u) => u.structure === 'core' && u.team === t));
+    model.sieges = sieges(model, ctx.players.map((p) =>
+      input.get(p).filter((c) => c.unit && c.unit === halls[1 - p.team]).map((c) => c.loop)));
   }
   model.events = announce(model, events, ctx.records);
   const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;

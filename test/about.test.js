@@ -15,12 +15,25 @@ test('a building stands until it falls, and nothing tells that it will', () => {
   assert.deepEqual(aboutAt(model(), fort, 300 * S).lines, [{ key: 'about.fell', at: 300 * S }]);
 });
 
-test('a core says so when nobody can tell its health', () => {
-  const core = building('core', 0);
-  const { health, lines } = aboutAt(model(), core, 100 * S);
-  assert.equal(health, null);
-  assert.ok(lines.some((l) => l.key === 'about.unrecorded'));
-  assert.equal(coreAt(model(), core, 100 * S), null);
+test('a core tells how it stands, and that this is an estimate', () => {
+  const core = building('core', 0, { died: 500 * S });
+  const siege = { open: 200 * S, states: [{ loop: 300 * S, state: 'hurt' }, { loop: 400 * S, state: 'critical' }] };
+  const played = model({ sieges: [siege, null] });
+  const at = (seconds) => aboutAt(played, core, seconds * S);
+  assert.deepEqual([199, 200, 300, 400, 500].map((s) => at(s).lines[0].key),
+    ['about.shielded', 'about.whole', 'about.hurt', 'about.critical', 'about.fell']);
+  assert.ok(!at(199).texts.includes('about.estimate'));
+  assert.ok(at(200).texts.includes('about.estimate'));
+  assert.equal(coreAt(played, core, 400 * S), null);
+  assert.deepEqual(aboutAt(model(), core, 100 * S).lines, []);
+});
+
+test('a general of Alterac Pass goes by his name', () => {
+  const played = model({ map: { id: 'AlteracPass' }, sieges: [{ open: 0, states: [] }, null] });
+  const { title, lines, texts } = aboutAt(played, building('core', 0, { type: 'DrekThar' }), 100 * S);
+  assert.equal(title, 'general.DrekThar');
+  assert.deepEqual(lines, [{ key: 'about.whole' }]);
+  assert.deepEqual(texts, ['about.estimate', 'about.core.alterac', 'about.general']);
 });
 
 test('a town that changes hands leaves one card, not two', () => {

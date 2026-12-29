@@ -87,6 +87,9 @@
   "core.lost": "핵 파괴됨",
   "wipe": "모든 영웅 처치",
   "guard.trooper": "돌격대원",
+  "general.VanndarStormpike": "반다르 스톰파이크",
+  "general.DrekThar": "드렉타르",
+  "about.general": "아군 성채 하나당 방어력 증가",
   "point": "점령 지점",
   "about.watch": "감시탑을 점령하면 아군이 주위 지역의 시야를 확보할 수 있습니다.",
   "lane.top": "상단",
@@ -205,7 +208,12 @@
   "about.fell": "{time}에 파괴됨",
   "about.since": "{time}부터",
   "about.last": "마지막 점령 {time}",
-  "about.unrecorded": "리플레이에는 피해 정도가 기록되지 않습니다."
+  "about.beaten": "{time}에 처치됨",
+  "about.shielded": "한 공격로의 요새와 성채가 모두 파괴될 때까지 무적",
+  "about.whole": "생명력이 가득 찬 것으로 추정",
+  "about.hurt": "피해를 입은 것으로 추정",
+  "about.critical": "치명적인 피해를 입은 것으로 추정",
+  "about.estimate": "받은 공격으로 추정한 값입니다. 리플레이에는 생명력이 기록되지 않습니다."
  },
  "maps": {
   "AlteracPass": "알터랙 고개",

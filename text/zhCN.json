@@ -87,6 +87,9 @@
   "core.lost": "核心已被摧毁",
   "wipe": "所有英雄已阵亡",
   "guard.trooper": "突击兵",
+  "general.VanndarStormpike": "范达尔·雷矛",
+  "general.DrekThar": "德雷克塔尔",
+  "about.general": "每存在一个友方要塞获得护甲加成",
   "point": "占领点",
   "about.watch": "占领在微缩地图上标出的瞭望塔可以为你的队伍提供周围环境的视野。",
   "lane.top": "上路",
@@ -205,7 +208,12 @@
   "about.fell": "于 {time} 被摧毁",
   "about.since": "自 {time} 起",
   "about.last": "上次占领于 {time}",
-  "about.unrecorded": "录像不会记录其受损程度。"
+  "about.beaten": "于 {time} 被击败",
+  "about.shielded": "在一条路线的所有堡垒和要塞被摧毁前无敌",
+  "about.whole": "生命值可能全满",
+  "about.hurt": "可能已受损",
+  "about.critical": "可能已严重受损",
+  "about.estimate": "根据受到的攻击估算：录像不会记录其生命值。"
  },
  "maps": {
   "AlteracPass": "奥特兰克战道",

@@ -2,6 +2,7 @@
 // As everywhere, the time alone decides, and nothing that is still to come is given away.
 import { LOOPS_PER_SECOND } from './constants.js';
 import { campUp, latest, teamAt } from './moment.js';
+import { GENERALS, siegeAt } from './siege.js';
 
 // How long a camp stays empty once it is taken, for when the replay does not get to its return.
 const RETURN = { 'camp.boss': 297, 'camp.bruiser': 237 };
@@ -55,22 +56,27 @@ function aboutStructure(model, s, loop) {
   const team = teamAt(s, Math.min(loop, s.died ?? loop));
   const card = { title: s.kind, team, health: null, lines: [], texts: [] };
   const towers = !!model.cores;
+  const general = GENERALS.has(s.type);
+  if (general) card.title = `general.${s.type}`;
   if (gone(s, loop)) {
     // A town of Towers of Doom does not stay down: the other team has one there at once.
     const heir = towers && model.structures.some((o) => o !== s && o.kind === s.kind && o.x === s.x && o.y === s.y && o.born <= loop && !gone(o, loop));
     if (heir) return null;
-    card.lines.push({ key: 'about.fell', at: s.died });
+    card.lines.push({ key: general ? 'about.beaten' : 'about.fell', at: s.died });
     return card;
   }
   const taken = latest(s.owners.filter((o) => o.team !== null), loop)?.loop ?? (s.born > model.gates ? s.born : null);
   card.lines.push(taken === null ? { key: 'about.standing' } : { key: 'about.since', at: taken });
   if (s.kind === 'core') {
+    card.lines = [];
+    const state = siegeAt(model, s, loop);
     if (towers) {
       const { max, hits } = model.cores[s.team];
       card.health = { left: latest(hits, loop)?.left ?? max, max };
-      card.lines = [];
-    } else card.lines.push({ key: 'about.unrecorded' });
-    card.texts.push(towers ? 'about.core.towers' : model.map.id === 'AlteracPass' ? 'about.core.alterac' : 'about.core');
+    } else if (state) card.lines.push({ key: `about.${state}` });
+    if (state && state !== 'shielded') card.texts.push('about.estimate');
+    if (general) card.texts.push('about.core.alterac', 'about.general');
+    else card.texts.push(towers ? 'about.core.towers' : 'about.core');
   } else if (s.kind === 'fort') card.texts.push(towers ? 'about.town' : 'about.fort');
   else if (s.kind === 'keep') card.texts.push('about.keep');
   return card;

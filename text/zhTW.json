@@ -87,6 +87,9 @@
   "core.lost": "核心已摧毀",
   "wipe": "所有英雄全滅",
   "guard.trooper": "突擊兵",
+  "general.VanndarStormpike": "范達爾‧雷矛",
+  "general.DrekThar": "德雷克塔爾",
+  "about.general": "每座友方要塞未被摧毀，可獲得額外的護甲",
   "point": "佔領平台",
   "about.watch": "佔領監視塔，可以讓你的隊伍獲得它周圍的視野。",
   "lane.top": "上路",
@@ -205,7 +208,12 @@
   "about.fell": "於 {time} 被摧毀",
   "about.since": "自 {time} 起",
   "about.last": "上次佔領於 {time}",
-  "about.unrecorded": "戰鬥錄影不會記錄其受損程度。"
+  "about.beaten": "於 {time} 被擊敗",
+  "about.shielded": "在一條路線的所有堡壘和要塞被摧毀前無敵",
+  "about.whole": "生命值可能全滿",
+  "about.hurt": "可能已受損",
+  "about.critical": "可能已嚴重受損",
+  "about.estimate": "根據受到的攻擊估算：戰鬥錄影不會記錄其生命值。"
  },
  "maps": {
   "AlteracPass": "奧特蘭克隘口",

@@ -122,6 +122,11 @@ const FROM_GAME = {
     wipe: 'Param/Value/lib_PEB1_362DF7D1',
   },
   [map('volskayadata')]: { 'guard.trooper': 'Unit/Name/MercSiegeTrooperDefender' },
+  [map('alteracpass')]: {
+    'general.VanndarStormpike': 'Unit/Name/VanndarStormpike',
+    'general.DrekThar': 'Unit/Name/DrekThar',
+    'about.general': 'Alterac/General/TIP/Info',
+  },
   'heroesbrawlmods/arenamodemods/trialgrounds.stormmod': { point: 'CapturePoint' },
   'heroes.stormmod/base.stormmaps/maps/heroes/singleplayermaps/startingexperience/tutorial01.stormmap': {
     'about.watch': 'Param/Value/DB7185A9',

@@ -87,6 +87,9 @@
   "core.lost": "Núcleo destruído",
   "wipe": "Todos os Heróis foram abatidos",
   "guard.trooper": "Soldado de Assalto",
+  "general.VanndarStormpike": "Vanndar Lançatroz",
+  "general.DrekThar": "Drek'Thar",
+  "about.general": "Ganha bônus de armadura para cada Bastilha aliada de pé",
   "point": "Ponto de Captura",
   "about.watch": "Conquiste a Torre de Vigia para conceder à sua equipe visão da área ao redor.",
   "lane.top": "Topo",
@@ -205,7 +208,12 @@
   "about.fell": "Destruído aos {time}",
   "about.since": "Desde {time}",
   "about.last": "Última captura aos {time}",
-  "about.unrecorded": "Os replays não registram o quanto ele foi danificado."
+  "about.beaten": "Derrotado aos {time}",
+  "about.shielded": "Invulnerável até que caiam todos os fortes e bastilhas de uma rota",
+  "about.whole": "Provavelmente com a vida cheia",
+  "about.hurt": "Provavelmente danificado",
+  "about.critical": "Provavelmente em estado crítico",
+  "about.estimate": "Estimativa com base nos ataques sofridos: os replays não registram a vida."
  },
  "maps": {
   "AlteracPass": "Garganta de Alterac",

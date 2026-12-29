@@ -87,6 +87,9 @@
   "core.lost": "Idole détruite",
   "wipe": "Héros éradiqués",
   "guard.trooper": "Unité d’assaut",
+  "general.VanndarStormpike": "Vanndar Foudrepique",
+  "general.DrekThar": "Drek’Thar",
+  "about.general": "Obtient un bonus d’armure pour chaque bastion allié toujours debout.",
   "point": "Point de capture",
   "about.watch": "Prendre le contrôle d’une tour de guet révèle la zone environnante pour votre équipe.",
   "lane.top": "Haut",
@@ -205,7 +208,12 @@
   "about.fell": "Détruit à {time}",
   "about.since": "Depuis {time}",
   "about.last": "Dernière capture à {time}",
-  "about.unrecorded": "Les replays n’enregistrent pas les dégâts qu’il a subis."
+  "about.beaten": "Vaincu à {time}",
+  "about.shielded": "Invulnérable tant que chaque voie garde un fort ou un bastion",
+  "about.whole": "Probablement indemne",
+  "about.hurt": "Probablement endommagé",
+  "about.critical": "Probablement dans un état critique",
+  "about.estimate": "Estimation d’après les attaques subies : les replays n’enregistrent pas ses points de vie."
  },
  "maps": {
   "AlteracPass": "La passe d’Alterac",

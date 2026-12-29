@@ -87,6 +87,9 @@
   "core.lost": "Core Destroyed",
   "wipe": "All Heroes Slain",
   "guard.trooper": "Assault Trooper",
+  "general.VanndarStormpike": "Vanndar Stormpike",
+  "general.DrekThar": "Drek'Thar",
+  "about.general": "Gains bonus Armor for each allied Keep standing",
   "point": "Capture Point",
   "about.watch": "Securing a Watch Tower grants your team vision of the surrounding area.",
   "lane.top": "Top",
@@ -205,7 +208,12 @@
   "about.fell": "Destroyed at {time}",
   "about.since": "Since {time}",
   "about.last": "Last captured at {time}",
-  "about.unrecorded": "Replays don’t record how damaged it is."
+  "about.beaten": "Defeated at {time}",
+  "about.shielded": "Invulnerable until every fort and keep in one lane is destroyed",
+  "about.whole": "Probably at full health",
+  "about.hurt": "Probably damaged",
+  "about.critical": "Probably critically damaged",
+  "about.estimate": "Estimated from the attacks on it: replays don’t record its health."
  },
  "maps": {
   "AlteracPass": "Alterac Pass",

@@ -87,6 +87,9 @@
   "core.lost": "Die Zitadelle wurde zerstört",
   "wipe": "Alle Helden wurden getötet",
   "guard.trooper": "Jetkämpfer",
+  "general.VanndarStormpike": "Vanndar Sturmlanze",
+  "general.DrekThar": "Drek'Thar",
+  "about.general": "Erhöht die Panzerung für jede existierende verbündete Festung.",
   "point": "Kontrollpunkt",
   "about.watch": "Wenn du einen Beobachtungspunkt einnimmst, gibt er deinem Team Sicht auf das umliegende Gebiet.",
   "lane.top": "Oben",
@@ -205,7 +208,12 @@
   "about.fell": "Zerstört bei {time}",
   "about.since": "Seit {time}",
   "about.last": "Zuletzt erobert bei {time}",
-  "about.unrecorded": "Replays speichern nicht, wie stark er beschädigt ist."
+  "about.beaten": "Besiegt bei {time}",
+  "about.shielded": "Unverwundbar, bis alle Forts und Festungen einer Lane zerstört sind",
+  "about.whole": "Vermutlich volles Leben",
+  "about.hurt": "Vermutlich beschädigt",
+  "about.critical": "Vermutlich schwer beschädigt",
+  "about.estimate": "Geschätzt nach den Angriffen darauf: Replays speichern das Leben nicht."
  },
  "maps": {
   "AlteracPass": "Alteracpass",

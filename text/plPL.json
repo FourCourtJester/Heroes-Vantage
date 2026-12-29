@@ -87,6 +87,9 @@
   "core.lost": "Baza zniszczona",
   "wipe": "Wszyscy bohaterowie zabici",
   "guard.trooper": "Szturmowiec",
+  "general.VanndarStormpike": "Vandar Gromdarda",
+  "general.DrekThar": "Drek'Tar",
+  "about.general": "Zyskuje premię do pancerza za każdą ocalałą twierdzę",
   "point": "Punkt przechwytywania",
   "about.watch": "Zajęcie strażnicy zapewnia twojej drużynie widoczność obszaru wokół niej.",
   "lane.top": "Góra",
@@ -205,7 +208,12 @@
   "about.fell": "Zniszczono o {time}",
   "about.since": "Od {time}",
   "about.last": "Ostatnio zdobyto o {time}",
-  "about.unrecorded": "Powtórki nie zapisują, jak bardzo jest uszkodzony."
+  "about.beaten": "Pokonano o {time}",
+  "about.shielded": "Niewrażliwy, dopóki nie padną wszystkie forty i twierdze na jednej z linii",
+  "about.whole": "Prawdopodobnie pełne zdrowie",
+  "about.hurt": "Prawdopodobnie uszkodzony",
+  "about.critical": "Prawdopodobnie w stanie krytycznym",
+  "about.estimate": "Szacunek na podstawie ataków: powtórki nie zapisują zdrowia."
  },
  "maps": {
   "AlteracPass": "Przełęcz Alterak",

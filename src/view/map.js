@@ -5,6 +5,7 @@ import {
   campUp, doom, heroesAt, nextDeath, pathAt, recent, ridingAt, teamAt, trackAt, warning,
 } from '../model/moment.js';
 import { clarity, eyesAt } from '../model/sight.js';
+import { siegeAt } from '../model/siege.js';
 import { spottedAt, veil } from '../model/stealth.js';
 import { nudges, placeLabels } from './crowd.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
@@ -26,6 +27,7 @@ const THREAT_LOOPS = 16;
 const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is averaged over
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
 const GHOST = 0.4; // how strongly the picked hero still shows where the fog hides them
+const HEART = { hurt: '#ffcf5c', critical: '#ff6a2b' }; // what glows inside a damaged core
 const SMALL = { minion: true, catapult: true, merc: true };
 const colour = (team) => (team === null ? GOLD : TEAM[team]);
 
@@ -231,7 +233,7 @@ export class MapView {
         ctx.fillStyle = '#7ff0d8';
         ctx.fill();
       } else {
-        this.stronghold(s.kind, x, y, team);
+        this.stronghold(s.kind, x, y, team, s.kind === 'core' ? siegeAt(model, s, loop) : null);
         this.dying(s.died, loop, 5, x, y, this.keepSize(s.kind));
         if (s.kind === 'core') this.health(coreAt(model, s, loop), x, y, this.keepSize(s.kind), team);
       }
@@ -256,15 +258,18 @@ export class MapView {
     return kind === 'keep' ? this.size(2.9, 10, 36) : this.size(2.4, 8.5, 30);
   }
 
-  stronghold(kind, x, y, team) {
+  /** `state` is how a core stands, if that can be told. */
+  stronghold(kind, x, y, team, state) {
     const { ctx } = this;
     const c = colour(team);
     const r = this.keepSize(kind);
-    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2);
-    glow.addColorStop(0, `${c}66`);
-    glow.addColorStop(1, `${c}00`);
+    // The light of a damaged core shows past the crowd around it.
+    const [light, far] = HEART[state] ? [HEART[state], r * 2.8] : [c, r * 2];
+    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, far);
+    glow.addColorStop(0, `${light}${HEART[state] ? 'aa' : '66'}`);
+    glow.addColorStop(1, `${light}00`);
     ctx.fillStyle = glow;
-    ctx.fillRect(x - r * 2, y - r * 2, r * 4, r * 4);
+    ctx.fillRect(x - far, y - far, far * 2, far * 2);
     ctx.fillStyle = team === null ? '#4a3d18' : TEAM_DEEP[team];
     ctx.lineWidth = Math.max(1.6, r * 0.1);
     ctx.strokeStyle = c;
@@ -272,12 +277,14 @@ export class MapView {
       polygon(ctx, x, y, r, 6, Math.PI / 6);
       ctx.fill();
       ctx.stroke();
-      polygon(ctx, x, y, r * 0.5, 6, Math.PI / 6);
-      ctx.fillStyle = '#fff';
-      ctx.shadowColor = c;
+      if (state === 'shielded') shield(ctx, x, y, r * 0.62);
+      else polygon(ctx, x, y, r * 0.5, 6, Math.PI / 6);
+      ctx.fillStyle = HEART[state] ?? '#fff';
+      ctx.shadowColor = HEART[state] ?? c;
       ctx.shadowBlur = r;
       ctx.fill();
       ctx.shadowBlur = 0;
+      if (HEART[state]) cracks(ctx, x, y, r, state === 'critical' ? 4 : 2);
       return;
     }
     battlement(ctx, x, y, r, kind === 'keep' ? 4 : 3);
@@ -656,6 +663,34 @@ function polygon(ctx, x, y, r, sides, turn) {
     ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
   }
   ctx.closePath();
+}
+
+/** A small heater shield: nothing gets at what stands behind it. */
+function shield(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x + r * 0.45, y - r * 0.68, x + r * 0.85, y - r * 0.68);
+  ctx.bezierCurveTo(x + r * 0.85, y + r * 0.25, x + r * 0.5, y + r * 0.75, x, y + r);
+  ctx.bezierCurveTo(x - r * 0.5, y + r * 0.75, x - r * 0.85, y + r * 0.25, x - r * 0.85, y - r * 0.68);
+  ctx.quadraticCurveTo(x - r * 0.45, y - r * 0.68, x, y - r);
+  ctx.closePath();
+}
+
+const CRACKS = [[-1.1, 0.16], [1.9, -0.14], [0.35, 0.18], [3.3, -0.16]]; // from where, and which way each bends
+
+/** Cracks from the rim of a core to its heart. */
+function cracks(ctx, x, y, r, count) {
+  ctx.beginPath();
+  for (const [a, bend] of CRACKS.slice(0, count)) {
+    for (const [far, turn] of [[0.98, 0], [0.76, bend], [0.6, -bend], [0.3, bend / 2]]) {
+      const at = [x + Math.cos(a + turn) * r * far, y + Math.sin(a + turn) * r * far];
+      if (far > 0.9) ctx.moveTo(...at);
+      else ctx.lineTo(...at);
+    }
+  }
+  ctx.strokeStyle = '#080514';
+  ctx.lineWidth = Math.max(1.4, r * 0.09);
+  ctx.stroke();
 }
 
 function battlement(ctx, x, y, r, teeth) {
