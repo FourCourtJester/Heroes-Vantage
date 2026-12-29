@@ -1,5 +1,6 @@
 // What each player told their hero to do, read from the replay's input log.
 import { FIXED } from './constants.js';
+import { Selection } from './selection.js';
 
 const MOVE = 24; // the ability behind a plain right click, where one is named at all
 const ATTACK = [26, 27]; // attack, or attack-move: the number depends on the build
@@ -19,13 +20,20 @@ const LINKS = [
  * Reads the input log. Aiming at a unit also records where that unit was, whoever it
  * belongs to; those sightings are added to the units in `ctx`.
  *
- * @returns Map of player -> commands [{loop, kind, x?, y?, foe?, link?, slot?, unit?}] in order, `kind` being
+ * @returns Map of player -> commands [{loop, kind, to, x?, y?, foe?, link?, slot?, unit?}] in order, `kind` being
  *   'go' | 'fight' (attack-move) | 'follow' (a unit) | 'aim' (an ability at a point or
  *   unit) | 'stop' | 'mount' | 'hearth' | 'cast' (an ability without a target). `link`
- *   and `slot` name the ability, and `unit` is its target.
+ *   and `slot` name the ability, `unit` is its target, and `to` lists the units selected.
  */
 export function readOrders(replay, ctx) {
   const input = new Map(ctx.players.map((p) => [p, []]));
+  const selections = new Map(ctx.players.map((p) => [p, new Selection()]));
+  const chosen = new Map(); // a selection's tags -> its units
+  const selected = (player) => {
+    const { tags } = selections.get(player);
+    if (!chosen.has(tags)) chosen.set(tags, tags.map((tag) => ctx.units.get(tag)).filter(Boolean));
+    return chosen.get(tags);
+  };
   const at = (point) => ({ x: point.x / FIXED, y: point.y / FIXED });
   const sighted = (target, loop, player) => {
     const unit = ctx.units.get(target.m_tag);
@@ -38,7 +46,8 @@ export function readOrders(replay, ctx) {
     for (const e of replay.gameEvents()) {
       const player = ctx.byUser.get(e.userId);
       if (!player) continue;
-      const add = (kind, rest) => input.get(player).push({ loop: e.loop, kind, ...rest });
+      selections.get(player).read(e);
+      const add = (kind, rest) => input.get(player).push({ loop: e.loop, kind, to: selected(player), ...rest });
       if (e.name === 'SCmdUpdateTargetPointEvent') {
         add('go', at(e.m_target));
       } else if (e.name === 'SCmdUpdateTargetUnitEvent') {

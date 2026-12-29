@@ -27,7 +27,7 @@ export const TELLING = new RegExp(`^(${[
   'ScoringAltar', 'ControlPointMinimap(Preview)?Icon[ABC]', 'VolskayaVehicle',
   'NukeTargetMinimap(Preview)?IconUnit', 'Warhead(Single|Double|Triple)',
   'Payload_Neutral(_Warning)?', 'ZergHiveControlBeacon', 'JungleCampIconUnit',
-  'GardenTerror', 'UnderworldSummonedBoss', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
+  'GardenTerror', 'UnderworldSummonedBoss', 'SoulEater', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
 ].join('|')})$`);
 
 const side = (id) => (id === 1 || id === 2 ? id - 1 : null);
@@ -215,11 +215,6 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
   });
   for (const r of seized) banner(r.loop, side(r.s.TeamID), temple(r.s.TempleID), 'temple', [{ team: side(r.s.TeamID) }]);
 
-  // Tomb of the Spider Queen
-  for (const r of told('SoulEatersSpawned')) {
-    if (side(r.s.TeamID) !== null) banner(r.loop, side(r.s.TeamID), `webweavers.${side(r.s.TeamID)}`, 'spider');
-  }
-
   // Towers of Doom
   const taken = told('Altar Captured').map((r) => ({ loop: r.loop, team: side(r.s['Firing Team']), worth: r.s['Towns Owned'] + 1 }));
   const spots = of(/^ScoringAltar$/).sort((a, b) => b.y - a.y || a.x - b.x);
@@ -235,18 +230,23 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
   }
 
   // Champions that rise for a team without any other record that every version keeps
-  for (const [pattern, key, emblem] of [
+  for (const [pattern, key, emblem, name] of [
     [/^GardenTerror$/, 'terror', 'terror'],
     [/^UnderworldSummonedBoss$/, 'golem', 'golem'],
     [/^(Alliance|Horde)Cavalry$/, 'cavalry', 'cavalry'],
+    [/^SoulEater$/, 'webweavers', 'spider', 'webweaver'],
   ]) {
     for (const team of [0, 1]) {
-      for (const wave of waves(of(pattern).filter((u) => u.team === team))) {
+      for (const wave of waves(of(pattern).filter((u) => u.team === team && !waiting(u)))) {
         const died = wave.map((u) => u.died ?? loops);
         banner(wave[0].born, team, `${key}.${team}`, emblem, [], place(wave[0]));
-        span(wave[0].born, Math.max(...died), `${key}.${team}`, emblem, { team });
+        span(wave[0].born, Math.max(...died), name ?? `${key}.${team}`, emblem, { team });
       }
     }
+  }
+  // Haunted Mines: before the golems rise, the game keeps their place with units off the map.
+  for (const [{ born, died }] of waves(of(/^UnderworldSummonedBoss$/).filter(waiting))) {
+    if (died !== null) span(born, died, 'golem', 'golem', { until: died });
   }
   for (const wave of waves(of(/^AVMinimapIcon$/).filter((u) => u.born > gates))) {
     span(wave[0].born, Math.max(...wave.map((u) => u.died ?? loops)), 'prison', 'cavalry', { marks: wave.map((u) => u.owners) });
@@ -257,6 +257,9 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
 }
 
 const temple = (id) => ([1, 2, 3].includes(id) ? `temple.${id}` : 'temple');
+
+/** Whether a unit only stands in, in the very corner of the map, for something yet to come. */
+export const waiting = (at) => !at.x && !at.y;
 
 /** Units that appear together, as lists in order of time. */
 function waves(units, gap = seconds(5)) {

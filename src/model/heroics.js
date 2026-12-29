@@ -11,6 +11,7 @@ const KIN = 12; // a hero's abilities are numbered about this near each other
 const SLOW = 60 * LOOPS_PER_SECOND; // a usual wait between uses of a heroic
 const PULSE_BOMB = 'TracerPulseBomb'; // the one heroic that is not a talent
 const PULSE_SECONDS = 30; // it fills up by dealing damage, which takes longer than this
+const HASTY = 0.5; // the least part of a heroic's cooldown that must lie between two uses of it
 const STRAY = [40 * LOOPS_PER_SECOND, 400 * LOOPS_PER_SECOND]; // the wait expected of a far number
 
 /** Which talent is the heroic. */
@@ -48,13 +49,18 @@ export function findHeroic(commands, talents) {
   const choose = (...lists) =>
     (lists.find((list) => list.length) ?? []).sort((a, b) => a.first - b.first)[0]?.link ?? null;
 
+  // Whatever is used again long before the heroic could be is something else.
+  const terms = termsAt(talents[pick], talents, from);
+  const least = terms?.holds === 1 ? terms.wait * HASTY : 0;
+  const patient = ({ link }) => waits(uses.get(link)).every((wait) => wait >= least);
+
   // The heroic is first used after it is picked, and mostly before the next talent.
   const fresh = debuts(from, to);
   const kin = fresh.filter((c) => c.near);
   const stray = fresh.filter((c) => !c.near && c.wait >= STRAY[0] && c.wait <= STRAY[1]);
   // Some players save it for longer. Later talents bring abilities too, so only the
   // hero's own numbers count by then.
-  const saved = debuts(to, Infinity).filter((c) => c.near);
+  const saved = debuts(to, Infinity).filter((c) => c.near && patient(c));
   const slow = (list) => list.filter((c) => c.wait >= SLOW);
   return choose(slow(kin), kin, stray, slow(saved), saved);
 }
@@ -73,14 +79,14 @@ function pulseBomb(commands) {
   return others.find(([link]) => Math.abs(link - blink[0]) <= KIN)?.[0] ?? null;
 }
 
+/** The waits between uses, shortest first. */
+const waits = (loops) =>
+  loops.slice(1).map((loop, i) => loop - loops[i]).filter((wait) => wait > ONE_USE).sort((a, b) => a - b);
+
 /** The middle one of the waits between uses, or 0 if it was used once. */
 function usualWait(loops) {
-  const waits = [];
-  for (let i = 1; i < loops.length; i++) {
-    if (loops[i] - loops[i - 1] > ONE_USE) waits.push(loops[i] - loops[i - 1]);
-  }
-  waits.sort((a, b) => a - b);
-  return waits[waits.length >> 1] ?? 0;
+  const sorted = waits(loops);
+  return sorted[sorted.length >> 1] ?? 0;
 }
 
 /** The heroic a player took and when, as {name, loop}, or null while there is none. */

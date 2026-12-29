@@ -46,6 +46,7 @@ const OBJECTIVES = {
   DocksPirateCaptain: ['site', 'blackheart'],
   DocksTreasureChest: ['pickup', 'chest'],
   UnderworldSummonedBoss: ['titan', 'golem'],
+  SoulEater: ['titan', 'webweaver'],
   AVMinimapIcon: ['site', 'prison'],
   AllianceCavalry: ['titan', 'cavalry.0'],
   HordeCavalry: ['titan', 'cavalry.1'],

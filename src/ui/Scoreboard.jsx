@@ -18,7 +18,7 @@ const useScores = (model) =>
   JSON.parse(useMoment((loop) => JSON.stringify(scoreAt(model, loop).map(({ kills, takedowns, deaths, globes, totals }, i) => {
     const { bodies } = model.players[i];
     return {
-      dead: bodies.length === 1 && !!deathAt(bodies[0].deaths, loop),
+      dead: bodies.length > 0 && bodies.every((b) => deathAt(b.deaths, loop)),
       values: { kills, assists: Math.max(0, takedowns - kills), deaths, globes },
       totals: totals && Object.fromEntries(FINAL.map((key) => [key, totals[key] ?? null])),
     };

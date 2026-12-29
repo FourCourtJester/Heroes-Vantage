@@ -6,6 +6,7 @@
 // that the track always passes through every recorded position.
 import { LOOPS_PER_SECOND, STEP } from './constants.js';
 import { isWall, nearestOpen } from './walls.js';
+import { onSameFloor, throughShafts } from './shafts.js';
 
 const RIDING = 1.3; // a mount's speed, against walking
 const MOUNT_LOOPS = 18; // spent standing while mounting up
@@ -151,11 +152,15 @@ function hearthLoop(a, b, commands, hall) {
  * @param pace     from paceOf
  * @param route    from makeRouter; without it heroes walk in straight lines
  * @param walls    from readWalls, when the viewer has the game's own
+ * @param shafts   from pairShafts, where the battleground has a second floor
  * @returns track: Float32Array of x, y pairs, one per STEP loops, NaN before the first
  *   anchor; rides: [[from, to], ...] loops spent mounted
  */
 export function buildTrack(hero, loops) {
-  const { anchors, commands = [], deaths = [], hall = null, pace = USUAL, route = null, walls = null } = hero;
+  const { deaths = [], hall = null, pace = USUAL, route = null, walls = null, shafts = [] } = hero;
+  const hearthed = (a, b) => hearthLoop(a, b, hero.commands ?? [], hall) !== null;
+  const anchors = throughShafts(hero.anchors, shafts, hearthed);
+  const commands = onSameFloor(hero.commands ?? [], anchors, shafts);
   const count = Math.floor(loops / STEP) + 1;
   const track = new Float32Array(count * 2).fill(NaN);
   const rides = [];
@@ -185,7 +190,7 @@ export function buildTrack(hero, loops) {
     const end = b ? b.loop : loops + 1;
     while (d < deaths.length && deaths[d].until <= a.loop) d++;
     const dead = d < deaths.length && deaths[d].loop <= a.loop;
-    if (dead || a.spawn) now = {};
+    if (dead || a.spawn || a.shaft) now = {}; // orders given up there lead nowhere down here
     if (dead || b?.spawn) {
       hold(a.loop, end, a);
       continue;

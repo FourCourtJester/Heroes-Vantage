@@ -85,6 +85,10 @@
   .dead .rim { background: conic-gradient(color-mix(in srgb, #fff calc(var(--near, 0) * 100%), var(--team)) calc(var(--back, 0) * 1turn), #3d3658 0); }
   .dead .face { inset: 5px; background: linear-gradient(#120e20c7, #120e20c7), var(--picture, none) center / cover, #120e20; filter: grayscale(1); }
 
+  /* One of a player's heroes who is down, while the others are not. */
+  .fallen { background: var(--team); box-shadow: 0 0 0 1.5px var(--color-void); }
+  .fallen i { background: linear-gradient(#120e2045, #120e2045), var(--picture, none) center / 112%, #120e20; filter: grayscale(0.4); }
+
   /* The heroic they took: bright once it is ready, dark while it comes back, with a rim that fills. */
   .ult { background: #8f82c4; box-shadow: 0 0 0 1.5px var(--color-void); }
   .ult i { background: var(--picture, linear-gradient(#6a4df0, #2b1c70)) center / 122%; transition: filter 0.2s; }

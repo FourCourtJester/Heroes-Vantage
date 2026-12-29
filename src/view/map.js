@@ -427,7 +427,8 @@ export class MapView {
     const stretch = Math.sqrt(Math.max(1, this.rate));
     const casts = recent(model.casts, loop, HEROIC_LOOPS * stretch);
     const plain = this.rate > FIGHT_RATE ? [] : casts.filter((c) => !c.heroic);
-    for (const cast of [...plain, ...casts.filter((c) => c.heroic)]) {
+    const each = ({ by: [player, ...bodies], ...cast }) => bodies.map((body) => ({ ...cast, by: [player, body] }));
+    for (const cast of [...plain, ...casts.filter((c) => c.heroic)].flatMap(each)) {
       const life = (cast.heroic ? HEROIC_LOOPS : CAST_LOOPS) * stretch;
       if (loop - cast.loop >= life) continue;
       const h = this.shown(cast.by);

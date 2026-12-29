@@ -115,7 +115,7 @@ const TOLD = new Set([
   'shrine.sun', 'shrine.moon', 'dragon', 'tribute', 'temple', 'shrine', 'gems', 'point', 'beacon', 'altar',
   'blackheart', 'chest', 'seed', 'prison', 'warhead',
 ]);
-const TOLD_OUT = new Set(['dragon', 'punisher', 'immortal', 'protector', 'payload', 'terror', 'golem', 'cavalry']);
+const TOLD_OUT = new Set(['dragon', 'punisher', 'immortal', 'protector', 'payload', 'terror', 'golem', 'cavalry', 'webweaver']);
 
 function aboutObjective(model, u, loop) {
   const team = teamAt(u, loop);

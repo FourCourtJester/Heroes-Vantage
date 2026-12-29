@@ -125,9 +125,18 @@ test('Sky Temple shows each temple until its last shot', () => {
 
 test('Tomb, Towers, Garden, Mines and Alterac announce for the right side', () => {
   const of = (units, records = []) => read(units, records).events;
-  assert.deepEqual(of([], [record(500, 'SoulEatersSpawned', { TeamID: 1 })]), [[500, 0, 'webweavers.0']]);
+  assert.deepEqual(of([unit('SoulEater', 500, 900, 0), unit('SoulEater', 500, 950, 0)]), [[500, 0, 'webweavers.0']]);
   assert.deepEqual(of([], [record(500, 'Altar Captured', { 'Firing Team': 2 })]), [[500, 1, 'altar']]);
   assert.deepEqual(of([unit('GardenTerror', 500, 900, 1), unit('GardenTerror', 505, 950, 1)]), [[500, 1, 'terror.1']]);
   assert.deepEqual(of([unit('UnderworldSummonedBoss', 500, 900, 0), unit('UnderworldSummonedBoss', 500, 800, 1)]), [[500, 0, 'golem.0'], [500, 1, 'golem.1']]);
   assert.deepEqual(of([unit('HordeCavalry', 500, 900, 1)]), [[500, 1, 'cavalry.1']]);
+});
+
+test('golems waiting to rise are a countdown and not a rising of their own', () => {
+  const golem = (born, died, team, ...at) => unit('UnderworldSummonedBoss', born, died, team, ...at);
+  const { events, spans } = read([golem(500, 980, 0, 0, 0), golem(500, 980, 1, 0, 0), golem(980, 1800, 0), golem(980, 1500, 1)], []);
+  assert.deepEqual(events, [[980, 0, 'golem.0'], [980, 1, 'golem.1']]);
+  assert.deepEqual(spans.map((s) => [s.from, s.to, s.key, s.team, s.until]), [
+    [500, 980, 'golem', null, 980], [980, 1800, 'golem.0', 0, undefined], [980, 1500, 'golem.1', 1, undefined],
+  ]);
 });

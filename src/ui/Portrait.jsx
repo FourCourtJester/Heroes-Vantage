@@ -46,6 +46,22 @@ function Heroic({ picture, state, wait }) {
   );
 }
 
+/** Those of a player's heroes who are down while the others fight on, and when they return. */
+function Fallen({ down, bodies, pictures }) {
+  return (
+    <span className="absolute bottom-[-5%] left-[-13%] flex w-1/2 flex-col-reverse gap-[2px]" hidden={!down.length}>
+      {down.map(({ body, wait }) => (
+        <span key={body} className="fallen relative aspect-square rounded-full">
+          <i className="absolute inset-[2px] rounded-full" style={painted(pictures?.[body])} />
+          <em className={`absolute inset-0 grid place-items-center font-head font-bold not-italic leading-none tabular-nums text-shadow-[0_0_3px_#000,0_0_3px_#000,0_1px_2px_#000] ${wait === null ? 'text-[10px] text-white' : 'text-[clamp(12px,0.85vw,16px)] text-gold'}`}>
+            {wait ?? t(bodies[body].label).slice(0, 3)}
+          </em>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export default memo(function Portrait({ player, seat, hero, initials, pictures }) {
   const hex = useRef(null);
   const set = useRef({});
@@ -65,6 +81,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
 
   const dead = useMoment(() => now().dead);
   const wait = useMoment(() => now().wait);
+  const fallen = JSON.parse(useMoment(() => JSON.stringify(now().down)));
   // '' before there is a heroic to show, 'plain' when nothing is known of its cooldown.
   const heroic = useMoment(() => {
     const { ult } = now();
@@ -75,8 +92,9 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
   const name = caption(player, !!pictures?.face);
   const theirs = name === player.name;
   const state = dead ? `, ${t('dead')}${wait === null ? '' : ` ${clockText(wait * LOOPS_PER_SECOND)}`}` : '';
-  const label = [inFull(player) + state, heroic && heroicState(player.heroic, { ready: heroic === 'ready', wait: cooldown })];
-  const title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}${heroic && `\n${heroicName(player.heroic)}`}\n${t(followed ? 'follow.stop' : 'follow.start')}`;
+  const missing = fallen.map((f) => `${t(player.bodies[f.body].label)}, ${t('dead')}${f.wait === null ? '' : ` ${clockText(f.wait * LOOPS_PER_SECOND)}`}`);
+  const label = [inFull(player) + state, ...missing, heroic && heroicState(player.heroic, { ready: heroic === 'ready', wait: cooldown })];
+  const title = `${inFull(player)}${seat > 10 ? '' : ` (${seat % 10})`}${missing.map((line) => `\n${line}`).join('')}${heroic && `\n${heroicName(player.heroic)}`}\n${t(followed ? 'follow.stop' : 'follow.start')}`;
 
   return (
     <li className="relative w-[clamp(40px,5.2vw,76px)] upright:min-w-0 upright:flex-[0_1_38px] sideways:h-[calc(var(--row)-2px)] sideways:w-full">
@@ -99,6 +117,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
           <b className={`relative font-head text-[clamp(15px,1.9vw,25px)] leading-none font-bold whitespace-nowrap text-shadow-[0_1px_3px_rgb(6_4_18/0.8)] sideways:text-[17px] ${dead ? 'text-gold' : ''}`}>
             {wait ?? (pictures?.face ? '' : initials)}
           </b>
+          <Fallen down={fallen} bodies={player.bodies} pictures={pictures?.bodies} />
           <Heroic picture={pictures?.heroic} state={heroic} wait={cooldown} />
         </span>
         <span
