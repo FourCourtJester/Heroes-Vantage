@@ -27,13 +27,15 @@ export class Camera {
     Object.assign(this, { width, height, inset });
     const home = this.home();
     this.minZoom = home.zoom * 0.7;
-    if (wasHome) Object.assign(this, home);
+    if (wasHome) Object.assign(this.tween?.to ?? this, home);
     this.clamp();
   }
 
+  /** Whether the whole battleground is in view, or is about to be. */
   isHome() {
     const home = this.home();
-    return Math.abs(home.zoom - this.zoom) < 1e-3 && Math.hypot(home.x - this.x, home.y - this.y) < 1e-2;
+    const { x, y, zoom } = this.tween?.to ?? this;
+    return Math.abs(home.zoom - zoom) < 1e-3 && Math.hypot(home.x - x, home.y - y) < 1e-2;
   }
 
   toScreen(x, y) {

@@ -1,8 +1,9 @@
 // Every word on screen comes from text/<locale>.json, most of it the game's own wording.
 // tools/build_text.mjs writes those files.
+import { recall, remember } from './store.js';
+
 const folder = new URL('../text/', import.meta.url);
 const FALLBACK = 'enUS';
-const STORED = 'heroes-vantage-language';
 
 let table = { words: {}, maps: {}, heroes: {} };
 let titles = {};
@@ -32,25 +33,15 @@ export function closest(wanted, codes) {
 /** Loads the languages there are, then the one this viewer last chose or their browser prefers. */
 export async function startText() {
   ({ locales, titles } = await load('index'));
-  let stored = null;
-  try {
-    stored = localStorage.getItem(STORED);
-  } catch {
-    // Storage can be blocked; the browser's own language is then the only guide.
-  }
+  const stored = recall('language');
   await useLocale(stored in locales ? stored : closest(navigator.languages, Object.keys(locales)), false);
 }
 
-export async function useLocale(code, remember = true) {
+export async function useLocale(code, keep = true) {
   table = await load(code);
   locale = code;
   document.documentElement.lang = `${code.slice(0, 2)}-${code.slice(2)}`;
-  if (!remember) return;
-  try {
-    localStorage.setItem(STORED, code);
-  } catch {
-    // As above: the choice then lasts until the page closes.
-  }
+  if (keep) remember('language', code);
 }
 
 export function t(key, params = {}) {

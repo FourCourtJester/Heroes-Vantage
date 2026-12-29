@@ -30,6 +30,7 @@ const FROM_GAME = {
     slower: 'UI/ReplayDecSpeed',
     faster: 'UI/ReplayIncSpeed',
     fullscreen: 'UI/Fullscreen',
+    box: 'UI/ReplayHide',
     language: 'UI/Language',
     loading: 'UI/Loading',
     scoreboard: 'UI/HelpControl_Scoreboard_Name',

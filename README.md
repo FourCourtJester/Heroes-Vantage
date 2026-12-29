@@ -61,19 +61,36 @@ To take other pictures as well, add part of their name, such as `--also homescre
 
 | Action | Mouse or touch | Keyboard |
 | --- | --- | --- |
-| Play or pause | Play button | Space |
-| Skip 10 seconds | Click the timeline | ← → |
+| Play or pause | Play button | P or Space |
+| Skip back or forward 10 seconds | Click the timeline | B F or ← → |
+| Back to the start | Start of the timeline | Ctrl+E |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
+| Hide or bring back the replay box | Tab on its upper edge | T |
+| Hide spoilers, or show them | Question mark beside the timeline | S |
+| Go to a hero and see only what their team sees | | 1 to 9, and 0 for the tenth |
+| See everything, with nobody picked out | | E |
 | Go to a hero and pick them out | Click their portrait or their marker | |
-| Follow a hero | Hold on their marker, or click the padlock | L |
-| Stop following | Drag the map, or click the padlock again | L |
-| Stop picking them out | Click empty ground | Esc |
+| Follow a hero | Hold on their marker, or click the padlock | C or L |
+| Stop following | Drag the map, or click the padlock again | C or L |
+| Stop picking them out | Click empty ground | Backspace or Esc |
 | See the scoreboard | List button | Hold Tab |
 | See what one team could see | Eye under that team's score | V |
-| Zoom and pan | Wheel or pinch, and drag | |
-| Show the whole map | Map button | 0 |
-| Full screen | Full-screen button | F |
+| Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
+| Show the whole map | Map button | Home |
+| Show the whole map, then go back | | Z |
+| Full screen | Full-screen button | Alt+Enter |
 | Change language | Globe button | |
+
+These are the game's own default keys for watching a replay, wherever a browser allows it. The differences are:
+
+- The game has no key for fog of war itself. Its number keys show the match as one player sees it and E shows it as everyone does, so they work that way here. The number keys also go to the hero.
+- The players are numbered as they stand along the top, left to right. The game uses Ctrl+1 and Ctrl+2 for the ninth and tenth, but browsers use those to change tabs, so here they are 9 and 0.
+- The game hides its timeline with Ctrl+T, which opens a tab in a browser. Here it is T.
+- V, S, L, Space, the arrows and Alt+Enter are this viewer's own.
+
+The replay box stays until you put it away, and then stays away until you bring it back. Every key works without it, and the viewer remembers your choice.
+
+With spoilers hidden, the timeline doesn't say how long the match is and carries no marks. It reaches only as far as you have watched, so the handle doesn't give the length away either. You can go back to anything you have seen, and skip ahead with F or →. You can also choose this on the first page, before a replay opens, and the viewer remembers it.
 
 With the padlock shut, clicking another hero moves the camera on to them, and zooming keeps them in the middle. When they die the camera waits where they fell, then goes to where they return.
 

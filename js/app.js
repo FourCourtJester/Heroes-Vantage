@@ -1,12 +1,14 @@
 // Ties the page together: opens a replay, keeps the clock, and redraws from it.
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { deathAt, whereIs } from './model/moment.js';
+import { keyName } from './keys.js';
 import { artFor, dropPack, keepPack, openPack, paintingFor } from './pack.js';
+import { recall, remember } from './store.js';
 import { locale, locales, mapName, startText, t, useLocale, writePage } from './text.js';
 import { Camera } from './view/camera.js';
 import { Cover } from './view/cover.js';
 import { usePictures } from './view/dom.js';
-import { Hud } from './view/hud.js';
+import { Hud, seated } from './view/hud.js';
 import { MapView } from './view/map.js';
 import { Scoreboard } from './view/scoreboard.js';
 
@@ -33,12 +35,16 @@ let playing = false;
 let dirty = true;
 let lastFrame = 0;
 let lastMove = 0;
+let seen = 0; // the furthest point watched so far
 let gliding = false; // the camera is still on its way to whoever it follows
 let worker = null;
 let held = false; // the scoreboard is up for as long as Tab is down
 let pinned = false; // or until it is put away
 let touring = false; // the keyboard is moving through the controls
 let locked = false; // the camera stays on whoever is picked
+let before = null; // the view to go back to from the whole map
+let boxUp = recall('box') !== 'down'; // the replay box is there, not put away
+let spoilers = recall('spoilers') !== 'hidden'; // the timeline tells how the match goes
 let pack = null; // the game's own pictures, if the viewer has them
 let problem = null; // the key of what went wrong opening a replay
 
@@ -108,7 +114,8 @@ function start({ model: next, bounds, ground }, art) {
   canvas.hidden = false;
   document.body.classList.remove('loading');
   $('status').textContent = '';
-  time = Math.max(0, Math.min(model.loops, model.gates - 10 * LOOPS_PER_SECOND));
+  before = null;
+  time = seen = opening();
   camera.box = bounds;
   layout();
   camera.flyTo(camera.home(), 0, true);
@@ -117,6 +124,9 @@ function start({ model: next, bounds, ground }, art) {
   document.activeElement?.blur();
   cover.lift(calm.matches);
 }
+
+/** Ten seconds before the gates open. */
+const opening = () => Math.max(0, Math.min(model.loops, model.gates - 10 * LOOPS_PER_SECOND));
 
 // The clock
 
@@ -143,10 +153,11 @@ function frame(now) {
     const at = placeOf(map.picked);
     if (at && camera.follow(at, now, calm.matches)) gliding = true;
   }
-  const busy = document.querySelector('#replay-box:hover');
-  document.body.classList.toggle('idle', playing && !busy && now - lastMove > IDLE_MS);
+  document.body.classList.toggle('idle', playing && now - lastMove > IDLE_MS); // the pointer goes, and nothing else
   if (!dirty) return;
   dirty = false;
+  seen = Math.max(seen, time);
+  hud.watched(spoilers ? null : seen);
   map.draw(time, devicePixelRatio || 1, rate, calm.matches);
   hud.update(time, rate, calm.matches);
   if (held || pinned) scoreboard.update(time);
@@ -158,7 +169,7 @@ function seek(loop) {
 }
 
 function setPlaying(on) {
-  if (on && model && time >= model.loops) time = Math.max(0, model.gates - 10 * LOOPS_PER_SECOND);
+  if (on && model && time >= model.loops) time = opening();
   playing = on;
   dirty = true;
   lastMove = performance.now();
@@ -171,6 +182,7 @@ function setRate(next) {
   rate = next;
   dirty = true;
   $('rate').textContent = `${rate}×`;
+  $('pace').textContent = rate === 1 ? '' : `${rate}×`;
   $('slower').disabled = rate === RATES[0];
   $('faster').disabled = rate === RATES.at(-1);
 }
@@ -185,14 +197,51 @@ function layout() {
   const ratio = devicePixelRatio || 1;
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
-  const [top, bottom] = [$('top').offsetHeight, $('replay-box').offsetHeight];
+  // Only the box's tab is left of it when it is put away.
+  const [top, bottom] = [$('top').offsetHeight, boxUp ? $('replay-box').offsetHeight : 0];
   $('hud').style.setProperty('--under', `${top + 10}px`);
-  $('hud').style.setProperty('--over', `${bottom + 24}px`);
+  $('hud').style.setProperty('--box', `${bottom}px`);
   // On a phone on its side the teams stand beside the map, and the objective beside the clock.
   if (low.matches) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: document.querySelector('.roster').offsetWidth + 8 });
   else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
   hud.drawMarks(ratio);
   dirty = true;
+}
+
+/** Brings the replay box up, or puts it away until it is wanted again. */
+function setBox(up) {
+  boxUp = up;
+  remember('box', up ? 'up' : 'down');
+  const box = $('replay-box');
+  if (!up && box.contains(document.activeElement)) $('tab').focus();
+  showBox();
+  if (!model) return;
+  const { x, y, zoom } = camera;
+  layout();
+  if (!camera.isHome() || camera.tween) return;
+  // The whole map glides into the room it now has.
+  Object.assign(camera, { x, y, zoom });
+  flyTo(camera.home());
+}
+
+function showBox() {
+  $('replay-box').inert = !boxUp;
+  $('tab').setAttribute('aria-expanded', boxUp);
+  document.body.classList.toggle('tucked', !boxUp);
+}
+
+/** Tells how long the match is and what happens in it, or keeps both to itself. */
+function setSpoilers(on) {
+  spoilers = on;
+  remember('spoilers', on ? 'shown' : 'hidden');
+  seen = time; // whatever lies ahead is unwatched from here on
+  showSpoilers();
+  dirty = true;
+}
+
+function showSpoilers() {
+  $('spoilers').setAttribute('aria-pressed', !spoilers);
+  $('spoilers-first').checked = !spoilers;
 }
 
 /** Marks one hero to stand out in a crowd, or none. */
@@ -228,6 +277,20 @@ function goToHero(player) {
   goTo(player.bodies.find((b) => !deathAt(b.deaths, time)) ?? player.bodies[0]);
 }
 
+/** Watches as the player in one seat does: their hero, and only what their team can see. */
+function watch(seat) {
+  const player = seated(model)[seat];
+  if (!player) return;
+  goToHero(player);
+  setSide(player.team);
+}
+
+/** Watches as nobody in particular. */
+function watchAll() {
+  setSide(null);
+  drop();
+}
+
 /** With nobody picked, the lock waits for whoever is picked next. */
 function setLock(on) {
   locked = on;
@@ -242,6 +305,24 @@ const letGo = () => locked && map.picked && setLock(false);
 function goHome() {
   letGo();
   flyTo(camera.home());
+}
+
+/** Out to the whole map, and back to where it was. */
+function stepBack() {
+  if (!camera.isHome()) {
+    const { x, y, zoom } = camera;
+    before = { x, y, zoom, held: locked && !!map.picked };
+    goHome();
+  } else if (before) {
+    if (before.held && map.picked) setLock(true);
+    else flyTo({ x: before.x, y: before.y, zoom: before.zoom });
+    before = null;
+  }
+}
+
+function zoomBy(factor) {
+  camera.zoomAt(camera.width / 2, camera.height / 2, factor);
+  dirty = true;
 }
 
 function flyTo(target) {
@@ -355,30 +436,51 @@ $('lock').addEventListener('click', () => setLock(!locked));
 $('full').addEventListener('click', toggleFull);
 $('scores').addEventListener('click', () => showScores(false, !pinned));
 for (const team of [BLUE, RED]) $(`see-${team}`).addEventListener('click', () => setSide(map.side === team ? null : team));
+$('tab').addEventListener('click', () => setBox(!boxUp));
+$('spoilers').addEventListener('click', () => setSpoilers(!spoilers));
+$('spoilers-first').addEventListener('change', (e) => setSpoilers(!e.target.checked));
 $('open').addEventListener('click', () => $('file').click());
 $('seek').addEventListener('input', (e) => seek(Number(e.target.value)));
 $('timeline').addEventListener('pointermove', (e) => hud.hint(e.clientX - $('timeline').getBoundingClientRect().left));
 $('timeline').addEventListener('pointerleave', () => hud.hint(null));
 $('full').hidden = !document.fullscreenEnabled;
 
+// The game's own keys for watching a replay, and a few of a browser's habits. The game hides
+// the timeline with Ctrl+T, which a browser keeps for itself, so here it is T alone.
 const KEYS = {
+  p: () => setPlaying(!playing),
   ' ': () => setPlaying(!playing),
   k: () => setPlaying(!playing),
+  b: () => seek(time - SKIP),
+  f: () => seek(time + SKIP),
   ArrowLeft: () => seek(time - SKIP),
   ArrowRight: () => seek(time + SKIP),
   '-': () => shiftRate(-1),
-  '+': () => shiftRate(1),
   '=': () => shiftRate(1),
-  0: goHome,
-  l: () => setLock(!locked),
-  f: toggleFull,
+  '+': () => shiftRate(1),
+  'Ctrl+e': () => seek(opening()),
+  t: () => setBox(!boxUp),
+  s: () => setSpoilers(!spoilers),
+  e: watchAll,
   v: () => setSide(map.side === null ? BLUE : map.side === BLUE ? RED : null),
+  Backspace: drop,
+  c: () => setLock(!locked),
+  l: () => setLock(!locked),
+  z: stepBack,
+  Home: goHome,
+  PageUp: () => zoomBy(1 / 1.25),
+  PageDown: () => zoomBy(1.25),
+  'Alt+Enter': toggleFull,
   Escape: () => (held || pinned ? showScores(false, false) : drop()),
 };
+for (let seat = 0; seat < 10; seat++) KEYS[(seat + 1) % 10] = () => watch(seat);
+
+// The rest act once, however long they are held.
+const REPEATS = ['b', 'f', 'ArrowLeft', 'ArrowRight', '-', '=', '+', 'PageUp', 'PageDown'];
 
 addEventListener('keydown', (e) => {
-  if (!model || !$('landing').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (!model || !$('landing').hidden || e.target.closest?.('select')) return;
+  const key = keyName(e);
   if (key === 'Tab') {
     // Tab holds the scoreboard up, as in the game. Shift+Tab steps into the controls, and
     // from there Tab moves on as it does on any page, until the keyboard leaves them again.
@@ -392,7 +494,7 @@ addEventListener('keydown', (e) => {
   if (key === ' ' && e.target.closest?.('button')) return;
   if (!KEYS[key]) return;
   e.preventDefault();
-  KEYS[key]();
+  if (!e.repeat || REPEATS.includes(key)) KEYS[key]();
 });
 
 addEventListener('keyup', (e) => {
@@ -477,6 +579,7 @@ for (const picker of document.querySelectorAll('.language select')) {
       console.error(error); // the words on screen stay as they were
     }
     for (const other of document.querySelectorAll('.language select')) other.value = locale;
+    picker.blur(); // back to the keys of the page
   });
 }
 
@@ -491,6 +594,8 @@ for (const picker of document.querySelectorAll('.language select')) {
   picker.value = locale;
 }
 writeWords();
+showBox();
+showSpoilers();
 document.body.classList.remove('wordless');
 findPack();
 

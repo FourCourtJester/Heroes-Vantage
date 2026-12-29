@@ -16,6 +16,9 @@ const FEED_SECONDS = 7;
 // The layers of a portrait, from the back.
 const LAYERS = ['halo', 'rim', 'charge', 'face', 'tint', 'rise', 'wave'];
 
+/** The players as they stand in the header, left to right; the number keys follow this order. */
+export const seated = (model) => [BLUE, RED].flatMap((team) => model.players.filter((p) => p.team === team));
+
 /** An event's headline. */
 function headline(e, players) {
   if (e.type === 'kill') return t(e.key, { player: heroName(players[e.victim]) });
@@ -55,6 +58,7 @@ export class Hud {
     this.onLock = onLock;
     $('notice').querySelector('button').addEventListener('click', () => ($('notice').hidden = true));
     this.shown = {};
+    this.seen = null; // with spoilers hidden, how far the match has been watched
   }
 
   /** Also run again when the language changes. */
@@ -64,6 +68,7 @@ export class Hud {
     this.plans = new Map();
     this.last = finish(model);
     const names = monograms(model.players.map(heroName));
+    const seats = seated(model);
     const lists = SIDE.map((side) => document.querySelector(`.roster.${side}`));
     for (const list of lists) list.replaceChildren();
     this.slots = model.players.map((player, i) => {
@@ -75,7 +80,8 @@ export class Hud {
       const well = make('span', 'well');
       hex.append(...LAYERS.map((name) => make('i', name)), mark, well);
       button.append(hex, make('span', 'name', heroName(player)));
-      button.title = `${heroName(player)}, ${player.ai ? t('computer') : player.name}`;
+      const seat = seats.indexOf(player) + 1;
+      button.title = `${heroName(player)}, ${player.ai ? t('computer') : player.name}${seat > 10 ? '' : ` (${seat % 10})`}`;
       button.addEventListener('click', () => this.onHero(player));
       const item = make('li');
       const lock = make('button', 'lock');
@@ -93,8 +99,6 @@ export class Hud {
     const map = mapName(model.map);
     write($('map-name'), map);
     write($('total'), clockText(model.loops - model.gates));
-    const seek = $('seek');
-    seek.max = model.loops;
     document.title = `${map} | Heroes Vantage`;
     const notice = $('notice');
     notice.hidden = !model.untestedBuild && !model.ordersLost;
@@ -122,6 +126,7 @@ export class Hud {
     write($('clock'), clock);
     write($('elapsed'), clock);
     const seek = $('seek');
+    if (Number(seek.max) !== Math.ceil(this.end)) seek.max = Math.ceil(this.end);
     if (Number(seek.value) !== Math.round(loop)) seek.value = Math.round(loop);
     seek.setAttribute('aria-valuetext', clock);
 
@@ -261,6 +266,24 @@ export class Hud {
     $(id).replaceChildren(...events.map(build));
   }
 
+  /** Where the timeline ends: with the match, or with what has been watched of it. */
+  get end() {
+    return this.seen ?? this.model.loops;
+  }
+
+  /**
+   * With spoilers hidden the timeline reaches only as far as `seen`, and carries no marks:
+   * where the handle stood on a longer one would tell how much of the match is left.
+   */
+  watched(seen) {
+    const changed = (seen === null) !== (this.seen === null);
+    this.seen = seen;
+    if (!changed) return;
+    $('total').hidden = seen !== null;
+    this.hint(null);
+    this.drawMarks(devicePixelRatio || 1);
+  }
+
   /** Marks above the rail are good news for blue, below it for red. */
   drawMarks(ratio) {
     const canvas = $('marks');
@@ -274,6 +297,7 @@ export class Hud {
     const at = (loop) => 6 + (loop / this.model.loops) * (w - 12);
     ctx.fillStyle = '#4b3f86';
     ctx.fillRect(6, mid - 1.5, w - 12, 3);
+    if (this.seen !== null) return;
     // Where the objective was being fought over.
     ctx.fillStyle = '#f3c65a';
     for (const s of this.model.spans) {
@@ -314,10 +338,10 @@ export class Hud {
     }
     const w = $('timeline').clientWidth;
     const { model } = this;
-    const loop = Math.max(0, Math.min(1, (x - 6) / (w - 12))) * model.loops;
+    const loop = Math.max(0, Math.min(1, (x - 6) / (w - 12))) * this.end;
     const reach = (5 / w) * model.loops;
     let near = null;
-    for (const e of model.events) {
+    for (const e of this.seen === null ? model.events : []) {
       if (e.type === 'camp') continue;
       const rank = Math.abs(e.loop - loop) + (e.type === 'kill' ? reach * 0.6 : 0);
       if (Math.abs(e.loop - loop) <= reach && (!near || rank < near.rank)) near = { rank, e };
