@@ -38,6 +38,7 @@ export async function openPack() {
 }
 
 const faceOf = (unit) => unit?.portrait ?? unit?.icon ?? null;
+const mishaOf = (units) => units.RexxarMisha?.portrait ?? null; // her icon is that of an ability
 
 /** The icon of a heroic, by the name the model gives it: that of a talent, or for Tracer an ability. */
 const heroicIcon = ({ talents, heroes }, name) =>
@@ -56,6 +57,7 @@ export function useful(manifest) {
     ...Object.values(talents).flat(),
     ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
+    mishaOf(units),
     ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
     ...Object.values(fonts),
   ];
@@ -143,13 +145,14 @@ export async function groundFor(pack, map) {
   return found ? { bytes: new Uint8Array(await found.arrayBuffer()), size: { w, h } } : null;
 }
 
-/** The files a match needs: a face for each hero and body, their abilities, and the ground. */
+/** The files a match needs: a face for each hero and body, their abilities and talents, and the ground. */
 export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
   const used = players.map(() => new Set());
   for (const { by, ability } of casts) if (ability) used[by[0]].add(ability);
   return {
     minimap: placeOf(manifest, map)?.minimap ?? null,
-    players: players.map(({ heroId, bodies, heroic }, i) => {
+    misha: players.some((p) => p.heroId === 'Rexxar') ? mishaOf(manifest.units) : null,
+    players: players.map(({ heroId, bodies, heroic, talents = [] }, i) => {
       const face = manifest.heroes[heroId]?.portrait ?? null;
       const own = ({ label }) => faceOf(manifest.units[VIKING_UNITS[label]]);
       return {
@@ -157,6 +160,7 @@ export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
         bodies: bodies.map((body) => own(body) ?? (body.label ? null : face)),
         heroic: heroic ? heroicIcon(manifest, heroic.name) : null,
         abilities: Object.fromEntries([...used[i]].map((id) => [id, abilityIcon(manifest, heroId, id, abilities[id])])),
+        talents: Object.fromEntries(talents.map(({ name }) => [name, manifest.talents?.[name] ?? null])),
       };
     }),
   };
@@ -197,19 +201,21 @@ export async function frontFor(pack) {
 /** The pictures for a match, or null where there is none. */
 export async function artFor(pack, model) {
   if (!pack) return null;
-  const { minimap, players } = wanted(pack.manifest, model);
+  const { minimap, misha, players } = wanted(pack.manifest, model);
   const made = [];
   const get = (file) => load(pack, file, made);
-  const [ground, ...faces] = await Promise.all([
+  const named = async (files) => Object.fromEntries(await Promise.all(Object.entries(files).map(async ([id, file]) => [id, await get(file)])));
+  const [ground, bear, ...faces] = await Promise.all([
     get(minimap?.file),
-    ...players.map(async ({ face, bodies, heroic, abilities }) => ({
+    get(misha),
+    ...players.map(async ({ face, bodies, heroic, abilities, talents }) => ({
       face: await get(face), bodies: await Promise.all(bodies.map(get)), heroic: await get(heroic),
-      abilities: Object.fromEntries(await Promise.all(Object.entries(abilities).map(async ([id, file]) => [id, await get(file)]))),
+      abilities: await named(abilities), talents: await named(talents),
     })),
   ]);
   const release = () => {
     lent.forEach((url) => URL.revokeObjectURL(url));
     lent = made;
   };
-  return { ground: ground && { image: ground, ...minimap }, players: faces, release };
+  return { ground: ground && { image: ground, ...minimap }, misha: bear, players: faces, release };
 }

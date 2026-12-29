@@ -7,6 +7,7 @@ import { RATES, player as viewer } from '../player.js';
 import { t } from '../text.js';
 import { Icon } from './icons.jsx';
 import IconButton from './IconButton.jsx';
+import Key from './Key.jsx';
 import LanguagePicker from './LanguagePicker.jsx';
 import Timeline from './Timeline.jsx';
 
@@ -49,7 +50,7 @@ function Tab() {
           className={`grid transition-[grid-template-columns,opacity,margin] ${SLIDE} ${telling ? 'grid-cols-[1fr]' : '-mr-1.5 grid-cols-[0fr] opacity-0 group-hover:mr-0 group-hover:grid-cols-[1fr] group-hover:opacity-100'}`}
         >
           <span className="flex min-w-0 items-center gap-2 overflow-hidden text-[15px]/none whitespace-nowrap">
-            <kbd className="border border-edge px-1.5 py-[3px] font-head text-[14px]/none font-bold pointer-coarse:hidden">T</kbd>
+            <Key>T</Key>
             {t('box.show')}
           </span>
         </span>
@@ -105,7 +106,19 @@ function Tools() {
       <Control id="open" label="another" onClick={() => viewer.parts.file.click()}><Icon name="folder" /></Control>
       <Control id="home" label="wholeMap" hotkey="Z" onClick={() => viewer.goHome()}><Icon name="whole" /></Control>
       {canFill && <Control id="full" label="fullscreen" hotkey="Alt+Enter" className={`hidden ${CELL} min-[361px]:grid`} onClick={toggleFull}><Icon name="full" /></Control>}
-      <Control id="tuck" label="box.hide" hotkey="T" onClick={() => viewer.toggleBox()}><Icon name="tuck" /></Control>
+      <Control
+        id="helper"
+        label="help"
+        hotkey="H"
+        aria-haspopup="dialog"
+        onClick={(e) => {
+          if (e.detail) e.currentTarget.blur(); // or closing the help would give it the keyboard
+          viewer.toggleHelp(true);
+        }}
+      >
+        <Icon name="help" />
+      </Control>
+      <Control id="tuck" label="box.hide" hotkey="T" className={`grid ${CELL} upright:max-[480px]:hidden`} onClick={() => viewer.toggleBox()}><Icon name="tuck" /></Control>
     </div>
   );
 }

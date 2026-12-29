@@ -10,6 +10,8 @@
   "scoreboard": "View Scoreboard (Hold Tab)",
   "time": "ELAPSED TIME",
   "computer": "Computer",
+  "atLevel": "Level {level}",
+  "gameTime": "Game Time",
   "defeated": "{player} was defeated!",
   "fog": "Fog of War",
   "close": "Close",
@@ -29,15 +31,21 @@
   "score.heroDamage": "Hero Damage",
   "score.siegeDamage": "Siege Damage",
   "score.healing": "Healing/​Shielding",
+  "score.selfHealing": "Self Healing",
   "score.damageTaken": "Damage Taken",
   "score.xp": "XP Contribution",
-  "xp.title": "XP Contribution",
-  "xp.total": "Total",
-  "xp.minions": "Minions",
+  "about.score.kills": "Total Hero Kills",
+  "about.score.assists": "Total Hero Kill Assists",
+  "about.score.deaths": "Total Deaths",
+  "about.score.heroDamage": "Amount of damage dealt to enemy Heroes",
+  "about.score.siegeDamage": "Amount of damage dealt to enemy Structures and Minions",
+  "about.score.healing": "Amount of damage prevented and healing done to allied Heroes",
+  "about.score.selfHealing": "Amount of healing done just to yourself through life steal or abilities that cannot be cast on allies.",
+  "about.score.damageTaken": "Amount of Damage Taken",
+  "about.score.xp": "Experience Earned",
+  "stats": "Stats",
+  "talents": "Talents",
   "xp.camps": "Mercenaries",
-  "xp.structures": "Structures",
-  "xp.heroes": "Heroes",
-  "xp.passive": "Passive",
   "dead": "DEAD",
   "fort": "Fort",
   "keep": "Keep",
@@ -186,6 +194,9 @@
   "about.warhead": "Pick up a Warhead to activate your Nuke. Use it or you will drop it when you die!",
   "lead": "Watch any Heroes of the Storm replay from above, without the game.",
   "skulls": "Skulls",
+  "overview": "Overview",
+  "about.overview": "The numbers and talents at the end of the match",
+  "score.late": "Only recorded when the match ends",
   "choose": "Choose a replay",
   "drop": "or drop a .StormReplay file anywhere on this page",
   "private": "Your replay is read in this browser and is never uploaded.",
@@ -227,7 +238,38 @@
   "about.whole": "Probably at full health",
   "about.hurt": "Probably damaged",
   "about.critical": "Probably critically damaged",
-  "about.estimate": "Estimated from the attacks on it: replays don’t record its health."
+  "about.estimate": "Estimated from the attacks on it: replays don’t record its health.",
+  "help": "Help",
+  "help.heroes": "Heroes",
+  "help.map": "Map",
+  "help.screen": "Screen",
+  "help.signs": "What you see",
+  "help.space": "Space",
+  "help.click": "Click",
+  "help.twice": "Double-click",
+  "help.ground": "Click empty ground",
+  "help.bar": "Click the timeline",
+  "help.wheel": "Wheel or pinch",
+  "help.drag": "Drag",
+  "help.skip": "Back or forward 10 seconds",
+  "help.start": "Back to the start",
+  "help.pick": "Pick out a hero",
+  "help.follow": "Follow a hero, or stop",
+  "help.watch": "Go to a hero and see only what their team sees",
+  "help.all": "See everything again",
+  "help.unpick": "Let go of a hero",
+  "help.zoom": "Zoom in or out",
+  "help.move": "Move the map",
+  "help.peek": "Whole map, then back again",
+  "help.side": "See what one team sees",
+  "help.card": "Rest the pointer on a portrait, building, camp or objective to learn about it. Clicking something on the map keeps its card up.",
+  "help.ability": "The icon on a hero is the ability they just used. Rest the pointer on it to read what it does.",
+  "help.heroic": "The badge on a portrait is the hero’s heroic ability: bright when it is ready, dark with the seconds left when it isn’t.",
+  "help.danger": "Whatever beats orange is about to fall.",
+  "help.marks": "On the timeline, diamonds are objectives, squares are buildings and short ticks are kills. Above the line for blue, below it for red.",
+  "help.lead": "A team level in gold: that team has a talent tier the other has yet to reach.",
+  "help.gold": "Gold stretches of the timeline: an objective was there to be taken.",
+  "help.guess": "Replays don’t record vision, cooldowns or every step. Those are worked out here and can be a little off."
  },
  "maps": {
   "AlteracPass": "Alterac Pass",
@@ -256,6 +298,276 @@
   "GardenArena": "Garden Arena",
   "PunisherArena": "Punisher Arena",
   "TempleArena": "Temple Arena"
+ },
+ "goals": {
+  "AlteracPass": [
+   [
+    "Prison Camps",
+    "Capture the enemy Prison Camp to summon your Cavalry. Camps can be retaken by Heroes and Minions, so guard them well!"
+   ],
+   [
+    "Cavalry",
+    "Cavalry soldiers charge down each lane when summoned granting increased damage and movement speed to nearby Allied Heroes."
+   ],
+   [
+    "Generals",
+    "Each team’s Core has been replaced by a General who fights against attacking enemies. Destroying a Keep reduces the General’s Armor."
+   ]
+  ],
+  "BattlefieldOfEternity": [
+   [
+    "Battling Immortals",
+    "The angel lieutenant Ilarian and the demon lord Beleth are locked in an endless war."
+   ],
+   [
+    "Defeat the Enemy",
+    "Aid your Immortal ally against his foe to claim victory."
+   ],
+   [
+    "Devastate Forts",
+    "Rally to your Immortal as he wreaks havoc on the enemy's Structures!"
+   ]
+  ],
+  "BlackheartsBay": [
+   [
+    "Collect Doubloons",
+    "Attack Treasure Chests and Mercenaries to collect Doubloons."
+   ],
+   [
+    "Turn in Doubloons",
+    "Hand your Doubloons over to Blackheart or you will drop them all when you die!"
+   ],
+   [
+    "Bombard your Enemies",
+    "After receiving enough Doubloons from your team, Blackheart will bombard your enemy's Structures!"
+   ]
+  ],
+  "BraxisHoldout": [
+   [
+    "Capture the Beacons",
+    "Periodically two Beacons will activate. Capture both to fill your Holding Cell with Zerg."
+   ],
+   [
+    "Fill Holding Cells",
+    "Once either Holding Cell fills, both open and unleash waves of Zerg at each team's base."
+   ],
+   [
+    "Zerg Rush",
+    "Hold out against the enemy's Zerg while helping yours. They will attack Heroes, so engage cautiously."
+   ]
+  ],
+  "CursedHollow": [
+   [
+    "Collect Tributes",
+    "The Raven Lord will create Tributes periodically. Gather them for your team!"
+   ],
+   [
+    "Curse Your Enemies",
+    "Upon capturing three Tributes, the Raven Lord will curse your enemies!"
+   ],
+   [
+    "Cursed Forts and Minions",
+    "Cursed Structures will not attack, and cursed Minions are reduced to 1 Health."
+   ]
+  ],
+  "DragonShire": [
+   [
+    "Control the Shrines",
+    "There are two Shrines your team needs to control to activate the Dragon Knight's statue!"
+   ],
+   [
+    "Free the Dragon Knight",
+    "While activated, bring a Hero to the statue to free him from his prison!"
+   ],
+   [
+    "Devastate Enemy Forts",
+    "Use the Dragon's immense power to level enemy Structures!"
+   ]
+  ],
+  "GardenOfTerror": [
+   [
+    "Seeds Spawn",
+    "Queen Nightshade will periodically summon a Seed. Defeat its Shambler Defenders and gather it for your team!"
+   ],
+   [
+    "Collect Seeds",
+    "Upon gathering three Seeds, Garden Terrors will immediately burrow to each lane."
+   ],
+   [
+    "Garden Terrors",
+    "Garden Terrors disable enemy Structures, so fight alongside them!"
+   ]
+  ],
+  "Hanamura": [
+   [
+    "Single Payload",
+    "At regular intervals, a Payload spawns at the center of the battleground that can be contested by both teams."
+   ],
+   [
+    "Escort Payload",
+    "Stand next to the Payload and move it to its destination. Prevent the enemy from trying to do the same."
+   ],
+   [
+    "Bombard your Enemy",
+    "Once a team escorts the Payload to its destination, it will fire upon the enemy's Structures!"
+   ]
+  ],
+  "HauntedMines": [
+   [
+    "Venture Underground",
+    "The Haunted Mines will periodically open with an Undead Army underneath!"
+   ],
+   [
+    "Collect the Skulls",
+    "Destroy the Undead and collect their Skulls to power your Golems!"
+   ],
+   [
+    "Unleash the Golems",
+    "After a team has collected 55 Skulls, the Golems will arise for both teams! The more Skulls your team collects, the stronger your Golem!"
+   ]
+  ],
+  "InfernalShrines": [
+   [
+    "Activate the Shrines",
+    "The Infernal Shrines periodically gather power. Activate them and prepare for a fight."
+   ],
+   [
+    "Defeat Guardians",
+    "Slay 40 Guardians before the enemy team to bring forth a mighty Punisher."
+   ],
+   [
+    "Beware the Punisher",
+    "Punishers have one of three devastating powers. Be careful, they focus on attacking Heroes above all else."
+   ]
+  ],
+  "SkyTemple": [
+   [
+    "Capture the Temples",
+    "Temples will periodically activate. Stand within their grounds to capture their power!"
+   ],
+   [
+    "Hold the Temples",
+    "Stand firm and the Temple will unleash a blistering onslaught on your enemy's Structures!"
+   ],
+   [
+    "Defend the Temples",
+    "Guardians will try to wrest control of their Temples from your team. Hold them off to keep the Temple's power for yourselves!"
+   ]
+  ],
+  "TombOfTheSpiderQueen": [
+   [
+    "Collect Gems",
+    "Enemy spider Minions and Heroes drop magical Gems upon death. Gather as many as you can."
+   ],
+   [
+    "Turn in Gems",
+    "Relinquish your Gems at one of the Spider Queen's Altars or you will drop them all when you die!"
+   ],
+   [
+    "Summon Webweavers",
+    "Whichever team turns in enough Gems first will unleash the Webweavers to destroy their enemy's defenses."
+   ]
+  ],
+  "TowersOfDoom": [
+   [
+    "Protected Cores",
+    "Both Cores are protected by a barrier that cannot be attacked by Heroes. To be victorious, you must activate Altars."
+   ],
+   [
+    "Activate Altars",
+    "Periodically Altars will rise across the battlefield. Activate them to have your Bell Towers fire upon the enemy's Core."
+   ],
+   [
+    "Claim Bell Towers",
+    "Destroy your enemy's Towers to bring them under your team's control. The more Towers you have, the more damage an altar will do."
+   ]
+  ],
+  "Volskaya": [
+   [
+    "Capture Points",
+    "Control points activate occasionally. Stand within them to capture them. Fully capturing a point grants you control of a giant mech."
+   ],
+   [
+    "Control the Protector",
+    "The Triglav Protector mech is controlled by two players: one pilot and one gunner. Work together!"
+   ],
+   [
+    "Destroy Everything",
+    "The Protector's Abilities deal incredible damage to Structures and Heroes alike. Use it to lay waste to your enemy."
+   ]
+  ],
+  "WarheadJunction": [
+   [
+    "Warhead Deployment",
+    "Multiple Warheads spawn periodically across the battleground."
+   ],
+   [
+    "Collect Warheads",
+    "Pick up a Warhead to activate your Nuke. Use it or you will drop it when you die!"
+   ],
+   [
+    "Call Down the Thunder",
+    "Launch Nukes to devastate the enemy team's Structures."
+   ]
+  ],
+  "LostCavern": [
+   [
+    "Constant Action",
+    "Heroes do not heal in the starting area. Hearthstones have been disabled."
+   ],
+   [
+    "Regeneration Globes",
+    "Regeneration Globes spawn across the battleground. Gather them to heal."
+   ],
+   [
+    "Destroy the Core",
+    "No additional objectives are present on the battleground. Destroy your enemy's Core and win."
+   ]
+  ],
+  "SilverCity": [
+   [
+    "Constant Action",
+    "Heroes do not heal in the starting area. Hearthstones have been disabled."
+   ],
+   [
+    "Regeneration Globes",
+    "Regeneration Globes spawn across the battleground. Gather them to heal."
+   ],
+   [
+    "Destroy the Core",
+    "No additional objectives are present on the battleground. Destroy your enemy's Core and win."
+   ]
+  ],
+  "GardenArena": [
+   [
+    "Defeat Night Terrors",
+    "Kill garden monsters to collect Seeds!"
+   ],
+   [
+    "",
+    "Collect 100 Seeds to win!"
+   ]
+  ],
+  "PunisherArena": [
+   [
+    "Beware the Punishers",
+    "Punishers alternate between attacking each other and Heroes. Each round the Punisher's magic Abilities will change."
+   ],
+   [
+    "Kill to Win",
+    "Enemy Heroes are worth 4 points. The enemy's Punisher is worth 10."
+   ]
+  ],
+  "TempleArena": [
+   [
+    "Ever-Changing Temples",
+    "Each round, a different number of Temples can activate throughout the fight."
+   ],
+   [
+    "Unleash their Power",
+    "Capture the Temples to destroy your enemy's core."
+   ]
+  ]
  },
  "heroes": {
   "Abathur": "Abathur",

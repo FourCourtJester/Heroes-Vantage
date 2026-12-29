@@ -10,6 +10,8 @@
   "scoreboard": "Voir le tableau des scores (maintenir Tab enfoncé)",
   "time": "TEMPS ÉCOULÉ",
   "computer": "Ordinateur",
+  "atLevel": "Niveau {level}",
+  "gameTime": "Durée de la partie",
   "defeated": "{player} a perdu !",
   "fog": "Brouillard de guerre",
   "close": "Fermer",
@@ -29,15 +31,21 @@
   "score.heroDamage": "Dégâts de héros",
   "score.siegeDamage": "Dégâts de siège",
   "score.healing": "Soutien",
+  "score.selfHealing": "Soins personnels",
   "score.damageTaken": "Dégâts subis",
   "score.xp": "Exp. apportée",
-  "xp.title": "EXP apportée",
-  "xp.total": "Total",
-  "xp.minions": "Serviteurs",
+  "about.score.kills": "Total de victimes",
+  "about.score.assists": "Total de contributions",
+  "about.score.deaths": "Total de morts",
+  "about.score.heroDamage": "Montant de dégâts infligés aux héros adverses",
+  "about.score.siegeDamage": "Montant de dégâts infligés aux bâtiments et aux serviteurs adverses",
+  "about.score.healing": "Montant de dégâts absorbés et soins prodigués aux héros alliés",
+  "about.score.selfHealing": "Quantité de soins prodigués à vous-même par le vol de vie ou des capacités ne pouvant cibler des alliés.",
+  "about.score.damageTaken": "Montant de dégâts subis",
+  "about.score.xp": "Expérience obtenue",
+  "stats": "Statistiques",
+  "talents": "Talents",
   "xp.camps": "Mercenaires",
-  "xp.structures": "Bâtiments",
-  "xp.heroes": "Héros",
-  "xp.passive": "Passive",
   "dead": "MORT",
   "fort": "Fort",
   "keep": "Bastion",
@@ -186,6 +194,9 @@
   "about.warhead": "Emparez-vous d’une ogive pour déclencher votre frappe nucléaire. Toute ogive non utilisée est perdue en cas de mort.",
   "lead": "Regardez n’importe quelle partie de Heroes of the Storm vue du dessus, sans le jeu.",
   "skulls": "Crânes",
+  "overview": "Vue d’ensemble",
+  "about.overview": "Les chiffres et les talents à la fin de la partie",
+  "score.late": "Enregistré seulement à la fin de la partie",
   "choose": "Choisir un replay",
   "drop": "ou déposez un fichier .StormReplay sur cette page",
   "private": "Votre replay est lu dans ce navigateur et n’est jamais envoyé.",
@@ -227,7 +238,38 @@
   "about.whole": "Probablement indemne",
   "about.hurt": "Probablement endommagé",
   "about.critical": "Probablement dans un état critique",
-  "about.estimate": "Estimation d’après les attaques subies : les replays n’enregistrent pas ses points de vie."
+  "about.estimate": "Estimation d’après les attaques subies : les replays n’enregistrent pas ses points de vie.",
+  "help": "Aide",
+  "help.heroes": "Héros",
+  "help.map": "Carte",
+  "help.screen": "Écran",
+  "help.signs": "Ce que vous voyez",
+  "help.space": "Espace",
+  "help.click": "Clic",
+  "help.twice": "Double-clic",
+  "help.ground": "Clic sur un endroit vide",
+  "help.bar": "Clic sur la chronologie",
+  "help.wheel": "Molette ou pincement",
+  "help.drag": "Glisser",
+  "help.skip": "Reculer ou avancer de 10 secondes",
+  "help.start": "Revenir au début",
+  "help.pick": "Sélectionner un héros",
+  "help.follow": "Suivre un héros, ou arrêter",
+  "help.watch": "Aller à un héros et ne voir que ce que voit son équipe",
+  "help.all": "Tout voir à nouveau",
+  "help.unpick": "Annuler la sélection",
+  "help.zoom": "Zoomer ou dézoomer",
+  "help.move": "Déplacer la carte",
+  "help.peek": "Toute la carte, puis retour",
+  "help.side": "Voir ce que voit une équipe",
+  "help.card": "Placez le pointeur sur un portrait, un bâtiment, un camp ou un objectif pour en savoir plus. Un clic sur un élément de la carte garde sa fiche ouverte.",
+  "help.ability": "L’icône sur un héros est la capacité qu’il vient d’utiliser. Placez le pointeur dessus pour lire son effet.",
+  "help.heroic": "L’insigne d’un portrait est la capacité héroïque : claire si elle est prête, sinon sombre avec les secondes restantes.",
+  "help.danger": "Ce qui bat en orange est sur le point de tomber.",
+  "help.marks": "Sur la chronologie, les losanges sont des objectifs, les carrés des bâtiments et les petits traits des éliminations. Au-dessus de la ligne pour les bleus, en dessous pour les rouges.",
+  "help.lead": "Niveau d’équipe doré : cette équipe a un palier de talents que l’autre n’a pas encore atteint.",
+  "help.gold": "Portions dorées de la chronologie : un objectif était en jeu.",
+  "help.guess": "Les replays n’enregistrent ni la vision, ni les temps de recharge, ni chaque pas. Tout cela est calculé ici et peut être un peu inexact."
  },
  "maps": {
   "AlteracPass": "La passe d’Alterac",
@@ -256,6 +298,276 @@
   "GardenArena": "L’arène des jardins",
   "PunisherArena": "L’arène des dominateurs",
   "TempleArena": "L’arène des temples"
+ },
+ "goals": {
+  "AlteracPass": [
+   [
+    "Camps d’emprisonnement",
+    "Capturez le camp d’emprisonnement ennemi pour invoquer votre cavalerie. Les camps peuvent être repris par les héros et les serviteurs donc gardez-les bien !"
+   ],
+   [
+    "Cavalerie",
+    "La cavalerie charge le long de chaque voie quand elle est invoquée et améliore les dégâts et la vitesse de déplacement des héros alliés à proximité."
+   ],
+   [
+    "Généraux",
+    "L’idole de chaque équipe est remplacée par un général qui se défend contre les ennemis. Détruire un bastion réduit l’armure du général."
+   ]
+  ],
+  "BattlefieldOfEternity": [
+   [
+    "Bataille d’Immortels",
+    "L’ange Ilarian et le seigneur démon Beleth s’affrontent dans un combat sans fin."
+   ],
+   [
+    "Renversez l’ennemi",
+    "Aidez votre Immortel à l’emporter contre son adversaire."
+   ],
+   [
+    "Dévastez les forts",
+    "Accompagnez votre Immortel et réduisez en poussière les bâtiments ennemis !"
+   ]
+  ],
+  "BlackheartsBay": [
+   [
+    "Récupérez des doublons",
+    "Attaquez les coffres au trésor et les mercenaires pour récupérer des doublons."
+   ],
+   [
+    "Livrez les doublons",
+    "Rapportez vos doublons à Cœur-Noir ou vous les perdrez tous si vous mourez !"
+   ],
+   [
+    "Bombardez vos ennemis",
+    "Une fois qu’il aura reçu suffisamment de doublons de la part de votre équipe, Cœur-Noir bombardera les bâtiments de votre ennemi !"
+   ]
+  ],
+  "BraxisHoldout": [
+   [
+    "Capturer les balises",
+    "Deux balises s’activent périodiquement. Emparez-vous-en pour remplir votre cellule de détention de Zergs."
+   ],
+   [
+    "Remplir les cellules de détention",
+    "Si l’une des deux cellules de détention est pleine, celles-ci s’ouvrent et lâchent des vagues de Zergs sur les bases des équipes."
+   ],
+   [
+    "Ruée zerg",
+    "Repoussez les Zergs ennemis tout en aidant les vôtres. Ils n’hésiteront pas à attaquer les héros, alors soyez prudents !"
+   ]
+  ],
+  "CursedHollow": [
+   [
+    "Récupérez des tributs",
+    "Le seigneur corbeau crée périodiquement des tributs. Emparez-vous-en pour votre équipe !"
+   ],
+   [
+    "Maudissez vos ennemis",
+    "Une fois que vous aurez obtenu trois tributs, le seigneur corbeau maudira vos ennemis !"
+   ],
+   [
+    "Forts et serviteurs maudits",
+    "Les bâtiments maudits ne pourront pas attaquer et les serviteurs maudits n’auront plus qu’un point de vie."
+   ]
+  ],
+  "DragonShire": [
+   [
+    "Contrôlez les sanctuaires",
+    "Votre équipe doit contrôler les deux sanctuaires pour activer la statue du chevalier dragon !"
+   ],
+   [
+    "Libérez le chevalier dragon",
+    "Une fois la statue activée, envoyez un héros pour libérer le dragon de sa prison !"
+   ],
+   [
+    "Dévastez les forts ennemis",
+    "Utilisez l’immense puissance du dragon pour raser les bâtiments ennemis !"
+   ]
+  ],
+  "GardenOfTerror": [
+   [
+    "Apparition des graines",
+    "La reine Belladone invoque régulièrement une graine. Terrassez les traîne-racines qui la gardent et emparez-vous-en pour votre équipe !"
+   ],
+   [
+    "Récoltez des graines",
+    "Une fois trois graines collectées, des terreurs de jardin se mettent à progresser sur chacune des voies."
+   ],
+   [
+    "Terreurs de jardin",
+    "Les terreurs de jardin neutralisent les bâtiments ennemis, donc profitez-en pour les accompagner !"
+   ]
+  ],
+  "Hanamura": [
+   [
+    "Un seul convoi",
+    "Les deux équipes se disputent un convoi, qui apparaît au centre du champ de bataille à intervalles réguliers."
+   ],
+   [
+    "Escortez le convoi",
+    "Restez près de votre convoi pour le conduire à destination. Empêchez l’équipe adverse de faire de même."
+   ],
+   [
+    "Bombardez l’ennemi",
+    "Une fois qu’une équipe a conduit le convoi à destination, celui-ci ouvrira le feu sur les bâtiments adverses !"
+   ]
+  ],
+  "HauntedMines": [
+   [
+    "Aventurez-vous dans la mine",
+    "La mine hantée ouvre ses portes périodiquement sur l’armée de morts-vivants qu’elle contient !"
+   ],
+   [
+    "Récupérez les crânes",
+    "Détruisez les morts-vivants et récupérez leurs crânes pour alimenter vos golems !"
+   ],
+   [
+    "Lâchez les golems",
+    "Une fois qu’une équipe a ramassé 55 crânes, les golems se réveilleront dans les deux équipes ! Plus votre équipe aura collecté de crânes, plus votre golem sera puissant !"
+   ]
+  ],
+  "InfernalShrines": [
+   [
+    "Activez les sanctuaires",
+    "Les sanctuaires infernaux accumulent régulièrement de la puissance. Activez-les et préparez-vous à combattre."
+   ],
+   [
+    "Combattez les gardiens",
+    "Tuez 40 gardiens avant l’équipe adverse pour invoquer un puissant dominateur."
+   ],
+   [
+    "Méfiez-vous des dominateurs",
+    "Les dominateurs disposent d’un pouvoir dévastateur, parmi trois possibilités. Soyez sur vos gardes, car ils font des héros une cible prioritaire."
+   ]
+  ],
+  "SkyTemple": [
+   [
+    "Capturez les temples",
+    "Les temples s’activent périodiquement. Tenez-vous dans leur enceinte pour en absorber la puissance !"
+   ],
+   [
+    "Tenez les temples",
+    "Restez dans l’enceinte du temple et il finira par déchaîner une attaque dévastatrice contre les bâtiments de vos adversaires !"
+   ],
+   [
+    "Défendez les temples",
+    "Les gardiens essaieront de reprendre le contrôle de leurs temples. Repoussez-les pour que votre équipe conserve leur puissance !"
+   ]
+  ],
+  "TombOfTheSpiderQueen": [
+   [
+    "Récupérez des gemmes",
+    "Les serviteurs araignées et les héros adverses abandonnent des gemmes lorsqu’ils meurent. Collectez-en autant que possible."
+   ],
+   [
+    "Rapportez vos gemmes",
+    "Rapportez vos gemmes à l’un des autels de la Reine araignée, ou vous les perdrez toutes si vous mourez !"
+   ],
+   [
+    "Invoquez les tissetoiles",
+    "L’équipe qui rapportera assez de gemmes la première bénéficiera de l’appui des tissetoiles pour détruire les défenses adverses."
+   ]
+  ],
+  "TowersOfDoom": [
+   [
+    "Idoles protégées",
+    "Les deux idoles sont protégées par une barrière qui ne peut pas être attaquée par les héros. Pour remporter la victoire, vous devez activer des autels."
+   ],
+   [
+    "Activez les autels",
+    "Ces autels s’élèveront périodiquement sur le champ de bataille. Activez-les pour que vos clochers tirent sur l’idole adverse."
+   ],
+   [
+    "Emparez-vous des clochers",
+    "Détruisez les clochers de votre ennemi pour en prendre le contrôle. Plus vous en aurez, plus grands seront les dégâts infligés à l’activation des autels."
+   ]
+  ],
+  "Volskaya": [
+   [
+    "Capturez les points",
+    "Des points de contrôle s’activent régulièrement. Placez-vous à l’intérieur pour les capturer et prendre les commandes d’un méca géant."
+   ],
+   [
+    "Contrôlez le protecteur",
+    "Le protecteur Triglav a besoin de deux opérateurs : un pilote et un artilleur. Pensez à vous coordonner !"
+   ],
+   [
+    "Semez la destruction",
+    "Les capacités du protecteur infligent des dégâts colossaux aux bâtiments et aux héros. Utilisez-les pour anéantir vos adversaires."
+   ]
+  ],
+  "WarheadJunction": [
+   [
+    "Déploiement d’ogives",
+    "Des ogives apparaissent de temps à autre sur le champ de bataille."
+   ],
+   [
+    "Collecte des ogives",
+    "Emparez-vous d’une ogive pour déclencher votre frappe nucléaire. Toute ogive non utilisée est perdue en cas de mort."
+   ],
+   [
+    "Que pleuve l’enfer",
+    "Déclenchez des frappes nucléaires qui dévasteront les bâtiments de l’équipe adverse."
+   ]
+  ],
+  "LostCavern": [
+   [
+    "De l’action en permanence",
+    "Les héros ne regagnent pas de points de vie dans la zone de départ. Les pierres de foyer sont désactivées."
+   ],
+   [
+    "Globes de régénération",
+    "Des globes de régénération apparaissent sur le champ de bataille. Ramassez-les pour récupérer des points de vie."
+   ],
+   [
+    "Détruisez l’idole",
+    "Il n’y a pas d’objectif supplémentaire sur ce champ de bataille. Détruisez l’idole adverse et c’est la victoire."
+   ]
+  ],
+  "SilverCity": [
+   [
+    "De l’action en permanence",
+    "Les héros ne regagnent pas de points de vie dans la zone de départ. Les pierres de foyer sont désactivées."
+   ],
+   [
+    "Globes de régénération",
+    "Des globes de régénération apparaissent sur le champ de bataille. Ramassez-les pour récupérer des points de vie."
+   ],
+   [
+    "Détruisez l’idole",
+    "Il n’y a pas d’objectif supplémentaire sur ce champ de bataille. Détruisez l’idole adverse et c’est la victoire."
+   ]
+  ],
+  "GardenArena": [
+   [
+    "Vaincre les terreurs nocturnes",
+    "Tuez les monstres des jardins pour récupérer des graines !"
+   ],
+   [
+    "",
+    "Récupérez 100 graines pour gagner !"
+   ]
+  ],
+  "PunisherArena": [
+   [
+    "Gare aux dominateurs",
+    "Les dominateurs s’affrontent d’abord mutuellement, puis s’en prennent aux héros. À chaque manche, les capacités magiques du dominateur changent."
+   ],
+   [
+    "Tuez pour gagner",
+    "Les héros adverses valent 4 points. Le dominateur adverse en vaut 10."
+   ]
+  ],
+  "TempleArena": [
+   [
+    "Temples changeants",
+    "Chaque manche, un nombre aléatoire de temples s’active au cours de la partie."
+   ],
+   [
+    "Usez de leur puissance",
+    "Capturez les temples pour détruire l’idole de l’ennemi."
+   ]
+  ]
  },
  "heroes": {
   "Abathur": "Abathur",

@@ -116,7 +116,7 @@ const PACK = {
 test('a match gets the pictures of its own heroes, bodies and ground', () => {
   const players = [
     { heroId: 'Vik', bodies: [{ label: 'erik' }, { label: 'olaf' }, { label: 'baleog' }] },
-    { heroId: 'Vik', bodies: [{ label: '' }], heroic: { name: 'VikHeroic' } },
+    { heroId: 'Vik', bodies: [{ label: '' }], heroic: { name: 'VikHeroic' }, talents: [{ loop: 1, name: 'VikHeroic' }, { loop: 2, name: 'Unheard' }] },
     { heroId: 'Tracer', bodies: [{ label: '' }], heroic: { name: 'TracerPulseBomb' } },
     { heroId: 'Bare', bodies: [{ label: '' }] },
     { heroId: null, bodies: [] },
@@ -126,11 +126,11 @@ test('a match gets the pictures of its own heroes, bodies and ground', () => {
   const found = wanted(PACK, { map: { title: 'Dragon Shire', file: 'abc' }, players, casts, abilities });
   assert.equal(found.minimap.file, 'old.png'); // the very file it was played on
   assert.deepEqual(found.players, [
-    { face: 'vik.png', bodies: ['erik.png', 'olaf.png', null], heroic: null, abilities: {} },
-    { face: 'vik.png', bodies: ['vik.png'], heroic: 'heroic.png', abilities: { Taken: 'first.png' } },
-    { face: null, bodies: [null], heroic: 'pulse.png', abilities: { TracerPulseBomb: 'pulse.png', TracerBlink: null } },
-    { face: null, bodies: [null], heroic: null, abilities: {} },
-    { face: null, bodies: [], heroic: null, abilities: {} },
+    { face: 'vik.png', bodies: ['erik.png', 'olaf.png', null], heroic: null, abilities: {}, talents: {} },
+    { face: 'vik.png', bodies: ['vik.png'], heroic: 'heroic.png', abilities: { Taken: 'first.png' }, talents: { VikHeroic: 'heroic.png', Unheard: null } },
+    { face: null, bodies: [null], heroic: 'pulse.png', abilities: { TracerPulseBomb: 'pulse.png', TracerBlink: null }, talents: {} },
+    { face: null, bodies: [null], heroic: null, abilities: {}, talents: {} },
+    { face: null, bodies: [], heroic: null, abilities: {}, talents: {} },
   ]);
   assert.equal(wanted(PACK, { map: { title: 'Dragon Shire', file: 'new' }, players }).minimap.file, 'now.png');
   assert.equal(wanted(PACK, { map: { title: 'Elsewhere', file: null }, players }).minimap, null);
@@ -170,6 +170,16 @@ test('only what the viewer shows is kept of a pack', () => {
   assert.ok(!kept.includes(undefined) && !kept.includes(null));
   const fonts = { text: 'fonts/a.otf', head: 'fonts/b.otf' };
   assert.deepEqual(useful({ ...PACK, fonts }), [...kept, 'fonts/a.otf', 'fonts/b.otf']); // PACK is from before there were any
+});
+
+test('Misha shows her own face, and only in a match with Rexxar', () => {
+  const units = { ...PACK.units, RexxarMisha: { portrait: 'misha.png', icon: 'focus.png' } };
+  const pack = { ...PACK, units };
+  const inMatch = (manifest, heroId) => wanted(manifest, { map: { title: '', file: '' }, players: [{ heroId, bodies: [] }] }).misha;
+  assert.ok(useful(pack).includes('misha.png') && !useful(pack).includes('focus.png'));
+  assert.equal(inMatch(pack, 'Rexxar'), 'misha.png');
+  assert.equal(inMatch(pack, 'Muradin'), null);
+  assert.equal(inMatch({ ...pack, units: { RexxarMisha: { icon: 'focus.png' } } }, 'Rexxar'), null);
 });
 
 test('the site gets the part of a pack it shows, under names that fit', async () => {

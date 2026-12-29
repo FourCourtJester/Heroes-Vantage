@@ -20,6 +20,7 @@ const REACH = [
   [/^MercPunisher/, 20],
   [/^MercGoblinSapper/, 9],
   [/^WatchTower/, 21],
+  [/^RexxarMisha$/, 7],
   [/^ZergZergling/, 6],
   [/^ZergBaneling/, 2],
   [/^ZergGuardian/, 11],

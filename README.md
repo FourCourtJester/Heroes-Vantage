@@ -99,19 +99,25 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | Learn about a building, camp or objective | Rest the pointer on it, or click it to keep its card up | Esc closes the card |
 | Learn what an ability does | Rest the pointer on its icon on the map, or click it to keep its card up. For a heroic, also rest on its badge in the top bar, or press and hold the badge on a touch screen | Move to a portrait to see its heroic |
 | See the scoreboard | List button | Hold Tab |
+| Sort the scoreboard | Click a column's icon: the most first, then the fewest, then team by team again | |
+| See the talents | Talents, on the scoreboard's lower edge | |
+| See how the match ended | Tick Overview on the scoreboard, unless spoilers are hidden | |
 | See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
 | Show the whole map | Map button | Home |
 | Show the whole map, then go back | | Z |
 | Full screen | Full-screen button | Alt+Enter |
 | Change language | Globe button | |
+| See all of this in the viewer | Help button | H, ? or F1 |
 
 These are the game's own default keys for watching a replay, wherever a browser allows it. The differences are:
 
 - The game has no key for fog of war itself. Its number keys show the match as one player sees it and E shows it as everyone does, so they work that way here. The number keys also go to the hero.
 - The players are numbered as they stand along the top, left to right. The game uses Ctrl+1 and Ctrl+2 for the ninth and tenth, but browsers use those to change tabs, so here they are 9 and 0.
 - The game hides its timeline with Ctrl+T, which opens a tab in a browser. Here it is T.
-- V, S, L, Space, the arrows and Alt+Enter are this viewer's own.
+- V, S, L, H, Space, the arrows and Alt+Enter are this viewer's own.
+
+The help lists these keys and explains the signs the viewer draws, in your language. The match waits while it is open. It ends with what the battleground is about, in the game's own words, which also stand over the map until the gates open.
 
 The replay box stays until you put it away, and then stays away until you bring it back. For a few seconds the tab it leaves behind says how. Every key works without it, and the viewer remembers your choice.
 
@@ -123,7 +129,7 @@ Cores, forts, keeps, towers, mercenary camps and objectives each have a card. It
 
 On the timeline, marks above the line went blue's way and marks below it went red's. Diamonds are objectives, squares are buildings and short ticks are kills. Gold stretches of the line are times when an objective was there to be taken.
 
-The portraits along the top carry the players' names, and hovering over one names the hero too. Computer players, and portraits without [the game's pictures](#use-the-games-own-pictures), carry the hero's name instead.
+The portraits along the top carry the players' names. A name too long for its place ends in an ellipsis, and resting the pointer on the portrait opens a card with the full name, the hero and their level. Computer players, and portraits without [the game's pictures](#use-the-games-own-pictures), carry the hero's name instead.
 
 On a phone, hold it sideways for the largest map: the teams then stand on either side of it.
 
@@ -138,6 +144,7 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Hero positions.** A replay stores a hero's position about every 15 seconds, and also when they are targeted, die or revive. Between those points, the viewer carries out the player's own clicks: heroes walk where they were sent, go round walls (the game's own if you have [its files](#use-the-games-own-pictures), or else those worked out from where units went), stop to use abilities and speed up on a mount. It then corrects the drift, so a hero always passes through each recorded position. In between, positions are estimates.
 - **The Lost Vikings and Cho'gall.** The replay records which Vikings a player had selected with every click, so each of the three walks, fights and uses abilities on its own orders. When one is down, a badge on the portrait counts the seconds until they return. Gall goes wherever Cho goes.
 - **Haunted Mines.** Heroes change floors at the nearest ladders, and orders given for the other floor are left out. The shafts light up while the mines are open, white dots are the undead inside, and each skull lies on the map until it is taken. The replay doesn't say which team took it, only what each had in the end, so the skull score appears once the mines have closed.
+- **Misha.** Rexxar's bear is recorded as seldom as he is. In between, the viewer moves her by the game's own rules: she keeps to his heels and joins in on what he attacks, and when he sends her somewhere she waits or fights there until he calls her back or gets too far away. She can't be selected.
 - **Mounts.** A horseshoe badge marks a mounted hero. Mounting up is recorded, but getting off is not. The viewer ends a ride when the hero attacks, uses an ability, is targeted by an enemy, dies or stands still for five seconds.
 - **Abilities.** When a player uses an ability, a ring leaves their hero and a streak runs towards where they pointed. Replays record the button press and the aim, not whether it hit. Above 4× speed these are left out, except for heroics.
 - **Which ability it was.** The icon of the ability shows on the hero's marker for a moment, and a heroic's icon is larger, with a violet rim. Rest the pointer on an icon to read what the ability is called and what it does. Without the game's pictures, a badge shows the ability's key instead, a star for a heroic, or a diamond for an ability without a key. Replays give only a number for each ability, and the numbers change with every patch, so `abilities.json` lists what they mean in each version of the game. In the test replays about nineteen uses in twenty get a name. The rest are mostly parts of an ability the game doesn't show either, and an ability the viewer isn't sure of stays unnamed.
@@ -150,10 +157,9 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Crowds.** Markers that would overlap are moved apart, with a thread back to the hero's real place.
 - **Deaths, levels, buildings, camps and objectives** come straight from the replay's events.
 - **Objective banners.** Banners slide in on the side of the team that gained something. The line under the clock shows the objective that is coming, open or won, with a countdown where the replay gives the moment. It also keeps the score where one can be known at every moment: tributes on Cursed Hollow, guardians slain on Infernal Shrines, warheads picked up on Warhead Junction, shots fired by each temple on Sky Temple, what both cores have left on Towers of Doom, and how full each team's bar is on Volskaya Foundry and Braxis Holdout. The replay records only where those bars ended up, so the viewer fills them from who held the points and for how long, which matches the game's own figures to about a percent. Gems and doubloons are told only when a team has paid, so those scores come with the banner. Each battleground records its objective differently. The altars on Towers of Doom are timed by the game's own rules. The replay doesn't say which altar was taken, so the viewer works it out from where the players stood, and only marks an altar it is sure of. Every battleground has been checked with a full match.
-- **Scoreboard.** Kills, assists, deaths and regeneration globes follow the match. Damage, healing, damage taken and each hero's experience are only recorded when the match ends, so their columns appear then. The game's own final counts take over at the same moment. When a tower or minion struck last, the kill goes to a helper if the final counts leave only one possibility, and otherwise has no owner until the end. Assists on D.Va, and her own deaths, can be a few short until then, because the replay doesn't say who destroyed her mech.
+- **Scoreboard.** It is set out like the game's, with damage taken and regeneration globes added at the end. Kills, assists, deaths and globes follow the match. Damage, healing and each hero's experience are only recorded when the match ends, so those columns hold a dash and can't be sorted until then. A second page shows each player's talents. They are dim until the moment they are picked, or not shown until then while spoilers are hidden, and pointing at one tells what it does. **Overview** switches both pages to the end of the match, wherever the match is, and is not offered while spoilers are hidden. The game's own final counts take over at the end. When a tower or minion struck last, the kill goes to a helper if the final counts leave only one possibility, and otherwise has no owner until the end. Assists on D.Va, and her own deaths, can be a few short until then, because the replay doesn't say who destroyed her mech.
 - **Damage to buildings** isn't recorded, only the moment one falls. Forts, keeps and towers are therefore either standing or destroyed.
 - **The state of a core.** A core carries a shield while it can't be attacked, which is until every fort and keep in one lane has fallen. That much is certain, and so is the moment it is destroyed. In between it is shown as probably at full health, damaged (it glows yellow) or critically damaged (orange). That is estimated from how many heroes attacked it and for how long, with mercenaries, bosses and catapults counting for less. How much a core takes is the middle of what 20 of them took in real matches, and one that falls is taken to have been worn down by its last siege. On Towers of Doom nothing is estimated: a core there loses a fixed amount to every shot, and the replay tells when shots are fired, so the viewer counts them and shows a health bar once it is hit. The generals of Alterac Pass have no shield, take less damage for every lane that still has a town, and heal when left alone.
-- **Team experience** is recorded once a minute, by where it came from. Between two records the viewer lets it grow evenly.
 - **The ground** is drawn from where units walked during the match, so rarely visited corners can be missing. With [the game's own pictures](#use-the-games-own-pictures), it is the battleground's real minimap instead.
 - **Fog of war.** Replays don't record vision, so the viewer works it out from how far each hero, building and minion can see in the game. Enemy heroes and minions outside that range disappear, while buildings and captured mercenaries stay on the map, as they do in the game. Walls and bushes block sight if you have [the game's files](#use-the-games-own-pictures). Nova and Zeratul fade out when nothing has disturbed their stealth, and an enemy a player clicks on always shows. Stealth from other heroes' abilities, and abilities that reveal, are left out because the replay doesn't name the ability, so this is an estimate. In the test replays, about 97% of the enemy heroes that players clicked were already in sight by this measure. A hero you pick out stays faintly visible through the fog, and the portraits, banners and timeline always show both teams.
 
@@ -175,7 +181,7 @@ Replays from a newer game version than the viewer has been checked with still op
 | `src/view/` | The camera, and everything drawn on a canvas |
 | `src/pack.js` | Finds the game's pictures and walls for a match, and keeps a folder chosen on a page that came without them |
 | `src/text.js` | The words on screen, in the chosen language |
-| `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`), for each language, as JSON |
+| `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`) and talents (`text/talents/`), for each language, as JSON |
 | `abilities.json` | What the numbers for abilities in replays stand for, in each game version |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
 | `tools/` | Scripts that take pictures, words and event layouts from the game's files |

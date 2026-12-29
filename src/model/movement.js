@@ -79,9 +79,10 @@ function act(start, from, until, { commands, pace, route, walls }, haste = 1) {
       else if (c.kind === 'follow') {
         aimFor({ x: c.x, y: c.y, reach: c.foe ? pace.reach : FRIEND_REACH, speed: 1, foe: c.foe });
       } else if (c.kind === 'stop') aimFor(null);
+      else if (c.pet === 'Focus') continue; // he calls it out as he goes
       else if (c.kind === 'aim') {
         ride(false, loop);
-        aimFor(Math.hypot(c.x - x, c.y - y) > CAST_REACH ? { x: c.x, y: c.y, reach: CAST_REACH, speed: 1 } : null);
+        aimFor(!c.pet && Math.hypot(c.x - x, c.y - y) > CAST_REACH ? { x: c.x, y: c.y, reach: CAST_REACH, speed: 1 } : null);
         busy = Math.max(busy, loop + CAST_LOOPS);
       } else if (c.kind === 'cast') ride(false, loop);
       else if (c.kind === 'hearth') aimFor(null);
@@ -153,11 +154,12 @@ function hearthLoop(a, b, commands, hall) {
  * @param route    from makeRouter; without it heroes walk in straight lines
  * @param walls    from readWalls, when the viewer has the game's own
  * @param shafts   from pairShafts, where the battleground has a second floor
+ * @param gates    the loop at which the gates open; nobody leaves the hall before it
  * @returns track: Float32Array of x, y pairs, one per STEP loops, NaN before the first
  *   anchor; rides: [[from, to], ...] loops spent mounted
  */
 export function buildTrack(hero, loops) {
-  const { deaths = [], hall = null, pace = USUAL, route = null, walls = null, shafts = [] } = hero;
+  const { deaths = [], hall = null, pace = USUAL, route = null, walls = null, shafts = [], gates = 0 } = hero;
   const hearthed = (a, b) => hearthLoop(a, b, hero.commands ?? [], hall) !== null;
   const anchors = throughShafts(hero.anchors, shafts, hearthed);
   const commands = onSameFloor(hero.commands ?? [], anchors, shafts);
@@ -230,10 +232,14 @@ export function buildTrack(hero, loops) {
     const errX = b.x - run.x;
     const errY = b.y - run.y;
     const plain = believed ? null : stroll(start, b, route);
+    // Computer players give no orders, and between the hall and the lane none of them is seen.
+    const held = plain && startLoop < gates && gates < b.loop;
+    const brisk = held && Math.max(pace.walk, plain.length / (b.loop - gates));
+    const gone = (loop) => Math.min(1, (Math.max(0, loop - gates) * brisk) / (plain.length || 1));
     const spots = [];
     for (let k = 0; k < run.points.length; k += 3) {
       const f = (run.points[k] - startLoop) / span;
-      spots.push(plain ? plain.at(f) : { x: run.points[k + 1] + errX * f, y: run.points[k + 2] + errY * f });
+      spots.push(plain ? plain.at(held ? gone(run.points[k]) : f) : { x: run.points[k + 1] + errX * f, y: run.points[k + 2] + errY * f });
     }
     if (walls) leaveWalls(spots, walls, route);
     spots.forEach(({ x, y }, k) => put(run.points[k * 3], x, y));

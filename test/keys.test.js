@@ -15,6 +15,7 @@ test('the digit row is the players on every layout', () => {
 test('letters go by what is typed, or by their place where that is no Latin letter', () => {
   assert.equal(keyName({ key: 'E', code: 'KeyE', shiftKey: true }), 'e');
   assert.equal(keyName({ key: 'z', code: 'KeyY' }), 'z'); // German
+  assert.equal(keyName({ key: '?', code: 'Minus', shiftKey: true }), '?'); // German too
   assert.equal(keyName({ key: 'у', code: 'KeyE' }), 'e'); // Russian
   assert.equal(keyName({ key: 'Process', code: 'KeyT' }), 't'); // while a word is composed
 });

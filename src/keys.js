@@ -14,6 +14,6 @@ export function keyName({ key, code = '', shiftKey, ctrlKey, altKey, metaKey }) 
   if (/^Digit\d$/.test(code) && !shiftKey) return down + code.at(-1);
   if (key.length > 1 && key !== 'Process') return down + key;
   if (/^Key[A-Z]$/.test(code) && !/^[a-z]$/i.test(key)) return down + code.at(-1).toLowerCase();
-  if (code in ROW && !/^[-+=]$/.test(key)) return down + ROW[code];
+  if (code in ROW && !/^[-+=?]$/.test(key)) return down + ROW[code];
   return down + key.toLowerCase();
 }

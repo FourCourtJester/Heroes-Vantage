@@ -123,7 +123,7 @@ export class Numbers {
       while (tokens.length && tokens[0] !== ')') of.push(read());
       tokens.shift();
       if (token === 'negate') return -of[0];
-      if (token === 'floor') return Math.floor(of[0]);
+      if (token === 'floor' || token === 'round') return Math[token](of[0]);
       if (token === 'min' || token === 'max') return Math[token](...of);
       return OPERATORS[token] ? of.reduce(OPERATORS[token]) : NaN;
     };

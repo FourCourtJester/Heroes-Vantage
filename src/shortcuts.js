@@ -4,7 +4,7 @@ import { keyName } from './keys.js';
 import { player } from './player.js';
 
 // The game hides the timeline with Ctrl+T, which a browser keeps for itself, so here it is T alone.
-const KEYS = {
+export const KEYS = {
   p: () => player.togglePlaying(),
   ' ': () => player.togglePlaying(),
   k: () => player.togglePlaying(),
@@ -28,12 +28,17 @@ const KEYS = {
   PageUp: () => player.zoomBy(1 / 1.25),
   PageDown: () => player.zoomBy(1.25),
   'Alt+Enter': toggleFull,
+  h: () => player.toggleHelp(),
+  '?': () => player.toggleHelp(),
+  F1: () => player.toggleHelp(),
   Escape: () => player.escape(),
 };
 for (let seat = 0; seat < 10; seat++) KEYS[(seat + 1) % 10] = () => player.watch(seat);
 
 // The rest act once, however long they are held.
 const REPEATS = ['b', 'f', 'ArrowLeft', 'ArrowRight', '-', '=', '+', 'PageUp', 'PageDown'];
+
+const HELP = ['h', '?', 'F1'];
 
 /** @returns what stops watching again */
 export function watchKeys() {
@@ -42,9 +47,11 @@ export function watchKeys() {
   const on = (type, listener) => addEventListener(type, listener, { signal: off.signal });
 
   on('keydown', (e) => {
-    const { model, landing, pinned } = player.state;
+    const { model, landing, pinned, help } = player.state;
     if (!model || landing || e.target.closest?.('select')) return;
     const key = keyName(e);
+    // The help lies over everything and has the keyboard to itself. The browser closes it with Esc.
+    if (help && !HELP.includes(key)) return;
     if (key === 'Tab') {
       // Tab holds the scoreboard up, as in the game. Shift+Tab steps into the controls, and
       // from there Tab moves on as it does on any page, until the keyboard leaves them again.

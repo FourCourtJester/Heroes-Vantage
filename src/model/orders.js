@@ -1,9 +1,11 @@
 // What each player told their hero to do, read from the replay's input log.
 import { FIXED } from './constants.js';
+import { abilityOf, believed } from './abilities.js';
 import { Selection } from './selection.js';
 
 const MOVE = 24; // the ability behind a plain right click, where one is named at all
 const ATTACK = [26, 27]; // attack, or attack-move: the number depends on the build
+const PET = /^RexxarMisha(Focus|Charge)/; // orders for Rexxar's bear, not for him
 const STOP = [23, 24]; // stop and hold position, when given without a target
 
 // Abilities are numbered by the game's data, which patches shift about.
@@ -20,12 +22,14 @@ const LINKS = [
  * Reads the input log. Aiming at a unit also records where that unit was, whoever it
  * belongs to; those sightings are added to the units in `ctx`.
  *
- * @returns Map of player -> commands [{loop, kind, to, x?, y?, foe?, link?, slot?, unit?}] in order, `kind` being
+ * @param known hero id -> the names of its abilities, as namesFor has them
+ * @returns Map of player -> commands [{loop, kind, to, x?, y?, foe?, link?, slot?, unit?, pet?}] in order, `kind` being
  *   'go' | 'fight' (attack-move) | 'follow' (a unit) | 'aim' (an ability at a point or
  *   unit) | 'stop' | 'mount' | 'hearth' | 'cast' (an ability without a target). `link`
- *   and `slot` name the ability, `unit` is its target, and `to` lists the units selected.
+ *   and `slot` name the ability, `unit` is its target, `to` lists the units selected, and
+ *   `pet` says that it was Misha who was sent, by which ability.
  */
-export function readOrders(replay, ctx) {
+export function readOrders(replay, ctx, known = {}) {
   const input = new Map(ctx.players.map((p) => [p, []]));
   const selections = new Map(ctx.players.map((p) => [p, new Selection()]));
   const chosen = new Map(); // a selection's tags -> its units
@@ -74,7 +78,14 @@ export function readOrders(replay, ctx) {
     ctx.ordersLost = true;
   }
   nameLinks([...input.values()], replay.build);
-  for (const commands of input.values()) nameAttacks(commands);
+  for (const [player, commands] of input) {
+    const names = believed(known[player.heroId], commands);
+    for (const c of commands) {
+      const [, pet] = PET.exec(abilityOf(names, c)) ?? [];
+      if (pet) c.pet = pet;
+    }
+    nameAttacks(commands);
+  }
   return input;
 }
 
@@ -87,13 +98,13 @@ export function nameAttacks(commands) {
   const uses = new Map(); // ability -> [at enemies, at allies, at the ground]
   const key = (c) => `${c.link}.${c.slot}`;
   for (const c of commands) {
-    if (c.kind !== 'aim') continue;
+    if (c.kind !== 'aim' || c.pet) continue;
     const n = uses.get(key(c)) ?? [0, 0, 0];
     n[c.foe === undefined ? 2 : c.foe ? 0 : 1]++;
     uses.set(key(c), n);
   }
   for (const c of commands) {
-    if (c.kind !== 'aim') continue;
+    if (c.kind !== 'aim' || c.pet) continue;
     const [foes, allies, ground] = uses.get(key(c));
     if (foes >= 5 && ground && foes > allies * 10) c.kind = c.foe === undefined ? 'fight' : 'follow';
   }

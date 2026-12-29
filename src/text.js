@@ -5,10 +5,11 @@ import { spelled, tipOf } from './tips.js';
 
 const FALLBACK = 'enUS';
 
-let table = { words: {}, maps: {}, heroes: {}, heroics: {}, abilities: {} };
+let table = { words: {}, maps: {}, goals: {}, heroes: {}, heroics: {}, abilities: {} };
 let titles = {};
 let keys = {}; // ability -> the key it is on
 let tips = null; // what abilities do, once that is loaded
+let talents = null; // what talents are called and do, once that is
 export let locales = {};
 export let locale = FALLBACK;
 
@@ -17,9 +18,10 @@ const read = async (url) => {
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   return response.json();
 };
-// The build looks for these two addresses, to know which files the page needs.
+// The build looks for these addresses, to know which files the page needs.
 const load = (name) => read(new URL(`../text/${name}.json`, import.meta.url));
 const loadTips = (code) => read(new URL(`../text/tips/${code}.json`, import.meta.url));
+const loadTalents = (code) => read(new URL(`../text/talents/${code}.json`, import.meta.url));
 const language = () => `${locale.slice(0, 2)}-${locale.slice(2)}`;
 
 /** The locale of the game closest to what the browser asks for. */
@@ -47,6 +49,7 @@ export async function chooseLocale(code, keep = true) {
   table = await load(code);
   locale = code;
   if (tips?.code !== code) tips = null;
+  if (talents?.code !== code) talents = null;
   document.documentElement.lang = language();
   if (keep) remember('language', code);
 }
@@ -57,6 +60,15 @@ export async function wantTips() {
   if (tips?.code === code) return code;
   const loaded = await loadTips(code);
   if (code === locale) tips = { code, ...loaded };
+  return code;
+}
+
+/** The same for the talents, which only their page of the scoreboard needs. */
+export async function wantTalents() {
+  const code = locale;
+  if (talents?.code === code) return code;
+  const loaded = await loadTalents(code);
+  if (code === locale) talents = { code, ...loaded };
   return code;
 }
 
@@ -76,4 +88,11 @@ export function describe(which, level) {
   const tip = tips && tipOf(tips, which);
   return tip ? spelled(tip, level, language()) : [];
 }
+/** What a talent is called, or undefined as long as that isn't known. */
+export const talentName = (id) => talents?.names[id];
+/** What it does at a level, like `describe`. */
+export const describeTalent = (id, level) => (talents?.tips[id] ? spelled(talents.tips[id], level, language()) : []);
 export const mapName = ({ id, title }) => table.maps[id] ?? table.maps[titles[title.toLowerCase()]] ?? title;
+
+/** What a battleground is about: [title, text] for each of the game's lines, or none. */
+export const goalsOf = ({ id, title }) => table.goals[id] ?? table.goals[titles[title.toLowerCase()]] ?? [];

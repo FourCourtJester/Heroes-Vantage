@@ -59,6 +59,7 @@ export class MapView {
     this.scale = ground.scale; // dots to a map cell
     this.corner = [0, model.size.h];
     this.faces = art?.players.map((p) => p.bodies) ?? null;
+    this.misha = art?.misha ?? null;
     this.art = art;
     if (art?.ground) {
       this.ground = art.ground.image;
@@ -101,6 +102,7 @@ export class MapView {
     this.pings(loop);
     this.halo(this.markOf(asked));
     this.place(loop);
+    this.bears(loop);
     this.casts(loop);
     this.tokens(loop);
     const { plain, heroic } = this.used(loop, asked);
@@ -237,7 +239,7 @@ export class MapView {
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
       const team = teamAt(s, loop);
       const wall = s.kind === 'wall' || s.kind === 'gate';
-      if (!wall) this.marks.push({ x, y, r: s.kind === 'tower' || s.kind === 'well' ? this.size(1.1, 3.4, 13) : this.keepSize(s.kind), thing: s });
+      if (!wall) this.marks.push({ x, y, r: s.kind === 'tower' || s.kind === 'well' ? this.size(1.1, 3.4, 13) : this.keepSize(s.kind), thing: s, edge: EDGES[s.kind] });
       if (s.died !== null && s.died <= loop) {
         this.rubble(s, x, y);
         continue;
@@ -311,7 +313,7 @@ export class MapView {
     ctx.lineWidth = Math.max(1.6, r * 0.1);
     ctx.strokeStyle = c;
     if (kind === 'core') {
-      polygon(ctx, x, y, r, 6, Math.PI / 6);
+      EDGES.core(ctx, x, y, r);
       ctx.fill();
       ctx.stroke();
       if (state === 'shielded') shield(ctx, x, y, r * 0.62);
@@ -324,7 +326,7 @@ export class MapView {
       if (HEART[state]) cracks(ctx, x, y, r, state === 'critical' ? 4 : 2);
       return;
     }
-    battlement(ctx, x, y, r, kind === 'keep' ? 4 : 3);
+    EDGES[kind](ctx, x, y, r);
     ctx.fill();
     ctx.stroke();
   }
@@ -349,7 +351,7 @@ export class MapView {
     this.labels = []; // drawn last, clear of the heroes
     for (const u of model.units) {
       if (u.born > loop) break;
-      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || (u.died !== null && u.died <= loop)) continue;
+      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || u.kind === 'misha' || (u.died !== null && u.died <= loop)) continue;
       const at = pathAt(u.path, loop);
       const [x, y] = camera.toScreen(at.x, at.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
@@ -378,19 +380,19 @@ export class MapView {
         ctx.stroke();
       } else if (u.kind === 'pickup') {
         const r = this.size(1.2, 5, 13);
-        this.marks.push({ x, y, r, thing: u });
+        this.marks.push({ x, y, r, thing: u, edge: u.label === 'skull' ? EDGES.skull : EDGES.pickup });
         ctx.fillStyle = team === null ? '#e8dcff' : c;
         if (u.label === 'skull') emblem(ctx, 'wipe', x, y, r * 1.15);
         else {
-          polygon(ctx, x, y, r, 4, 0);
+          EDGES.pickup(ctx, x, y, r);
           ctx.fill();
           ctx.stroke();
         }
       } else {
         // Wide enough to show round the marker of the hero riding it.
         const r = this.size(2.9, 14, 34) * (ridingAt(u.ridden, loop) ? 1.6 : 1);
-        this.marks.push({ x, y, r, thing: u });
-        polygon(ctx, x, y, r, 6, 0);
+        this.marks.push({ x, y, r, thing: u, edge: EDGES.titan });
+        EDGES.titan(ctx, x, y, r);
         ctx.fillStyle = team === null ? '#4a3510' : TEAM_DEEP[team];
         ctx.fill();
         ctx.lineWidth = 2.5;
@@ -431,6 +433,34 @@ export class MapView {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** Misha, moved over a little where a hero's marker would hide her. */
+  bears(loop) {
+    const { ctx, camera, model } = this;
+    const r = this.misha ? this.size(1.8, 9, 19) : this.size(1.5, 7, 16); // a face needs more room than a sign
+    const glide = loop !== this.last && Math.abs(loop - this.last) < LOOPS_PER_SECOND;
+    this.last = loop;
+    const aside = new Map();
+    for (const u of model.units) {
+      if (u.born > loop) break;
+      if (u.kind !== 'misha' || (u.died !== null && u.died <= loop)) continue;
+      const at = pathAt(u.path, loop);
+      const clear = this.sees(u.team, at.x, at.y);
+      if (!clear) continue;
+      const [x, y] = camera.toScreen(at.x, at.y);
+      let [dx, dy] = clearOfAll(this.heroes, x, y, r);
+      const before = glide && this.aside?.get(u);
+      if (before) [dx, dy] = [before[0] + (dx - before[0]) * 0.15, before[1] + (dy - before[1]) * 0.15];
+      aside.set(u, [dx, dy]);
+      ctx.globalAlpha = clear;
+      ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
+      ctx.fillStyle = doom(u.died, loop, warning(0.5, this.rate)) > 0 ? OMEN : colour(u.team);
+      if (this.misha) portrait(ctx, this.misha, x + dx, y + dy, r);
+      else bear(ctx, x + dx, y + dy, r);
+    }
+    this.aside = aside;
+    ctx.globalAlpha = 1;
   }
 
   /** Works out where every hero marker goes this instant. */
@@ -751,12 +781,15 @@ export class MapView {
     return near.find(([, thing]) => aboutAt(this.model, thing, this.loop))?.[1] ?? null;
   }
 
+  /** Picks out what is asked about: its own edge in white, or a ring round what is round. */
   halo(mark) {
     if (!mark) return;
     const { ctx } = this;
+    const { x, y, r, edge } = mark;
     ctx.beginPath();
-    ctx.arc(mark.x, mark.y, mark.r + 3, 0, TAU);
-    ctx.lineWidth = 2;
+    if (edge) edge(ctx, x, y, r);
+    else ctx.arc(x, y, r + 3, 0, TAU);
+    ctx.lineWidth = edge ? Math.max(2.5, r * 0.13) : 2;
     ctx.strokeStyle = '#fff';
     ctx.stroke();
   }
@@ -821,6 +854,64 @@ function polygon(ctx, x, y, r, sides, turn) {
   ctx.closePath();
 }
 
+/** How far to move something `r` wide at a spot for the markers of the living to leave it in sight. */
+function clearOfAll(heroes, x, y, r) {
+  let [u, v] = [x, y];
+  for (let round = 0; round < 6; round++) {
+    for (const h of heroes) {
+      if (h.gone) continue;
+      const room = h.r * 1.1 + r;
+      const away = Math.hypot(u - h.sx, v - h.sy);
+      if (away >= room) continue;
+      const [ax, ay] = away > 0.5 ? [(u - h.sx) / away, (v - h.sy) / away] : [0, 1];
+      [u, v] = [h.sx + ax * room, h.sy + ay * room];
+    }
+  }
+  return [u - x, v - y];
+}
+
+/** A face in a ring of the colour now set to fill with. */
+function portrait(ctx, face, x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.1, 0, TAU);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.9, 0, TAU);
+  ctx.fillStyle = '#140f26';
+  ctx.fill();
+  ctx.clip();
+  cover(ctx, face, x, y, r * 0.9);
+  ctx.restore();
+}
+
+/** A bear's head in the colour now set to fill with. */
+function bear(ctx, x, y, r) {
+  ctx.lineWidth = Math.max(1.2, r * 0.14);
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    ctx.moveTo(x + side * r * 0.68 + r * 0.4, y - r * 0.66);
+    ctx.arc(x + side * r * 0.68, y - r * 0.66, r * 0.4, 0, TAU);
+  }
+  ctx.stroke();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.92, 0, 0, TAU);
+  ctx.stroke();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(8, 6, 20, 0.85)';
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    ctx.moveTo(x + side * r * 0.4 + r * 0.14, y - r * 0.18);
+    ctx.arc(x + side * r * 0.4, y - r * 0.18, r * 0.14, 0, TAU);
+  }
+  ctx.moveTo(x + r * 0.3, y + r * 0.32);
+  ctx.ellipse(x, y + r * 0.32, r * 0.3, r * 0.22, 0, 0, TAU);
+  ctx.fill();
+}
+
 /** A small heater shield: nothing gets at what stands behind it. */
 function shield(ctx, x, y, r) {
   ctx.beginPath();
@@ -863,6 +954,24 @@ function battlement(ctx, x, y, r, teeth) {
   ctx.lineTo(x + r, y + r * 0.85);
   ctx.closePath();
 }
+
+// The outlines of what is not round.
+const EDGES = {
+  tower: (ctx, x, y, r) => ctx.rect(x - r, y - r, r * 2, r * 2),
+  fort: (ctx, x, y, r) => battlement(ctx, x, y, r, 3),
+  keep: (ctx, x, y, r) => battlement(ctx, x, y, r, 4),
+  core: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, Math.PI / 6),
+  titan: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, 0),
+  pickup: (ctx, x, y, r) => polygon(ctx, x, y, r, 4, 0),
+  skull: (ctx, x, y, r) => {
+    // All white, over a dark body: what the shape leaves open stays to be seen.
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = VOID;
+    ctx.lineWidth = 1.5;
+    emblem(ctx, 'wipe', x, y, r * 1.5);
+    ctx.beginPath();
+  },
+};
 
 /** Fills the circle with a picture, cutting off what sticks out of its longer sides. */
 function cover(ctx, image, x, y, r) {

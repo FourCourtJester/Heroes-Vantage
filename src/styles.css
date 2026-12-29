@@ -60,6 +60,7 @@
 @utility cut-below { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 @utility point-right { clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%); }
 @utility point-left { clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 50%); }
+@utility long-hexagon { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); }
 @utility tab-shape { clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
 @utility night { background: radial-gradient(60% 55% at 50% 42%, #2b1f63 0%, #171036 48%, var(--color-void) 100%); }
 /* A hero's picture over their own colour, or that colour alone. */

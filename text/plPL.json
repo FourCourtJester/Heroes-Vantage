@@ -10,6 +10,8 @@
   "scoreboard": "Wyświetlenie tabeli wyników (przytrzymaj Tab)",
   "time": "CZAS, KTÓRY UPŁYNĄŁ",
   "computer": "Komputer",
+  "atLevel": "Poziom {level}",
+  "gameTime": "Czas gry",
   "defeated": "{player} przegrywa!",
   "fog": "Mgła wojny",
   "close": "Zamknij",
@@ -29,15 +31,21 @@
   "score.heroDamage": "Obrażenia",
   "score.siegeDamage": "Zniszczenia",
   "score.healing": "Leczenie/​Osłanianie",
+  "score.selfHealing": "Samoleczenie",
   "score.damageTaken": "Odniesione obrażenia",
   "score.xp": "Udział w PD",
-  "xp.title": "Udział w PD",
-  "xp.total": "Suma",
-  "xp.minions": "Stronnicy",
+  "about.score.kills": "Zabici bohaterowie",
+  "about.score.assists": "Asysty przy zabiciu bohatera",
+  "about.score.deaths": "Zgony",
+  "about.score.heroDamage": "Obrażenia zadane wrogim bohaterom",
+  "about.score.siegeDamage": "Obrażenia zadane wrogim budowlom i stronnikom",
+  "about.score.healing": "Uniemożliwione obrażenia oraz punkty życia przywrócone sprzymierzonym bohaterom",
+  "about.score.selfHealing": "Liczba punktów zdrowia, które odzyskał bohater za pomocą kradzieży życia lub zdolności niedziałających na sojuszników.",
+  "about.score.damageTaken": "Odniesione obrażenia",
+  "about.score.xp": "Zdobyte doświadczenie",
+  "stats": "Statystyki",
+  "talents": "Talenty",
   "xp.camps": "Najemnicy",
-  "xp.structures": "Budowle",
-  "xp.heroes": "Bohaterowie",
-  "xp.passive": "Pasywny",
   "dead": "NIE ŻYJE",
   "fort": "Fort",
   "keep": "Twierdza",
@@ -186,6 +194,9 @@
   "about.warhead": "Zdobądź głowicę, aby aktywować i wykorzystać pocisk nuklearny. Nie daj się zabić, bo wtedy ją upuścisz!",
   "lead": "Oglądaj powtórki z Heroes of the Storm z góry, bez uruchamiania gry.",
   "skulls": "Czaszki",
+  "overview": "Podsumowanie",
+  "about.overview": "Liczby i talenty z końca meczu",
+  "score.late": "Zapisywane dopiero na koniec meczu",
   "choose": "Wybierz powtórkę",
   "drop": "lub upuść plik .StormReplay na tę stronę",
   "private": "Powtórka jest odczytywana w tej przeglądarce i nigdy nie jest wysyłana.",
@@ -227,7 +238,38 @@
   "about.whole": "Prawdopodobnie pełne zdrowie",
   "about.hurt": "Prawdopodobnie uszkodzony",
   "about.critical": "Prawdopodobnie w stanie krytycznym",
-  "about.estimate": "Szacunek na podstawie ataków: powtórki nie zapisują zdrowia."
+  "about.estimate": "Szacunek na podstawie ataków: powtórki nie zapisują zdrowia.",
+  "help": "Pomoc",
+  "help.heroes": "Bohaterowie",
+  "help.map": "Mapa",
+  "help.screen": "Ekran",
+  "help.signs": "Co widzisz",
+  "help.space": "Spacja",
+  "help.click": "Kliknięcie",
+  "help.twice": "Dwukrotne kliknięcie",
+  "help.ground": "Kliknięcie pustego miejsca",
+  "help.bar": "Kliknięcie osi czasu",
+  "help.wheel": "Kółko myszy lub dwa palce",
+  "help.drag": "Przeciąganie",
+  "help.skip": "10 sekund wstecz lub do przodu",
+  "help.start": "Powrót na początek",
+  "help.pick": "Wybór bohatera",
+  "help.follow": "Śledzenie bohatera lub jego koniec",
+  "help.watch": "Przejście do bohatera i widok tylko jego drużyny",
+  "help.all": "Powrót do widoku wszystkiego",
+  "help.unpick": "Anulowanie wyboru",
+  "help.zoom": "Przybliżanie lub oddalanie",
+  "help.move": "Przesuwanie mapy",
+  "help.peek": "Cała mapa, potem z powrotem",
+  "help.side": "Widok jednej drużyny",
+  "help.card": "Wskaż portret, budynek, obóz lub cel, aby dowiedzieć się więcej. Kliknięcie czegoś na mapie zostawia opis na ekranie.",
+  "help.ability": "Ikona przy bohaterze to zdolność, której właśnie użył. Wskaż ją, aby przeczytać, co robi.",
+  "help.heroic": "Znaczek na portrecie to zdolność specjalna bohatera: jasny, gdy jest gotowa, a w przeciwnym razie ciemny z liczbą pozostałych sekund.",
+  "help.danger": "To, co pulsuje na pomarańczowo, zaraz padnie.",
+  "help.marks": "Na osi czasu romby to cele, kwadraty to budynki, a krótkie kreski to zabójstwa. Nad linią dla niebieskich, pod nią dla czerwonych.",
+  "help.lead": "Złoty poziom drużyny: ta drużyna ma próg talentów, którego druga jeszcze nie osiągnęła.",
+  "help.gold": "Złote odcinki osi czasu: był cel do zdobycia.",
+  "help.guess": "Powtórki nie zapisują pola widzenia, czasów odnowienia ani każdego kroku. Tutaj są one wyliczane i mogą być nieco niedokładne."
  },
  "maps": {
   "AlteracPass": "Przełęcz Alterak",
@@ -256,6 +298,276 @@
   "GardenArena": "Arena Ogrodowa",
   "PunisherArena": "Arena Pogromców",
   "TempleArena": "Arena Świątynna"
+ },
+ "goals": {
+  "AlteracPass": [
+   [
+    "Zajmuj więzienia",
+    "Zajmuj wrogie więzienia, aby wezwać sojuszniczą kawalerię. Bohaterowie i stronnicy mogą odbijać więzienia, zatem dobrze ich strzeż!"
+   ],
+   [
+    "Wzywaj kawalerię",
+    "Wezwani kawalerzyści szarżują wzdłuż wszystkich alei i zapewniają pobliskim bohaterom sojuszniczym premię do zadawanych obrażeń oraz szybkości ruchu."
+   ],
+   [
+    "Pokonaj generała",
+    "Bazy zostały zastąpione generałami walczącymi z nacierającymi wrogami. Niszczenie twierdz zmniejsza pancerz generała."
+   ]
+  ],
+  "BattlefieldOfEternity": [
+   [
+    "Wojujący Nieśmiertelni",
+    "Anielski dowódca Ilarian oraz władca demonów Beleth toczą niekończącą się wojnę."
+   ],
+   [
+    "Pokonaj przeciwnika",
+    "Wspomóż swojego Nieśmiertelnego w walce z jego odwiecznym przeciwnikiem, aby sięgnąć po zwycięstwo."
+   ],
+   [
+    "Zburz forty",
+    "Zjednocz siły ze sprzymierzonym Nieśmiertelnym, gdy atakuje on budowle wroga!"
+   ]
+  ],
+  "BlackheartsBay": [
+   [
+    "Zbierz dublony",
+    "Aby zebrać dublony, atakuj skrzynie ze skarbami i najemników."
+   ],
+   [
+    "Zwróć dublony",
+    "Przekaż dublony Czarnosercemu, bo kiedy zginiesz, wszystkie upuścisz!"
+   ],
+   [
+    "Bombarduj wrogów",
+    "Po otrzymaniu wystarczającej liczby dublonów od twojej drużyny, Czarnosercy zaczną bombardować budowle wrogów!"
+   ]
+  ],
+  "BraxisHoldout": [
+   [
+    "Zajmij nadajniki",
+    "Co jakiś czas aktywują się dwa nadajniki. Zajmijcie oba, aby zapełnić swoją celę zergami."
+   ],
+   [
+    "Zapełnij cele",
+    "Kiedy jedna z cel zostanie zapełniona, obie otworzą się, a fale zergów zaatakują bazy obu drużyn."
+   ],
+   [
+    "Przetrwaj szturm zergów",
+    "Odpieraj ataki wrogich zergów i pomagaj swoim. Będą atakować bohaterów, więc dobrze się zastanów przed podjęciem walki."
+   ]
+  ],
+  "CursedHollow": [
+   [
+    "Zbierz daninę",
+    "Władca Kruków co jakiś czas tworzy na mapie daniny. Zbieraj je dla swojej drużyny!"
+   ],
+   [
+    "Rzuć klątwę na wrogów",
+    "Kiedy przejmiecie trzy daniny, Władca Kruków rzuci klątwę na waszych wrogów!"
+   ],
+   [
+    "Niszcz forty i stronników",
+    "Pod wpływem klątwy budowle nie będą atakować, a stronnicy będą mieli tylko 1 punkt zdrowia."
+   ]
+  ],
+  "DragonShire": [
+   [
+    "Zajmij kapliczki",
+    "Aby uaktywnić posąg Smoczego Rycerza, twoja drużyna musi przejąć kontrolę nad dwiema kapliczkami."
+   ],
+   [
+    "Uwolnij Smoczego Rycerza",
+    "Gdy kapliczki staną się aktywne, jeden z bohaterów musi podejść do posągu, aby uwolnić z więzienia Smoczego Rycerza!"
+   ],
+   [
+    "Zburz forty wroga",
+    "Użyj mocy Smoczego Rycerza, aby zrównać z ziemią budowle wroga!"
+   ]
+  ],
+  "GardenOfTerror": [
+   [
+    "Pojawiają się nasiona",
+    "Królowa Złota Jagoda będzie co jakiś czas przyzywać nasiono. Pokonaj strzegące go Truchła, aby je zebrać dla swojej drużyny!"
+   ],
+   [
+    "Zbieraj nasiona",
+    "Po zebraniu przez drużynę trzech nasion natychmiast pojawią się Ogrodowe Koszmary, które przemieszczą się do każdej z alej."
+   ],
+   [
+    "Ogrodowe Koszmary",
+    "Ogrodowe Koszmary dezaktywują budowle, dlatego warto walczyć u ich boku!"
+   ]
+  ],
+  "Hanamura": [
+   [
+    "Walcz o ładunek",
+    "W regularnych odstępach czasowych w centrum mapy pojawia się ładunek, o który mogą walczyć obie drużyny."
+   ],
+   [
+    "Eskortuj ładunek",
+    "Stań obok ładunku, aby przemieścić go w kierunku celu. Uniemożliwiaj wrogowi próby transportu ładunku."
+   ],
+   [
+    "Bombarduj wrogów",
+    "Kiedy drużyna odeskortuje ładunek do celu, wrogie budowle zostaną ostrzelane!"
+   ]
+  ],
+  "HauntedMines": [
+   [
+    "Wkrocz do podziemi",
+    "Co pewien czas Nawiedzone Kopalnie otworzą swe podwoje. W ich czeluściach czyha armia nieumarłych!"
+   ],
+   [
+    "Zbierz czaszki",
+    "Zniszcz nieumarłych i zbierz ich czaszki, aby wzmocnić golema swojej drużyny!"
+   ],
+   [
+    "Uwalniaj golemy",
+    "Kiedy drużyna zbierze 55 czaszek, po stronach obu drużyn powstaną golemy! Im więcej czaszek zbierze drużyna, tym silniejszy będzie jej golem!"
+   ]
+  ],
+  "InfernalShrines": [
+   [
+    "Aktywuj kapliczki",
+    "Piekielne Kapliczki z biegiem czasu gromadzą moc. Aktywuj je i przygotuj się do walki."
+   ],
+   [
+    "Pokonaj strażników",
+    "Zgładź 40 strażników zanim zrobią to wrogowie, aby uwolnić potężnego Pogromcę."
+   ],
+   [
+    "Strzeż się Pogromcy",
+    "Pogromcy dysponują jedną z trzech niezwykłych mocy. Uważaj, bo w pierwszej kolejności atakują bohaterów."
+   ]
+  ],
+  "SkyTemple": [
+   [
+    "Zdobądź świątynie",
+    "Świątynie będą się okresowo aktywować. Aby zdobyć ich moc, należy stać na obszarze ich działania."
+   ],
+   [
+    "Utrzymaj kontrolę",
+    "Utrzymajcie pozycje, a świątynia nagrodzi was, atakując z druzgocącą skutecznością wrogie budowle!"
+   ],
+   [
+    "Broń świątyń",
+    "Strażnicy będą próbowali odebrać wam kontrolę nad świątyniami. Musicie ich zatrzymać, jeśli chcecie zachować moc świątyń dla siebie!"
+   ]
+  ],
+  "TombOfTheSpiderQueen": [
+   [
+    "Zbierz klejnoty",
+    "Wrogie pająki i bohaterowie upuszczają po śmierci magiczne klejnoty. Zbierz ich jak najwięcej."
+   ],
+   [
+    "Odnieś klejnoty",
+    "Kiedy zginiesz, upuścisz wszystkie klejnoty, więc złóż je na jednym z ołtarzy Pajęczej Królowej!"
+   ],
+   [
+    "Przyzwij pająki",
+    "Drużyna, która jako pierwsza odniesie wystarczająco dużo klejnotów, uwolni pająki, które zaatakują umocnienia wroga."
+   ]
+  ],
+  "TowersOfDoom": [
+   [
+    "Chronione bazy",
+    "Obie bazy są chronione barierą, której bohaterowie nie mogą atakować. Aby zwyciężyć, należy aktywować Ołtarze."
+   ],
+   [
+    "Aktywuj Ołtarze",
+    "Na polu bitwy co jakiś czas pojawią się Ołtarze. Aktywuj je, aby twoje wieże ostrzelały bazę wroga."
+   ],
+   [
+    "Zajmuj wieże",
+    "Niszcz wieże wroga, aby przejąć nad nimi kontrolę. Im więcej zdobędziesz wież, tym więcej obrażeń będzie zadawał Ołtarz."
+   ]
+  ],
+  "Volskaya": [
+   [
+    "Przechwytuj punkty",
+    "Punkty kontrolne aktywują się okresowo. Stań na punkcie i przejmij go w pełni, aby uzyskać kontrolę nad ogromnym mechem."
+   ],
+   [
+    "Steruj Protektorem",
+    "Do sterowania mechem Protektor Trygław potrzeba dwóch graczy: pilota i strzelca. Musicie współpracować!"
+   ],
+   [
+    "Zniszcz wszystko",
+    "Protektor zadaje ogromne obrażenia budowlom i bohaterom. Wykorzystaj jego zdolności, aby siać spustoszenie wśród wrogów."
+   ]
+  ],
+  "WarheadJunction": [
+   [
+    "Walcz o głowice",
+    "Na polu bitwy co jakiś czas pojawia się kilka głowic."
+   ],
+   [
+    "Zbierz głowice",
+    "Zdobądź głowicę, aby aktywować i wykorzystać pocisk nuklearny. Nie daj się zabić, bo wtedy ją upuścisz!"
+   ],
+   [
+    "Rozpętaj wojenną nawałnicę",
+    "Wystrzel pocisk nuklearny, aby zniszczyć budowle wroga."
+   ]
+  ],
+  "LostCavern": [
+   [
+    "Walcz bez końca",
+    "Nie odzyskujesz zdrowia na obszarze startowym. Kamień Powrotu został dezaktywowany."
+   ],
+   [
+    "Zbieraj Kule Regeneracji",
+    "Na polu bitwy pojawiają się Kule Regeneracji. Zbieraj je, by leczyć swoje rany."
+   ],
+   [
+    "Zniszcz bazę",
+    "Nie ma dodatkowych celów. Zniszcz bazę wroga, aby odnieść zwycięstwo!"
+   ]
+  ],
+  "SilverCity": [
+   [
+    "Walcz bez końca",
+    "Nie odzyskujesz zdrowia na obszarze startowym. Kamień Powrotu został dezaktywowany."
+   ],
+   [
+    "Zbieraj Kule Regeneracji",
+    "Na polu bitwy pojawiają się Kule Regeneracji. Zbieraj je, by leczyć swoje rany."
+   ],
+   [
+    "Zniszcz bazę",
+    "Nie ma dodatkowych celów. Zniszcz bazę wroga, aby odnieść zwycięstwo!"
+   ]
+  ],
+  "GardenArena": [
+   [
+    "Pokonaj Koszmary",
+    "Zabijaj potwory ogrodowe, aby zbierać nasiona."
+   ],
+   [
+    "",
+    "Aby wygrać, zbierz 100 nasion."
+   ]
+  ],
+  "PunisherArena": [
+   [
+    "Strzeż się pogromców",
+    "Pogromcy na zmianę atakują siebie nawzajem oraz bohaterów. Z każdą rundą zmieniają się zdolności magiczne pogromców."
+   ],
+   [
+    "Zabijaj, aby wygrać",
+    "Za zabicie wrogich bohaterów drużyna otrzymuje 4 punkty, a za wrogich pogromców 10."
+   ]
+  ],
+  "TempleArena": [
+   [
+    "Zdobywaj świątynie",
+    "W każdej rundzie może się aktywować różna liczba świątyń."
+   ],
+   [
+    "Wyzwól ich moc!",
+    "Zajmuj świątynie, aby zniszczyć bazę wroga."
+   ]
+  ]
  },
  "heroes": {
   "Abathur": "Abatur",

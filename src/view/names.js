@@ -12,13 +12,6 @@ export const seated = (model) => [BLUE, RED].flatMap((team) => model.players.fil
  */
 export const caption = (player, pictured) => (pictured && !player.ai && player.name) || heroName(player);
 
-/** Where a player's name may go on to a second line: between its words, or halfway along one. */
-export const syllables = (name) =>
-  name.split(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{L})(?=\d)/u).flatMap((word) => {
-    const half = Math.ceil(word.length / 2);
-    return word.length > 8 ? [word.slice(0, half), word.slice(half)] : [word];
-  });
-
 /** The class name that colours something: a team's, or that of nobody. */
 export const sideName = (team) => (team === null ? 'neutral' : SIDES[team]);
 

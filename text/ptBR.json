@@ -10,6 +10,8 @@
   "scoreboard": "Ver o Placar (Segure Tab)",
   "time": "TEMPO DECORRIDO",
   "computer": "Computador",
+  "atLevel": "Nível {level}",
+  "gameTime": "Tempo de jogo",
   "defeated": "{player} foi derrotado!",
   "fog": "Névoa de Guerra",
   "close": "Fechar",
@@ -29,15 +31,21 @@
   "score.heroDamage": "Dano de Herói",
   "score.siegeDamage": "Dano de Cerco",
   "score.healing": "Cura/​Proteção",
+  "score.selfHealing": "Autocura",
   "score.damageTaken": "Dano Recebido",
   "score.xp": "Contribuição de EXP",
-  "xp.title": "Contribuição de EXP",
-  "xp.total": "Total",
-  "xp.minions": "Tropas",
+  "about.score.kills": "Total de abates de Herói",
+  "about.score.assists": "Total de assistências em abates de Herói",
+  "about.score.deaths": "Total de mortes",
+  "about.score.heroDamage": "Quantidade de dano causado a heróis inimigos",
+  "about.score.siegeDamage": "Quantidade de dano causado a Estruturas e Tropas inimigas",
+  "about.score.healing": "A quantidade de dano evitado e de cura realizada a Heróis aliados",
+  "about.score.selfHealing": "Quantidade de cura aplicada só a você por meio de roubo de vida ou habilidades que não podem ser lançadas em aliados.",
+  "about.score.damageTaken": "Quantidade de dano recebido",
+  "about.score.xp": "Experiência obtida",
+  "stats": "Estatísticas",
+  "talents": "Talentos",
   "xp.camps": "Mercenários",
-  "xp.structures": "Estruturas",
-  "xp.heroes": "Heróis",
-  "xp.passive": "Passiva",
   "dead": "MORTO",
   "fort": "Forte",
   "keep": "Bastilha",
@@ -186,6 +194,9 @@
   "about.warhead": "Colete uma Ogiva para ativar a Arma Nuclear. Use-a depressa, pois você a largará se morrer!",
   "lead": "Assista a qualquer replay de Heroes of the Storm visto de cima, sem o jogo.",
   "skulls": "Crânios",
+  "overview": "Visão geral",
+  "about.overview": "Os números e os talentos no fim da partida",
+  "score.late": "Registrado apenas no fim da partida",
   "choose": "Escolher um replay",
   "drop": "ou solte um arquivo .StormReplay nesta página",
   "private": "Seu replay é lido neste navegador e nunca é enviado.",
@@ -227,7 +238,38 @@
   "about.whole": "Provavelmente com a vida cheia",
   "about.hurt": "Provavelmente danificado",
   "about.critical": "Provavelmente em estado crítico",
-  "about.estimate": "Estimativa com base nos ataques sofridos: os replays não registram a vida."
+  "about.estimate": "Estimativa com base nos ataques sofridos: os replays não registram a vida.",
+  "help": "Ajuda",
+  "help.heroes": "Heróis",
+  "help.map": "Mapa",
+  "help.screen": "Tela",
+  "help.signs": "O que você vê",
+  "help.space": "Espaço",
+  "help.click": "Clique",
+  "help.twice": "Clique duplo",
+  "help.ground": "Clique em um lugar vazio",
+  "help.bar": "Clique na linha do tempo",
+  "help.wheel": "Roda do mouse ou pinça",
+  "help.drag": "Arrastar",
+  "help.skip": "Voltar ou avançar 10 segundos",
+  "help.start": "Voltar ao início",
+  "help.pick": "Selecionar um herói",
+  "help.follow": "Seguir um herói, ou parar",
+  "help.watch": "Ir até um herói e ver só o que a equipe dele vê",
+  "help.all": "Voltar a ver tudo",
+  "help.unpick": "Desfazer a seleção",
+  "help.zoom": "Aproximar ou afastar",
+  "help.move": "Mover o mapa",
+  "help.peek": "Mapa inteiro e de volta",
+  "help.side": "Ver o que uma equipe vê",
+  "help.card": "Pare o ponteiro sobre um retrato, construção, acampamento ou objetivo para saber mais. Clicar em algo no mapa mantém a ficha aberta.",
+  "help.ability": "O ícone sobre um herói é a habilidade que ele acabou de usar. Pare o ponteiro nele para ler o que ela faz.",
+  "help.heroic": "O emblema em um retrato é a habilidade heroica: claro quando está pronta, escuro com os segundos restantes quando não está.",
+  "help.danger": "O que pulsa em laranja está prestes a cair.",
+  "help.marks": "Na linha do tempo, losangos são objetivos, quadrados são construções e tracinhos são abates. Acima da linha para o azul, abaixo para o vermelho.",
+  "help.lead": "Nível de equipe dourado: essa equipe tem uma faixa de talentos que a outra ainda não alcançou.",
+  "help.gold": "Trechos dourados da linha do tempo: havia um objetivo em disputa.",
+  "help.guess": "Os replays não registram a visão, os tempos de recarga nem cada passo. Aqui eles são calculados e podem não ser exatos."
  },
  "maps": {
   "AlteracPass": "Garganta de Alterac",
@@ -256,6 +298,276 @@
   "GardenArena": "Arena do Jardim",
   "PunisherArena": "Arena do Algoz",
   "TempleArena": "Arena do Templo"
+ },
+ "goals": {
+  "AlteracPass": [
+   [
+    "Campos de Prisioneiros",
+    "Capture o Campo de Prisioneiros do inimigo para evocar a sua Cavalaria. Acampamentos podem ser retomados por Heróis e tropas, então proteja-os bem!"
+   ],
+   [
+    "Cavalaria",
+    "Soldados de Cavalaria investem em cada trilha quando são evocados, concedendo Velocidade de Movimento e dano a mais aos Heróis aliados próximos."
+   ],
+   [
+    "Generais",
+    "O Núcleo de cada equipe foi substituído por um General que luta contra agressores inimigos. Destruir uma Bastilha reduz a Armadura do General."
+   ]
+  ],
+  "BattlefieldOfEternity": [
+   [
+    "Imortais em combate",
+    "O tenente anjo Ilarian e o senhor demônio Beleth estão presos em um conflito eterno."
+   ],
+   [
+    "Derrote o Inimigo",
+    "Ajude o Imortal aliado contra o inimigo para obter a vitória."
+   ],
+   [
+    "Devaste os Fortes",
+    "Acompanhe seu Imortal enquanto ele destrói as Estruturas inimigas!"
+   ]
+  ],
+  "BlackheartsBay": [
+   [
+    "Colete Dobrões",
+    "Ataque Baús do Tesouro e Mercenários para obter Dobrões."
+   ],
+   [
+    "Entregue os dobrões",
+    "Entregue os Dobrões ao Coração Negro ou vai perdê-los ao morrer!"
+   ],
+   [
+    "Bombardeie seus inimigos",
+    "Ao receber determinada quantidade de Dobrões da sua equipe, Coração Negro bombardeia as Estruturas do seu inimigo!"
+   ]
+  ],
+  "BraxisHoldout": [
+   [
+    "Capture os Emissores",
+    "Dois emissores são ativados periodicamente. Capture ambos para encher sua Cela de Contenção de zergs."
+   ],
+   [
+    "Encha as Celas de Contenção",
+    "Quando uma das Celas de Contenção se enche, as duas se abrem e liberam ondas de zergs que atacam as bases das duas equipes."
+   ],
+   [
+    "Invasão Zerg",
+    "Proteja-se dos zergs inimigos enquanto ajuda os seus. Eles atacam Heróis, portanto enfrente-os com cautela."
+   ]
+  ],
+  "CursedHollow": [
+   [
+    "Colete Tributos",
+    "O Senhor dos Corvos cria Tributos periodicamente. Recolha-os para a sua equipe!"
+   ],
+   [
+    "Amaldiçoe seus inimigos",
+    "Ao capturar três Tributos, o Senhor dos Corvos amaldiçoa os seus inimigos!"
+   ],
+   [
+    "Fortes e Tropas amaldiçoados",
+    "Estruturas amaldiçoadas não atacam, e Tropas amaldiçoadas têm a vida reduzida a 1."
+   ]
+  ],
+  "DragonShire": [
+   [
+    "Domine os Altares",
+    "Sua equipe precisa dominar dois Altares para ativar a estátua do Cavaleiro Dragão!"
+   ],
+   [
+    "Liberte o Cavaleiro Dragão",
+    "Traga um Herói diante da estátua ativada para libertá-lo de sua prisão!"
+   ],
+   [
+    "Devaste os fortes inimigos",
+    "Use o imenso poder do Dragão para derrubar Estruturas inimigas!"
+   ]
+  ],
+  "GardenOfTerror": [
+   [
+    "Surgem sementes",
+    "A Rainha Coirana evocará periodicamente uma semente. Derrote os Trôpegos Defensores e pegue a semente para a sua equipe!"
+   ],
+   [
+    "Colete as Sementes",
+    "Quando a equipe pegar três sementes, surgirá um Terror do Jardim em cada trilha."
+   ],
+   [
+    "Terrores do Jardim",
+    "Os Terrores do Jardim desabilitam Estruturas inimigas, então lute junto deles!"
+   ]
+  ],
+  "Hanamura": [
+   [
+    "Carga única",
+    "A intervalos regulares, uma carga surge no centro do campo de batalha, podendo ser contestada pelas duas equipes."
+   ],
+   [
+    "Escolte a carga",
+    "Fique perto da carga para levá-la até o destino. Impeça os inimigos de fazer a mesma coisa."
+   ],
+   [
+    "Bombardeie o inimigo",
+    "Quando uma carga chegar ao destino, ela disparará contra as Estruturas inimigas!"
+   ]
+  ],
+  "HauntedMines": [
+   [
+    "Desbrave o subterrâneo",
+    "A Mina Assombrada se abre periodicamente, libertando um Exército de Mortos-vivos!"
+   ],
+   [
+    "Colete os Crânios",
+    "Destrua os Mortos-vivos e recolha seus Crânios para fortalecer os seus Golens!"
+   ],
+   [
+    "Liberte os Golens",
+    "Depois que uma equipe tiver coletado 55 Crânios, os Golens de ambos os times se erguem! Quanto mais Crânios sua equipe tiver coletado, mais forte o seu Golem!"
+   ]
+  ],
+  "InfernalShrines": [
+   [
+    "Ative os Santuários",
+    "Os Santuários Infernais acumulam poder periodicamente. Ative-os e prepare-se para a luta."
+   ],
+   [
+    "Derrote os Guardiões",
+    "Mate 40 Guardiões antes da equipe inimiga para evocar um poderoso Algoz."
+   ],
+   [
+    "Cuidado com o Algoz",
+    "Algozes têm um de três poderes devastadores possíveis. Tome cuidado: eles atacam os Heróis antes de qualquer outra coisa."
+   ]
+  ],
+  "SkyTemple": [
+   [
+    "Capture os Templos",
+    "Os Templos se ativarão periodicamente. Fique na área de influência para ganhar poder."
+   ],
+   [
+    "Retenha os Templos",
+    "Lute com bravura e o Templo lançará um massacre de fogo contra as Estruturas inimigas!"
+   ],
+   [
+    "Defenda os Templos",
+    "Os Guardiões tentarão tomar o controle dos Templos da sua equipe. Detenha-os para preservar o poder dos Templo!"
+   ]
+  ],
+  "TombOfTheSpiderQueen": [
+   [
+    "Colete as Gemas",
+    "Tropas aracnídeas e Heróis inimigos soltam gemas mágicas ao morrer. Colete o máximo que puder."
+   ],
+   [
+    "Entregue as Gemas",
+    "Entregue suas gemas em um dos altares da Aranha Rainha ou você soltará todas ao morrer!"
+   ],
+   [
+    "Evoque as Tece-teias",
+    "A equipe que entregar gemas suficientes primeiro libertará as Tece-teias para destruir a defesa inimiga."
+   ]
+  ],
+  "TowersOfDoom": [
+   [
+    "Núcleos protegidos",
+    "Os dois Núcleos estão protegidos por uma barreira que não pode ser atacada por Heróis. Para sair vitorioso, você precisa ativar os Altares."
+   ],
+   [
+    "Ative os Altares",
+    "Altares se erguem periodicamente ao longo do campo de batalha. Ative-os para que as suas Torres de Sino disparem contra o Núcleo inimigo."
+   ],
+   [
+    "Conquiste as Torres de Sino",
+    "Destrua as Torres do inimigo para que sua equipe possa controlá-las. Quanto mais Torres você tiver, mais dano o Altar vai causar."
+   ]
+  ],
+  "Volskaya": [
+   [
+    "Capture os pontos",
+    "Os Ponto de Controle são ativados de tempos em tempos. Fique neles para capturá-los e ganhar controle de um Mecanoide gigante."
+   ],
+   [
+    "Controle o Protetor",
+    "O Protetor Triglav é controlado por dois jogadores: um Piloto e um Atirador. Trabalhem juntos!"
+   ],
+   [
+    "Destrua tudo",
+    "As habilidades do Protetor causam muito dano a Estruturas e Heróis. Use-as para aniquilar seus inimigos."
+   ]
+  ],
+  "WarheadJunction": [
+   [
+    "Lançamento de Ogiva",
+    "De tempos em tempos, diversas Ogivas surgirão pelo campo de batalha."
+   ],
+   [
+    "Colete Ogivas",
+    "Colete uma Ogiva para ativar a Arma Nuclear. Use-a depressa, pois você a largará se morrer!"
+   ],
+   [
+    "Convoque o Trovão",
+    "Ative as Armas Nucleares para devastar as Estruturas inimigas."
+   ]
+  ],
+  "LostCavern": [
+   [
+    "Ação Constante",
+    "Heróis não se curam na área inicial. Pedras de Regresso foram desativadas."
+   ],
+   [
+    "Globos de Regeneração",
+    "Globos de Regeneração aparecem no campo de batalha. Colete-os para se curar."
+   ],
+   [
+    "Destrua o Núcleo",
+    "Não há objetivos adicionais no campo de batalha. Destrua o Núcleo do seu inimigo e vença."
+   ]
+  ],
+  "SilverCity": [
+   [
+    "Ação Constante",
+    "Heróis não se curam na área inicial. Pedras de Regresso foram desativadas."
+   ],
+   [
+    "Globos de Regeneração",
+    "Globos de Regeneração aparecem no campo de batalha. Colete-os para se curar."
+   ],
+   [
+    "Destruam o Núcleo",
+    "Não há objetivos adicionais no campo de batalha. Destrua o Núcleo do seu inimigo e vença."
+   ]
+  ],
+  "GardenArena": [
+   [
+    "Derrote os Terrores Noturnos",
+    "Mate monstros do jardim para coletar sementes!"
+   ],
+   [
+    "",
+    "Colete 100 sementes para vencer!"
+   ]
+  ],
+  "PunisherArena": [
+   [
+    "Cuidado com os Algozes",
+    "Os Algozes alternam entre atacar uns aos outros e atacar Heróis. A cada rodada, as habilidades mágicas dos Algozes mudarão."
+   ],
+   [
+    "Mate para Vencer",
+    "Os Heróis inimigos valem 4 pontos. O Algoz do inimigo vale 10."
+   ]
+  ],
+  "TempleArena": [
+   [
+    "Templos alternantes",
+    "A cada rodada, um número diferente de Templos pode ser ativado durante a luta."
+   ],
+   [
+    "Libere o poder deles",
+    "Capture os Templos para destruir o núcleo inimigo."
+   ]
+  ]
  },
  "heroes": {
   "Abathur": "Abathur",

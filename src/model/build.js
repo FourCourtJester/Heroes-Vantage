@@ -2,13 +2,14 @@
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
-import { believed, heroicNumber, namesFor } from './abilities.js';
+import { abilityOf, believed, heroicNumber, namesFor } from './abilities.js';
 import { guardsOf } from './about.js';
 import { findFights } from './fights.js';
 import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
-import { deathAt, trackAt } from './moment.js';
+import { trail } from './misha.js';
+import { deathAt, pathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats, waiting } from './objectives.js';
 import { coreHealth, coresTally } from './shots.js';
 import { sieges } from './siege.js';
@@ -16,13 +17,13 @@ import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
 import { pairShafts, shaftEnd } from './shafts.js';
-import { readTotals, settleKills, xpSample } from './score.js';
+import { readTotals, settleKills } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
 import { announce, campName } from './story.js';
-import { VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
+import { MISHA, VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
 import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
-import { readWalls } from './walls.js';
+import { nearestOpen, readWalls } from './walls.js';
 import { findDrinks } from './wells.js';
 
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
@@ -30,13 +31,14 @@ const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 // The game names a few battlegrounds differently in its records than in its files.
 const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
 
+const AWAY = 30 * LOOPS_PER_SECOND; // how long Misha may be off somewhere on an order
 const STAYING = ['site', 'pickup', 'shaft', 'undead']; // these see nothing and walk no lane
 
 /** @param ground {bytes, size} the battleground's walls, for readWalls, when the viewer has them */
 export function buildModel(replay, onProgress = () => {}, ground = null, abilities = null) {
   const ctx = readTracker(replay);
   onProgress('orders');
-  const input = readOrders(replay, ctx);
+  const input = readOrders(replay, ctx, namesFor(abilities, [replay.version?.m_build, replay.build]));
   onProgress('paths');
   // Not every mode records how large its map is.
   if (ground?.size.w) ctx.size ??= ground.size;
@@ -57,7 +59,7 @@ export function readTracker(replay) {
     halls: [null, null],
     ladders: { top: [], bottom: [] },
     levels: [[], []],
-    xp: [[], []], // each side's experience by source, a sample a minute
+    breakdown: false, // the replay tells where experience comes from, as all but old ones do
     score: null, // the last score event, which holds the final totals
     camps: new Map(),
     mapId: null,
@@ -179,11 +181,12 @@ function unitBorn(ctx, e, teamOf) {
     structure,
     drawn,
     fromPlayer: !!player,
+    player,
   };
   ctx.alive.set(e.m_unitTagIndex, unit);
   // Units nobody will draw are kept only so that a reused index is not misread.
   const telling = TELLING.test(type);
-  if (hero || structure || drawn || telling || isVehicle(type)) ctx.units.set(tagOf(e), unit);
+  if (hero || structure || drawn || telling || isVehicle(type) || (player && type === MISHA)) ctx.units.set(tagOf(e), unit);
   if (telling) ctx.telling.push(unit);
   if (hero) player.heroes.push(unit);
   if (player && type.startsWith('Hero')) player.heroId ??= heroId(type);
@@ -214,10 +217,7 @@ function gameStat(ctx, e) {
   } else if (name === 'RegenGlobePickedUp') {
     ctx.byId.get(s.PlayerID)?.globes.push({ loop: e.loop });
   } else if (name === 'PeriodicXPBreakdown' || name === 'EndOfGameXPBreakdown') {
-    // At the end the game writes a team's count once for each of its players.
-    const samples = ctx.xp[name === 'PeriodicXPBreakdown' ? s.Team - 1 : ctx.byId.get(s.PlayerID)?.team];
-    const sample = xpSample(e.loop, s);
-    if (samples && sample && samples.at(-1)?.loop !== e.loop) samples.push(sample);
+    ctx.breakdown = true;
   } else if (name === 'JungleCampInit') {
     ctx.camps.set(s.CampID, { x: s.PositionX, y: s.PositionY, kind: null, boss: false, guards: [], captures: [], up: [] });
   } else if (name === 'JungleCampCapture') {
@@ -323,7 +323,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const heroes = [];
   const totals = readTotals(ctx.score, ctx.players.length);
   // Old replays count neither globes nor experience, which is not the same as having none.
-  const counted = ctx.xp.some((x) => x.length) || ctx.players.some((p) => p.globes.length);
+  const counted = ctx.breakdown || ctx.players.some((p) => p.globes.length);
   const playersOut = ctx.players.map((p, index) => {
     const bodies = bodiesOf(p);
     // A death ends when any of the player's heroes revives or a new one is born.
@@ -344,6 +344,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
       team: p.team,
       ai: p.ai,
       worth: WORTH[p.heroId] ?? 1,
+      talents: p.talents, // in the order they were picked, one for every tier
       deaths: p.deaths,
       globes: counted ? p.globes : null,
       totals: totals?.[index] ?? null, // what is only counted when the match ends
@@ -352,7 +353,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
       bodies: bodies.map((body, n) => {
         const deaths = lives[n];
         const aboard = [...rider].flatMap(([stint, who]) => (who === n ? [stint] : []));
-        const anchors = anchorsOf(body, deaths, aboard.flatMap(anchorsAboard));
+        const anchors = anchorsOf(body, deaths, [...aboard.flatMap(anchorsAboard), ...besideMisha(all, p, input.get(p))]);
         const commands = bodies.length === 1 ? input.get(p) : ordersFor(body, aboard, input.get(p));
         const out = {
           label: body.label,
@@ -422,7 +423,6 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
     step: STEP,
     teams: [BLUE, RED].map((t) => ({
       levels: ctx.levels[t],
-      xp: ctx.xp[t],
       won: ctx.players.some((p) => p.team === t && p.won),
       hall: ctx.halls[t],
     })),
@@ -437,7 +437,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const route = makeRouter(inferTerrain(model), walls);
   const shafts = pairShafts(ctx.ladders);
   for (const { out, aboard, ...hero } of walkers) {
-    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts }, loops);
+    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
     Object.assign(out, { track, rides: without(rides, aboard) });
     for (const stint of aboard) stint.track = track;
   }
@@ -454,6 +454,8 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
   const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
   const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
+  units.push(...mishas(all, { players: ctx.players, playersOut, input, walls, loops }));
+  units.sort((a, b) => a.born - b.born);
   const heroics = ctx.players.map((p, i) => {
     const commands = input.get(p).filter((c) => !aboardAt(p, c.loop)); // a vehicle's abilities are not the hero's
     return heroicNumber(abilities, names[i], takenHeroic(p.talents), commands) ?? findHeroic(commands, p.talents);
@@ -508,6 +510,65 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   // The spots worth going to while something is on there: [{x, y, from, to, team}].
   model.awake = model.spans.flatMap((s) => (s.places ?? []).map((p) => ({ ...p, from: s.from })));
   return model;
+}
+
+/** What one of Rexxar's orders has his bear do, as trail in misha.js takes it. */
+function told(c, player, chase) {
+  if (c.pet === 'Charge') return { does: 'charge' };
+  if (c.pet) {
+    if (c.foe) return { does: 'fight', at: chase(c) };
+    if (player.heroes.includes(c.unit)) return { does: 'heel' };
+    return { does: c.unit?.type === MISHA && c.unit.player === player ? 'hold' : 'wait' };
+  }
+  if (c.kind === 'follow' && c.foe) return { does: 'join', at: chase(c) };
+  return { does: ['aim', 'cast'].includes(c.kind) ? null : 'leave' };
+}
+
+/** Every life of Rexxar's bear, as units to draw. */
+function mishas(all, { players, playersOut, input, walls, loops }) {
+  const tracks = new Map(players.flatMap((p, i) => bodiesOf(p).flatMap((body, n) =>
+    body.parts.map(({ unit }) => [unit, playersOut[i].bodies[n]]))));
+  // Where something she attacks is, for as long as it stands.
+  const chase = (c) => {
+    const hero = tracks.get(c.unit);
+    if (hero) return (loop) => (deathAt(hero.deaths, loop) ? null : trackAt(hero.track, STEP, loop));
+    const gone = c.unit?.died ?? loops;
+    return (loop) => (loop >= gone ? null : c.unit?.points.length ? pathAt(c.unit.points, loop) : c);
+  };
+  const lives = all.filter((u) => u.type === MISHA && u.player);
+  return lives.flatMap((u) => {
+    const i = players.indexOf(u.player);
+    const [body] = playersOut[i].bodies;
+    if (!body) return [];
+    const path = trail({
+      points: u.points,
+      end: u.died ?? loops,
+      owner: (loop) => (deathAt(body.deaths, loop) ? null : trackAt(body.track, STEP, loop)),
+      orders: input.get(u.player).map((c) => ({ loop: c.loop, x: c.x, y: c.y, ...told(c, u.player, chase) })).filter((o) => o.does),
+      open: walls ? (x, y) => nearestOpen(walls, x, y, 6) ?? { x, y } : undefined,
+    });
+    return [{
+      kind: 'misha', label: '', team: u.team, born: u.born, died: u.died, owners: [],
+      reach: reachOf(u.type), plain: false, path, ridden: [],
+    }];
+  });
+}
+
+/** Where Misha is recorded and Rexxar is not. He is never far from her, so it is as good as a sight of him. */
+function besideMisha(all, player, commands) {
+  const sent = commands.filter((c) => c.pet === 'Focus');
+  const beside = (loop) => {
+    const last = sent.findLast((c) => c.loop <= loop);
+    return !last || last.loop < loop - AWAY || player.heroes.includes(last.unit);
+  };
+  const own = new Set(player.heroes.flatMap((u) => u.points.filter((_, i) => i % 3 === 0)));
+  return all.filter((u) => u.type === MISHA && u.player === player).flatMap(({ points }) => {
+    const seen = [];
+    for (let i = 3; i < points.length; i += 3) { // the first is where she was born
+      if (!own.has(points[i]) && beside(points[i])) seen.push({ loop: points[i], x: points[i + 1], y: points[i + 2] });
+    }
+    return seen;
+  });
 }
 
 /**

@@ -10,7 +10,7 @@ import { aboutAt } from './model/about.js';
 import { deathAt, whereIs } from './model/moment.js';
 import { artFor, dropPack, frontFor, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
-import { chooseLocale, locale, startText, wantTips } from './text.js';
+import { chooseLocale, locale, startText, wantTalents, wantTips } from './text.js';
 import { twice } from './twice.js';
 import { Camera } from './view/camera.js';
 import { MapView } from './view/map.js';
@@ -26,6 +26,7 @@ class Player {
   state = {
     locale: null, // null until there are words to show
     tips: null, // the language that what abilities do is loaded in
+    talents: null, // and the one that the talents are
     broken: false, // the words did not load
     landing: true, // the first page is up
     busy: false, // it is out of reach, as something is being read
@@ -45,6 +46,10 @@ class Player {
     about: null, // {thing, pinned}: what on the map has its card up, and whether it stays
     held: false, // the scoreboard is up for as long as Tab is down
     pinned: false, // or until it is put away
+    sheet: 'stats', // which of its pages is open; 'talents' is the other
+    final: false, // it shows how the match ended, whatever the time
+    sort: null, // {key, up}: the column it is sorted by, or null for team by team
+    help: false, // the help is up
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
   };
@@ -62,6 +67,7 @@ class Player {
   #lastMove = 0;
   #second = twice();
   #gliding = false; // the camera is still on its way to whoever it follows
+  #waiting = false; // for the help to close, and the match to go on
   #before = null; // the view to go back to from the whole map
   #worker = null;
   #coverTurn = 0; // tells a painting that comes late that it is no longer wanted
@@ -129,6 +135,14 @@ class Player {
     }
   }
 
+  async loadTalents() {
+    try {
+      this.set({ talents: await wantTalents() });
+    } catch (error) {
+      console.error(error); // their pictures are there all the same
+    }
+  }
+
   // Opening a replay
 
   open(file) {
@@ -177,7 +191,7 @@ class Player {
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, following: false, side: null, about: null, held: false, pinned: false,
+        picked: null, following: false, side: null, about: null, held: false, pinned: false, final: false, help: false,
       })
     );
     this.#lastMove = performance.now();
@@ -187,8 +201,8 @@ class Player {
     this.#liftCover();
   }
 
-  /** Ten seconds before the gates open. */
-  #opening = ({ loops, gates }) => Math.max(0, Math.min(loops, gates - 10 * LOOPS_PER_SECOND));
+  /** Before the gates open by as long as it takes to read what the battleground is about. */
+  #opening = ({ loops, gates }) => Math.max(0, Math.min(loops, gates - 15 * LOOPS_PER_SECOND));
 
   async #showCover(map) {
     this.#dropCover();
@@ -474,6 +488,14 @@ class Player {
   }
 
   /** Puts away whatever is in front of the map, or else lets go of the hero picked out. */
+  /** The help covers the match, so that waits for as long as it is up. */
+  toggleHelp(help = !this.state.help) {
+    if (help === this.state.help) return;
+    this.set({ help });
+    if (help) this.#waiting = this.state.playing;
+    if (this.#waiting) this.setPlaying(!help);
+  }
+
   escape() {
     const { held, pinned, about } = this.state;
     if (held || pinned) this.showScores(false, false);
