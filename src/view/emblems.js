@@ -1,5 +1,5 @@
 // Emblems drawn for this viewer, one per kind of news. Paths on a 24 by 24 grid.
-const PATHS = {
+export const PATHS = {
   raven: 'M3 8l5-1c1-3 4-4 7-3l5 3-4 1c1 5-2 9-6 11l1 2H8l-1-4c-3-1-4-3-4-6l3 2zM14 6.2a1 1 0 100 2 1 1 0 000-2z',
   dragon: 'M12 21L7 15l1-4-5-6 6 2 1-4 2 3 2-3 1 4 6-2-5 6 1 4zM8.5 11.5l2.5 1.6-.4-2zM15.500 11.500l-2.500 1.600.4-2z',
   immortal: 'M12 2l4 4-1 4 6 1-3 5-2 6H8l-2-6-3-5 6-1-1-4zM12 11l-2.500 4 2.500 4 2.500-4z',
@@ -29,17 +29,4 @@ const PATHS = {
   swords: 'M3 3l9 9-2 2-9-9zM21 3l-9 9 2 2 9-9zM7 14l3 3-4 4-3-3zM17 14l-3 3 4 4 3-3z',
 };
 
-const NS = 'http://www.w3.org/2000/svg';
-
 export const EMBLEMS = Object.keys(PATHS);
-
-export function emblem(name) {
-  const icon = document.createElementNS(NS, 'svg');
-  icon.setAttribute('viewBox', '0 0 24 24');
-  icon.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(NS, 'path');
-  path.setAttribute('d', PATHS[name]);
-  path.setAttribute('fill-rule', 'evenodd');
-  icon.append(path);
-  return icon;
-}

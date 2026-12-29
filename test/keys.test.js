@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { keyName } from '../js/keys.js';
-import { Camera } from '../js/view/camera.js';
+import { keyName } from '../src/keys.js';
+import { Camera } from '../src/view/camera.js';
 
 test('the digit row is the players on every layout', () => {
   assert.equal(keyName({ key: '1', code: 'Digit1' }), '1');

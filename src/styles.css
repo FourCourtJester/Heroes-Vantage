@@ -1,0 +1,102 @@
+/* Almost all styling is in the components, as Tailwind classes. Here are the names those
+   classes use, and the few shapes that take more than a class or two. */
+@import 'tailwindcss';
+
+@font-face { font-family: 'Saira Condensed'; font-weight: 600; font-display: swap; src: url('../fonts/saira-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Saira Condensed'; font-weight: 700; font-display: swap; src: url('../fonts/saira-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Saira Semi Condensed'; font-weight: 500; font-display: swap; src: url('../fonts/saira-semi-condensed-latin-ext-500-normal.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: 'Saira Semi Condensed'; font-weight: 500; font-display: swap; src: url('../fonts/saira-semi-condensed-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
+
+@theme {
+  --color-void: #0b091a;
+  --color-ink: #120d24;
+  --color-panel: rgb(20 15 46 / 0.88);
+  --color-solid: #1d1644;
+  --color-edge: #5a4aa6;
+  --color-text: #f1eeff;
+  --color-quiet: #b9b1dc;
+  --color-link: #c3b5ff;
+  --color-accent: #6a4df0;
+  --color-hover: rgb(156 134 255 / 0.22);
+  --color-gold: #f3c65a;
+  --font-sans: 'Saira Semi Condensed', sans-serif;
+  --font-head: 'Saira Condensed', sans-serif;
+  --animate-appear: appear 0.4s;
+  @keyframes appear { from { opacity: 0; } }
+}
+
+/* Whose it is: `blue`, `red` or `neutral` on an element colours all within it. */
+@theme inline {
+  --color-team: var(--team);
+  --color-team-deep: var(--team-deep);
+}
+@utility blue { --team: #46a6ff; --team-deep: #123a75; }
+@utility red { --team: #ff4d5e; --team-deep: #6d1626; }
+@utility neutral { --team: var(--color-gold); --team-deep: #4a3510; }
+
+/* Low windows, a phone held upright, and a phone on its side: there the teams stand down the
+   edges and the map has the height between. player.js asks for `sideways` as well. */
+@custom-variant low (@media (max-height: 800px));
+@custom-variant upright (@media (max-width: 559px), (max-width: 760px) and (min-height: 501px));
+@custom-variant sideways (@media (max-height: 500px) and (min-width: 560px));
+
+@layer base {
+  :root { color-scheme: dark; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: var(--color-void); color: var(--color-text); font-weight: 500; line-height: 1.45; }
+  button { cursor: pointer; }
+  a { color: var(--color-link); text-decoration: underline; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  :lang(ko) { word-break: keep-all; }
+}
+
+/* Shapes */
+@utility hexagon { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+@utility hexagon-rim { clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 6% 28%, 6% 72%, 50% 94%, 94% 72%, 94% 28%, 50% 6%); }
+/* Both lower corners cut, by --cut. */
+@utility cut-below { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+@utility point-right { clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%); }
+@utility point-left { clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 50%); }
+@utility tab-shape { clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%); }
+@utility night { background: radial-gradient(60% 55% at 50% 42%, #2b1f63 0%, #171036 48%, var(--color-void) 100%); }
+/* A hero's picture over their own colour, or that colour alone. */
+@utility likeness { background: var(--picture, none) center / cover, linear-gradient(var(--hue-lit), var(--hue-dark)); }
+/* One line under a banner: its parts, with dots between them. */
+@utility dotted { & > * + *::before { content: '·'; margin: 0 6px; color: var(--color-quiet); @variant upright { margin: 0 3px; } } }
+
+/* A portrait: hexagons in one box. ui/Portrait.jsx sets the variables with every frame. */
+@layer components {
+  .hex { transform: scale(calc(1 + var(--swell, 0) * 0.16)); }
+  .hex > i { position: absolute; inset: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  .hex > .halo, .hex > .wave { @apply hexagon-rim; }
+  .hex > .halo { inset: -10%; background: #fff; opacity: 0; transition: opacity 0.15s; }
+  .hero:hover .halo { opacity: 0.5; }
+  .picked .halo, .picked:hover .halo { opacity: 1; }
+  .hex > .rim { background: var(--team); }
+  .hex > .charge { inset: -6%; background: conic-gradient(from calc(var(--turn, 0) * 1turn), #d3a0ff00 10%, #d3a0ff 40%, #fff 50%, #d3a0ff00 50%, #d3a0ff00 60%, #d3a0ff 90%, #fff); opacity: var(--charge, 0); }
+  .hex > .face { inset: 3px; @apply likeness; }
+  .hex > .tint { background: var(--tint, #fff); opacity: var(--lit, 0); }
+  .hex > .rise { --top: calc(var(--rise, 0) * 170% - 10%); background: linear-gradient(to top, transparent calc(var(--top) - 60%), var(--color-gold) calc(var(--top) - 8%), #fff var(--top), transparent var(--top)); opacity: var(--rise-lit, 0); }
+  .hex > .wave { background: var(--wave-tint, #fff); opacity: var(--wave-lit, 0); transform: scale(calc(1 + var(--wave, 0) * 0.75)); }
+  /* The rim of a dead hero fills clockwise until they return. */
+  .dead .rim { background: conic-gradient(color-mix(in srgb, #fff calc(var(--near, 0) * 100%), var(--team)) calc(var(--back, 0) * 1turn), #3d3658 0); }
+  .dead .face { inset: 5px; background: linear-gradient(#120e20c7, #120e20c7), var(--picture, none) center / cover, #120e20; filter: grayscale(1); }
+
+  /* The heroic they took: bright once it is ready, dark while it comes back, with a rim that fills. */
+  .ult { background: #8f82c4; box-shadow: 0 0 0 1.5px var(--color-void); }
+  .ult i { background: var(--picture, linear-gradient(#6a4df0, #2b1c70)) center / 122%; transition: filter 0.2s; }
+  .ult.ready { background: #e2bcff; box-shadow: 0 0 0 1.5px var(--color-void), 0 0 9px 2px #b46bff; }
+  .ult.spent { background: conic-gradient(#d3a0ff calc(var(--ult, 0) * 1turn), #35295f 0); }
+  .ult.spent i { filter: grayscale(0.75) brightness(0.42); }
+}
+
+/* The timeline's handle: one white line, with room around it to take hold of. */
+@utility seeker {
+  appearance: none; background: none; cursor: pointer;
+  &::-webkit-slider-runnable-track { height: 34px; background: none; }
+  &::-webkit-slider-thumb { appearance: none; width: 12px; height: 34px; background: linear-gradient(90deg, transparent 4px, #fff 4px, #fff 8px, transparent 8px); }
+  &::-moz-range-track { height: 34px; background: none; }
+  &::-moz-range-thumb { width: 12px; height: 34px; border: 0; border-radius: 0; background: linear-gradient(90deg, transparent 4px, #fff 4px, #fff 8px, transparent 8px); }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

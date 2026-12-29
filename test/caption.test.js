@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { caption, syllables } from '../js/view/hud.js';
+import { caption, syllables } from '../src/view/names.js';
 
 test('a portrait is captioned with its player, or its hero where that says more', () => {
   const player = { index: 0, hero: 'Tracer', heroId: 'Tracer', name: 'Somebody', ai: false };

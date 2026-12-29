@@ -2,7 +2,6 @@
 // tools/build_text.mjs writes those files.
 import { recall, remember } from './store.js';
 
-const folder = new URL('../text/', import.meta.url);
 const FALLBACK = 'enUS';
 
 let table = { words: {}, maps: {}, heroes: {}, heroics: {} };
@@ -11,7 +10,7 @@ export let locales = {};
 export let locale = FALLBACK;
 
 const load = async (name) => {
-  const response = await fetch(new URL(`${name}.json`, folder));
+  const response = await fetch(new URL(`../text/${name}.json`, import.meta.url));
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
   return response.json();
 };
@@ -34,10 +33,10 @@ export function closest(wanted, codes) {
 export async function startText() {
   ({ locales, titles } = await load('index'));
   const stored = recall('language');
-  await useLocale(stored in locales ? stored : closest(navigator.languages, Object.keys(locales)), false);
+  await chooseLocale(stored in locales ? stored : closest(navigator.languages, Object.keys(locales)), false);
 }
 
-export async function useLocale(code, keep = true) {
+export async function chooseLocale(code, keep = true) {
   table = await load(code);
   locale = code;
   document.documentElement.lang = `${code.slice(0, 2)}-${code.slice(2)}`;
@@ -52,13 +51,3 @@ export function t(key, params = {}) {
 export const heroName = (player) => table.heroes[player.heroId] ?? player.hero;
 export const heroicName = ({ name }) => table.heroics[name] ?? t('heroic');
 export const mapName = ({ id, title }) => table.maps[id] ?? table.maps[titles[title.toLowerCase()]] ?? title;
-
-/** Fills in the words of the page itself. */
-export function writePage(root = document) {
-  for (const node of root.querySelectorAll('[data-text]')) node.textContent = t(node.dataset.text);
-  for (const node of root.querySelectorAll('[data-label]')) {
-    const words = node.dataset.label.split(' ').map((key) => t(key)).join(' · ');
-    node.setAttribute('aria-label', words);
-    if (node.matches('button, .language')) node.title = node.dataset.key ? `${words} (${node.dataset.key})` : words;
-  }
-}

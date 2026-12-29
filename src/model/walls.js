@@ -1,5 +1,5 @@
 // The walls of a battleground as the game itself has them, from the viewer's own copy of the
-// game (js/pack.js). Everything here is in half map units, row 0 at y = 0.
+// game (src/pack.js). Everything here is in half map units, row 0 at y = 0.
 
 export const FINE = 2; // squares to a map unit, each way
 

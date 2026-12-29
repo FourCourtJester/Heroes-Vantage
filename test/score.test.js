@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { lastBlow } from '../js/model/build.js';
-import { killsAt, scoreAt, xpAt } from '../js/model/moment.js';
-import { SOURCES, readTotals, settleKills, xpSample } from '../js/model/score.js';
-import { FINAL, LIVE } from '../js/view/scoreboard.js';
+import { lastBlow } from '../src/model/build.js';
+import { killsAt, scoreAt, xpAt } from '../src/model/moment.js';
+import { SOURCES, readTotals, settleKills, xpSample } from '../src/model/score.js';
+import { FINAL, LIVE } from '../src/model/score.js';
 
 const death = (loop, killers, killer = -1, alone = false) => ({ loop, killers, killer, alone });
 const player = (team, deaths = [], more = {}) => ({ team, deaths, worth: 1, globes: [], totals: null, ...more });

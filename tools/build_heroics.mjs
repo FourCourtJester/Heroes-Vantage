@@ -1,4 +1,4 @@
-// Builds js/model/cooldowns.js: how long each heroic ability takes to come back, and the
+// Builds src/model/cooldowns.js: how long each heroic ability takes to come back, and the
 // talents that change it. A replay records when a heroic is used, not when it is ready again.
 //
 //   node tools/build_heroics.mjs <game data>
@@ -121,7 +121,7 @@ const { heroics, changes } = build(existsSync(join(root, 'mods')) ? join(root, '
 const rows = (table, text) => Object.keys(table).sort().map((id) => `  ${id}: ${text(table[id])},`).join('\n');
 const record = (o) => (typeof o === 'object' ? `{ ${Object.entries(o).map(([k, v]) => `${k}: ${record(v)}`).join(', ')} }` : o);
 writeFileSync(
-  new URL('../js/model/cooldowns.js', import.meta.url),
+  new URL('../src/model/cooldowns.js', import.meta.url),
   `// Made by tools/build_heroics.mjs from the game's tables; run it again after a balance patch.
 
 /**

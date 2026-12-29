@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readAltars } from '../js/model/altars.js';
+import { readAltars } from '../src/model/altars.js';
 
 const S = 16; // loops in a second
 const GATES = 100;

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { LOOPS_PER_SECOND } from '../js/model/constants.js';
-import { readObjectives } from '../js/model/objectives.js';
-import { closest } from '../js/text.js';
-import { BANNER_SECONDS, SLOTS, bannersAt, objectivesAt, planBanners } from '../js/view/alerts.js';
-import { EMBLEMS } from '../js/view/emblems.js';
-import { monograms } from '../js/view/monogram.js';
+import { LOOPS_PER_SECOND } from '../src/model/constants.js';
+import { readObjectives } from '../src/model/objectives.js';
+import { closest } from '../src/text.js';
+import { BANNER_SECONDS, SLOTS, bannersAt, objectivesAt, planBanners } from '../src/view/alerts.js';
+import { EMBLEMS } from '../src/view/emblems.js';
+import { monograms } from '../src/view/monogram.js';
 
 const file = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const index = JSON.parse(file('text/index.json'));
@@ -30,13 +30,13 @@ test('every language has every word, map and hero, with the same blanks to fill'
 });
 
 test('every word the page and the scripts ask for exists', () => {
-  const asked = [...file('index.html').matchAll(/data-(?:text|label)="([^"]+)"/g)].flatMap((m) => m[1].split(' '));
-  assert.ok(asked.length > 10);
-  for (const dir of ['js', 'js/view']) {
-    for (const name of readdirSync(new URL(`../${dir}`, import.meta.url)).filter((n) => n.endsWith('.js'))) {
-      asked.push(...[...file(`${dir}/${name}`).matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]));
+  const asked = [];
+  for (const dir of ['src', 'src/view', 'src/ui']) {
+    for (const name of readdirSync(new URL(`../${dir}`, import.meta.url)).filter((n) => /\.jsx?$/.test(n))) {
+      asked.push(...[...file(`${dir}/${name}`).matchAll(/\b(?:t|named)\('([^']+)'|\blabel="([^"]+)"/g)].map((m) => m[1] ?? m[2]));
     }
   }
+  assert.ok(asked.length > 40, `only ${asked.length} words found`);
   for (const key of asked) assert.ok(key in words, `no words for ${key}`);
 });
 

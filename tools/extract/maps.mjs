@@ -1,7 +1,7 @@
 // Reads a battleground's own archive (.s2ma, the same MPQ format as a replay) for its pictures,
 // its names, and where its minimap picture belongs on the ground.
 import { inflateSync } from 'node:zlib';
-import { MPQArchive } from '../../js/decode/vendor/mpq.js';
+import { MPQArchive } from '../../src/decode/vendor/mpq.js';
 import { readImage } from './image.mjs';
 
 const nameOf = (path) => path.slice(path.lastIndexOf('\\') + 1);
@@ -83,7 +83,7 @@ export function readInfo(b) {
 }
 
 /**
- * One byte per cell from the lowest y up, for js/model/walls.js. The low four bits say which
+ * One byte per cell from the lowest y up, for src/model/walls.js. The low four bits say which
  * quarters of the cell are wall, the high four which quarters block sight. The game's own grids
  * split each quarter in two for slanting edges; it takes both halves to count. The bushes
  * follow as a second run of bytes.

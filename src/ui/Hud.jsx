@@ -1,0 +1,56 @@
+// Everything around the map while a match is on.
+import { useLayoutEffect, useState } from 'react';
+import { usePart, usePlayer } from '../hooks.js';
+import { player as viewer } from '../player.js';
+import { t } from '../text.js';
+import Alerts from './Alerts.jsx';
+import Feed from './Feed.jsx';
+import ReplayBox from './ReplayBox.jsx';
+import Scoreboard from './Scoreboard.jsx';
+import TopBar from './TopBar.jsx';
+
+/** What the viewer should know about how well this replay could be read. */
+function Notice({ model }) {
+  const [closed, setClosed] = useState(null);
+  const words = model.ordersLost
+    ? t('notice.orders')
+    : model.untestedBuild && t('notice.newer', { build: model.untestedBuild });
+  if (!words || closed === model) return null;
+  return (
+    <div id="notice" role="status" className="absolute bottom-(--over) left-3 flex max-w-[340px] items-start gap-2 border border-edge bg-panel py-2.5 pr-1.5 pl-3 text-[14px] sideways:bottom-[calc(var(--over)-12px)] sideways:left-[calc(var(--wing)+4px)]">
+      <span>{words}</span>
+      <button type="button" className="size-7 flex-none text-[20px]/none" aria-label={t('close')} title={t('close')} onClick={() => setClosed(model)}>×</button>
+    </div>
+  );
+}
+
+// --gap is what lies below the replay box, --over what the box and its tab take up.
+const ROOM = '[--over:calc(var(--gap)+var(--box,88px)+26px)] sideways:[--row:clamp(42px,calc((100vh-104px)/5),58px)] sideways:[--wing:calc(var(--row)+clamp(56px,8vw,76px))]';
+
+export default function Hud({ model, art }) {
+  const boxUp = usePlayer((s) => s.boxUp);
+  const scores = usePlayer((s) => s.held || s.pinned);
+
+  useLayoutEffect(() => {
+    // The top bar's height depends on the language, and on what is showing.
+    const resized = new ResizeObserver(viewer.layout);
+    resized.observe(document.documentElement);
+    resized.observe(viewer.parts.top);
+    return () => resized.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={usePart('hud')}
+      id="hud"
+      className={`pointer-events-none fixed inset-0 [&_button]:pointer-events-auto [&_input]:pointer-events-auto ${ROOM} ${boxUp ? '[--gap:14px] sideways:[--gap:4px]' : '[--gap:0px]'}`}
+    >
+      <TopBar model={model} art={art} covered={scores} />
+      <Alerts model={model} covered={scores} />
+      <Feed model={model} covered={scores} />
+      {scores && <Scoreboard model={model} art={art} />}
+      <ReplayBox model={model} />
+      <Notice model={model} />
+    </div>
+  );
+}

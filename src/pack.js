@@ -4,7 +4,7 @@
 import { VIKINGS } from './model/units.js';
 
 const VERSION = 1;
-const HOME = new URL('../pack/', import.meta.url);
+const HOME = new URL(/* @vite-ignore */ '../pack/', import.meta.url);
 const SHELF = 'pack'; // where a folder handed over is kept
 const PAINTING_WIDTH = 1600;
 const VIKING_UNITS = Object.fromEntries(Object.entries(VIKINGS).map(([type, label]) => [label, type]));

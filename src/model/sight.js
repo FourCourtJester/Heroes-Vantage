@@ -1,7 +1,7 @@
 // What each team could see. Replays do not record it, so it is worked out from how far the
 // game lets things see, and from the walls and bushes when the viewer has the game's own
-// (js/pack.js); the ground worked out from a replay is too coarse for them. Abilities that
-// reveal are left out, as the replay does not name them, but see js/model/stealth.js.
+// (src/pack.js); the ground worked out from a replay is too coarse for them. Abilities that
+// reveal are left out, as the replay does not name them, but see src/model/stealth.js.
 import { FINE } from './walls.js';
 import { deathAt, latest, pathAt, teamAt, trackAt } from './moment.js';
 

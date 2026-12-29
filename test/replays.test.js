@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ReplayError, openReplay } from '../js/decode/replay.js';
-import { buildModel } from '../js/model/build.js';
-import { heroesAt, scoreAt } from '../js/model/moment.js';
-import { EMBLEMS } from '../js/view/emblems.js';
+import { ReplayError, openReplay } from '../src/decode/replay.js';
+import { buildModel } from '../src/model/build.js';
+import { heroesAt, scoreAt } from '../src/model/moment.js';
+import { EMBLEMS } from '../src/view/emblems.js';
 
 const loadJson = async (name) => JSON.parse(readFileSync(new URL(`../protocols/${name}`, import.meta.url)));
 const { words } = JSON.parse(readFileSync(new URL('../text/enUS.json', import.meta.url)));

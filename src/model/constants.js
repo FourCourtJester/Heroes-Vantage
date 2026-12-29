@@ -6,6 +6,8 @@ export const STEP = 4;
 export const TAG_SPAN = 1 << 22;
 export const BLUE = 0;
 export const RED = 1;
+/** The colour each team goes by, also as a class name. */
+export const SIDES = ['blue', 'red'];
 /** Controllers of each side's towers and minions. */
 export const sideOf = (controller) =>
   controller === 11 ? BLUE : controller === 12 ? RED : null;

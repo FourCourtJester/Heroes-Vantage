@@ -3,108 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Watch a Heroes of the Storm replay in your browser. The replay never leaves your computer.">
   <meta name="theme-color" content="#0b091a">
   <title>Heroes Vantage</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
-  <script type="module" src="js/app.js"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/src/main.jsx"></script>
 </head>
-<body class="wordless">
-  <canvas id="map" hidden></canvas>
-
-  <div id="hud" hidden>
-    <header id="top">
-      <ol class="roster blue" data-label="team.0"></ol>
-      <div id="score">
-        <div class="side blue"><span class="level" data-label="teamLevel"></span><span class="fallen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l9 9-2 2-9-9zM21 3l-9 9 2 2 9-9zM7 14l3 3-4 4-3-3zM17 14l-3 3 4 4 3-3z"/></svg><span class="kills" data-label="kills"></span></span><button id="see-0" class="see" type="button" data-label="fog team.0" data-key="V" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 5C6.500 5 3 9.500 1.500 12 3 14.500 6.500 19 12 19s9-4.500 10.500-7C21 9.500 17.500 5 12 5zm0 2.500a4.500 4.500 0 110 9 4.500 4.500 0 010-9zm0 2.300a2.200 2.200 0 100 4.400 2.200 2.200 0 000-4.400z"/></svg></button></div>
-        <div class="middle"><time id="clock"></time><span id="map-name"></span></div>
-        <div class="side red"><span class="level" data-label="teamLevel"></span><span class="fallen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l9 9-2 2-9-9zM21 3l-9 9 2 2 9-9zM7 14l3 3-4 4-3-3zM17 14l-3 3 4 4 3-3z"/></svg><span class="kills" data-label="kills"></span></span><button id="see-1" class="see" type="button" data-label="fog team.1" data-key="V" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 5C6.500 5 3 9.500 1.500 12 3 14.500 6.500 19 12 19s9-4.500 10.500-7C21 9.500 17.500 5 12 5zm0 2.500a4.500 4.500 0 110 9 4.500 4.500 0 010-9zm0 2.300a2.200 2.200 0 100 4.400 2.200 2.200 0 000-4.400z"/></svg></button></div>
-      </div>
-      <ol class="roster red" data-label="team.1"></ol>
-    </header>
-    <div id="alerts">
-      <div id="news-blue" class="news blue"></div>
-      <div id="objective"></div>
-      <div id="news-red" class="news red"></div>
-      <div id="won"></div>
-    </div>
-    <ol id="feed" data-label="kills"></ol>
-
-    <section id="scoreboard" data-label="scoreboard" hidden></section>
-
-    <button id="tab" type="button" data-label="box" data-key="T" aria-controls="replay-box" aria-expanded="true"><svg class="i-stopped" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span id="pace"></span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6.500h5l5 6 5-6h5L12 19z"/></svg></button>
-    <section id="replay-box" data-label="controls">
-      <div class="track">
-        <div id="timeline">
-          <canvas id="marks" aria-hidden="true"></canvas>
-          <input id="seek" type="range" min="0" step="1" data-label="time">
-          <div id="hint" aria-hidden="true" hidden></div>
-        </div>
-        <button id="spoilers" type="button" data-label="spoilers" data-key="S" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 .5L23.500 12 12 23.500.5 12zM8.300 9.800h2.500c0-.8.500-1.300 1.300-1.300s1.300.4 1.300 1.100c0 1.300-2.500 1.500-2.500 4.300h2.300c0-1.800 2.800-2 2.800-4.500 0-1.900-1.500-3-3.800-3-2.400 0-3.900 1.300-3.900 3.400zM10.800 15.200h2.500v2.400h-2.500z"/></svg></button>
-      </div>
-      <div class="controls">
-        <div class="left"><span id="elapsed"></span><span id="total"></span></div>
-        <div class="centre">
-          <button id="slower" type="button" data-label="slower" data-key="-"><svg viewBox="0 0 24 24"><path d="M12 5v14L3 12zM21 5v14l-9-7z"/></svg></button>
-          <button id="play" type="button" data-label="play" data-key="P"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4v16l13-8z"/><path class="i-pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
-          <button id="faster" type="button" data-label="faster" data-key="+"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg></button>
-          <output id="rate" for="slower faster"></output>
-        </div>
-        <div class="right">
-          <label class="language" data-label="language"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 100 20 10 10 0 000-20zM9 4.600C8 6 7.500 8 7.300 11H4.100A8 8 0 019 4.600zM4.100 13h3.200c.2 3 .7 5 1.700 6.400A8 8 0 014.100 13zM12 20c-1.300 0-2.500-2.700-2.700-7h5.400c-.2 4.300-1.400 7-2.700 7zM9.300 11C9.500 6.700 10.700 4 12 4s2.500 2.700 2.700 7zM15 19.400c1-1.400 1.500-3.400 1.700-6.400h3.200a8 8 0 01-4.900 6.400zM16.700 11c-.2-3-.7-5-1.700-6.400A8 8 0 0119.900 11z"/></svg><select data-label="language"></select></label>
-          <button id="scores" type="button" data-label="scoreboard" aria-expanded="false" aria-controls="scoreboard"><svg viewBox="0 0 24 24"><path d="M3 4h5v4H3zM10 4h11v4H10zM3 10h5v4H3zM10 10h11v4H10zM3 16h5v4H3zM10 16h11v4H10z"/></svg></button>
-          <button id="open" type="button" data-label="another"><svg viewBox="0 0 24 24"><path d="M3 5h7l2 3h9v11H3zM5 10v7h14v-7z"/></svg></button>
-          <button id="lock" type="button" data-label="lock" data-key="L" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="shut" d="M7 10V7a5 5 0 0110 0v3h-2.400V7a2.600 2.600 0 00-5.200 0v3z"/><path class="ajar" d="M7 10V6a5 5 0 019.800-1.400l-2.300.7A2.600 2.600 0 009.400 6v4z"/><path fill-rule="evenodd" d="M4 10h16v11H4zM10.800 13v5h2.400v-5z"/></svg></button>
-          <button id="home" type="button" data-label="wholeMap" data-key="Z"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5zM9 9h6v6H9z"/></svg></button>
-          <button id="full" type="button" data-label="fullscreen" data-key="Alt+Enter"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H7.4l4 4L10 11.4l-4-4V10H4zM20 20h-6v-2h2.6l-4-4 1.4-1.4 4 4V14h2z"/></svg></button>
-        </div>
-      </div>
-    </section>
-    <div id="notice" role="status" hidden><span></span><button type="button" data-label="close">×</button></div>
-  </div>
-
-  <div id="cover" hidden>
-    <div class="words">
-      <strong></strong>
-      <p role="status"></p>
-      <i></i>
-    </div>
-  </div>
-
-  <main id="landing">
-    <div class="panel">
-      <h1>Heroes Vantage</h1>
-      <p class="lead" data-text="lead"></p>
-      <label id="drop" for="file">
-        <span class="action" data-text="choose"></span>
-        <span class="or" data-text="drop"></span>
-      </label>
-      <input id="file" type="file" accept=".StormReplay">
-      <label id="spoiler-free"><input id="spoilers-first" type="checkbox"> <span><b data-text="spoilers"></b> <span data-text="spoilers.about"></span></span></label>
-      <p id="status" role="status"></p>
-      <p id="problem" role="alert"></p>
-      <p class="small" data-text="private"></p>
-      <p class="small"><span data-text="where"></span><br><span class="path">Documents\Heroes of the Storm\Accounts\…\Replays\Multiplayer</span></p>
-      <details id="pack" class="small" hidden>
-        <summary data-text="pack.add"></summary>
-        <div id="pack-none">
-          <p><span data-text="pack.about"></span> <a href="https://github.com/FourCourtJester/Heroes-Vantage#use-the-games-own-pictures" data-text="pack.how"></a></p>
-          <button id="pack-choose" type="button" data-text="pack.choose"></button>
-          <input id="pack-folder" type="file" webkitdirectory multiple hidden>
-        </div>
-        <div id="pack-kept" hidden>
-          <p data-text="pack.kept"></p>
-          <button id="pack-drop" type="button" data-text="pack.drop"></button>
-        </div>
-      </details>
-    </div>
-    <footer>
-      <label class="language"><span data-text="language"></span> <select data-label="language"></select></label>
-      <p><span data-text="fan"></span> <a href="https://github.com/FourCourtJester/Heroes-Vantage" data-text="source"></a></p>
-    </footer>
-  </main>
+<body>
+  <div id="root"></div>
   <noscript>Heroes Vantage needs JavaScript to read replays.</noscript>
 </body>
 </html>

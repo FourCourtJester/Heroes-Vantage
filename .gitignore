@@ -4,3 +4,4 @@ node_modules/
 *.StormReplay
 *.StormR
 pack/
+dist/

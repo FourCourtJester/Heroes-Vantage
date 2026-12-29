@@ -6,11 +6,11 @@ import { groundFor, openPack } from './pack.js';
 import { paintTerrain } from './view/paint.js';
 
 const STAGES = 5;
-const protocols = new URL('../protocols/', import.meta.url);
 
-async function loadJson(name) {
-  const response = await fetch(new URL(name, protocols));
-  if (!response.ok) throw new ReplayError(`${name}: ${response.status}`, 'error.load');
+async function loadJson(file) {
+  const name = file.replace(/\.json$/, '');
+  const response = await fetch(new URL(`../protocols/${name}.json`, import.meta.url));
+  if (!response.ok) throw new ReplayError(`${file}: ${response.status}`, 'error.load');
   return response.json();
 }
 

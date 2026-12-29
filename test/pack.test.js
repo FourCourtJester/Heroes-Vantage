@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
-import { useful, wanted } from '../js/pack.js';
+import { useful, wanted } from '../src/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
 import { idAmong, placeMinimap, readBushes, readGround, readMap } from '../tools/extract/maps.mjs';

@@ -1,0 +1,471 @@
+// The replay player behind the page: it opens replays, keeps the clock, and owns the map and
+// the camera. The page in ui/ draws `state` and calls the methods here.
+//
+// There are two ways to follow along. `state` changes a few times a minute, and every change
+// makes a new object. The time moves with every frame, so it stays out of `state`: whatever
+// depends on it listens for the frame instead. See hooks.js.
+import { flushSync } from 'react-dom';
+import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
+import { deathAt, whereIs } from './model/moment.js';
+import { artFor, dropPack, keepPack, openPack, paintingFor } from './pack.js';
+import { recall, remember } from './store.js';
+import { chooseLocale, locale, startText } from './text.js';
+import { Camera } from './view/camera.js';
+import { MapView } from './view/map.js';
+import { seated } from './view/names.js';
+
+export const RATES = [0.5, 1, 2, 4, 8, 16];
+const SKIP = 10 * LOOPS_PER_SECOND;
+const IDLE_MS = 2800;
+const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
+const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
+
+class Player {
+  state = {
+    locale: null, // null until there are words to show
+    broken: false, // the words did not load
+    landing: true, // the first page is up
+    busy: false, // it is out of reach, as something is being read
+    progress: null, // {stage, stages} of the replay being opened
+    problem: null, // the key of what went wrong
+    cover: null, // {map, painting, lifting}
+    pack: null, // the game's own pictures, if the viewer has them
+    model: null,
+    art: null,
+    playing: false,
+    idle: false, // the pointer rests over a match that runs
+    rate: 1,
+    picked: null, // the hero body that stands out
+    locked: false, // the camera stays on whoever is picked
+    side: null, // the team whose view is shown
+    held: false, // the scoreboard is up for as long as Tab is down
+    pinned: false, // or until it is put away
+    boxUp: recall('box') !== 'down', // the replay box is there, not put away
+    spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
+  };
+
+  time = 0; // game loops; the only clock there is
+  seen = 0; // the furthest point watched so far
+  camera = new Camera();
+  map = null;
+  parts = {}; // the elements that say how much room the map has
+  calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  #low = matchMedia(LOW);
+  #dirty = true;
+  #lastFrame = 0;
+  #lastMove = 0;
+  #gliding = false; // the camera is still on its way to whoever it follows
+  #before = null; // the view to go back to from the whole map
+  #worker = null;
+  #coverTurn = 0; // tells a painting that comes late that it is no longer wanted
+  #lifting = 0;
+  #watchers = new Set(); // of the state
+  #listeners = new Set(); // for the frame
+
+  set(patch) {
+    if (Object.keys(patch).every((key) => Object.is(this.state[key], patch[key]))) return;
+    this.state = { ...this.state, ...patch };
+    this.#dirty = true;
+    for (const watcher of [...this.#watchers]) watcher();
+  }
+
+  watchState = (watcher) => {
+    this.#watchers.add(watcher);
+    return () => this.#watchers.delete(watcher);
+  };
+
+  /** Calls `listener` whenever the match, or the way it is shown, has moved on. */
+  onFrame = (listener) => {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  };
+
+  /** Gives the player its canvas and sets it going. Returns how to stop it again. */
+  start(canvas) {
+    this.map = new MapView(canvas, this.camera);
+    let next = 0;
+    const frame = (now) => {
+      next = requestAnimationFrame(frame);
+      this.#frame(now);
+    };
+    next = requestAnimationFrame(frame);
+    document.fonts.ready.then(() => this.redraw());
+    return () => cancelAnimationFrame(next);
+  }
+
+  /** Loads the words, and looks for the game's pictures. */
+  async load() {
+    try {
+      await startText();
+      this.set({ locale });
+    } catch (error) {
+      console.error(error);
+      this.set({ broken: true });
+    }
+    await this.#findPack();
+  }
+
+  redraw() {
+    this.#dirty = true;
+  }
+
+  // Opening a replay
+
+  open(file) {
+    if (!file) return;
+    this.#worker?.terminate();
+    this.#dropCover();
+    this.set({ playing: false, landing: true, busy: true, problem: null, progress: { stage: 0 } });
+    const job = (this.#worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
+    const fail = (problem) => {
+      if (job !== this.#worker) return;
+      this.#dropCover();
+      this.set({ landing: true, busy: false, problem, progress: null });
+      job.terminate();
+    };
+    job.onmessage = async ({ data }) => {
+      if (job !== this.#worker) return;
+      if (data.error) fail(data.error);
+      else if (data.stage) {
+        this.set({ progress: { stage: data.stage, stages: data.stages } });
+        if (data.map) this.#showCover(data.map);
+      } else {
+        job.terminate();
+        const art = await artFor(this.state.pack, data.model);
+        if (job === this.#worker) this.#begin(data, art);
+      }
+    };
+    job.onerror = () => fail('error.load');
+    file.arrayBuffer().then(
+      (buffer) => job.postMessage(buffer, [buffer]),
+      () => fail('error.open')
+    );
+  }
+
+  #begin({ model, bounds, ground }, art) {
+    art?.release();
+    const { map, camera } = this;
+    map.show(model, ground, art);
+    map.picked = null;
+    map.side = null;
+    camera.release();
+    camera.box = bounds;
+    this.#before = null;
+    this.time = this.seen = this.#opening(model);
+    // Its panels have to be there before the map can be fitted between them.
+    flushSync(() =>
+      this.set({
+        model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
+        picked: null, locked: false, side: null, held: false, pinned: false,
+      })
+    );
+    this.#lastMove = performance.now();
+    this.layout();
+    camera.flyTo(camera.home(), 0, true);
+    document.activeElement?.blur();
+    this.#liftCover();
+  }
+
+  /** Ten seconds before the gates open. */
+  #opening = ({ loops, gates }) => Math.max(0, Math.min(loops, gates - 10 * LOOPS_PER_SECOND));
+
+  async #showCover(map) {
+    this.#dropCover();
+    const turn = this.#coverTurn;
+    this.set({ cover: { map, painting: null, lifting: false }, landing: false });
+    const painting = await paintingFor(this.state.pack, map);
+    if (turn !== this.#coverTurn) painting?.release();
+    else if (painting) this.set({ cover: { ...this.state.cover, painting } });
+  }
+
+  /** Clears the way to the match, gently unless the viewer wants no movement. */
+  #liftCover() {
+    if (this.calm.matches || !this.state.cover) return this.#dropCover();
+    this.set({ cover: { ...this.state.cover, lifting: true } });
+    this.#lifting = setTimeout(() => this.#dropCover(), LIFT_MS);
+  }
+
+  #dropCover() {
+    clearTimeout(this.#lifting);
+    this.#coverTurn++;
+    this.state.cover?.painting?.release();
+    this.set({ cover: null });
+  }
+
+  // The clock
+
+  #frame(now) {
+    const elapsed = Math.min(250, now - this.#lastFrame);
+    this.#lastFrame = now;
+    const { map, camera, calm } = this;
+    const { model, playing, rate, picked, locked } = this.state;
+    if (!model) return;
+    if (this.#gliding) this.#dirty = true;
+    this.#gliding = false;
+    if (playing) {
+      this.time += (elapsed / 1000) * LOOPS_PER_SECOND * rate;
+      this.#dirty = true;
+      if (this.time >= model.loops) {
+        this.time = model.loops;
+        this.setPlaying(false);
+      }
+    }
+    if (camera.tween) {
+      camera.update(now);
+      this.#dirty = true;
+    }
+    if (this.#dirty && locked && picked) {
+      const at = this.#placeOf(picked);
+      if (at && camera.follow(at, now, calm.matches)) this.#gliding = true;
+    }
+    this.set({ idle: this.state.playing && now - this.#lastMove > IDLE_MS });
+    if (!this.#dirty) return;
+    this.#dirty = false;
+    this.seen = Math.max(this.seen, this.time);
+    map.draw(this.time, devicePixelRatio || 1, rate, calm.matches);
+    for (const listener of [...this.#listeners]) listener();
+  }
+
+  /** The viewer is at the controls. */
+  stir = () => {
+    this.#lastMove = performance.now();
+  };
+
+  seek(loop) {
+    this.time = Math.max(0, Math.min(this.state.model.loops, loop));
+    this.redraw();
+  }
+
+  skip(times) {
+    this.seek(this.time + times * SKIP);
+  }
+
+  seekStart() {
+    this.seek(this.#opening(this.state.model));
+  }
+
+  setPlaying(playing) {
+    const { model } = this.state;
+    if (playing && model && this.time >= model.loops) this.time = this.#opening(model);
+    this.stir();
+    this.set({ playing });
+  }
+
+  togglePlaying() {
+    this.setPlaying(!this.state.playing);
+  }
+
+  shiftRate(by) {
+    const { rate } = this.state;
+    this.set({ rate: RATES[Math.max(0, Math.min(RATES.length - 1, RATES.indexOf(rate) + by))] });
+  }
+
+  /**
+   * Where the timeline ends: with the match or, with spoilers hidden, with what has been
+   * watched of it, as the place of the handle would tell how much is left.
+   */
+  get end() {
+    return this.state.spoilers ? this.state.model.loops : Math.max(this.seen, this.time);
+  }
+
+  // The view
+
+  /** Fits the map between the panels. */
+  layout = () => {
+    const { map, camera, parts } = this;
+    if (!this.state.model) return;
+    const { clientWidth: width, clientHeight: height } = map.canvas;
+    const ratio = devicePixelRatio || 1;
+    map.canvas.width = Math.round(width * ratio);
+    map.canvas.height = Math.round(height * ratio);
+    // Only the box's tab is left of it when it is put away.
+    const [top, bottom] = [parts.top.offsetHeight, this.state.boxUp ? parts.box.offsetHeight : 0];
+    parts.hud.style.setProperty('--under', `${top + 10}px`);
+    parts.hud.style.setProperty('--box', `${bottom}px`);
+    // On a phone on its side the teams stand beside the map, and the objective beside the clock.
+    if (this.#low.matches) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
+    else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
+    this.redraw();
+  };
+
+  /** Brings the replay box up, or puts it away until it is wanted again. */
+  toggleBox() {
+    const boxUp = !this.state.boxUp;
+    remember('box', boxUp ? 'up' : 'down');
+    const { camera, parts } = this;
+    if (!boxUp && parts.box.contains(document.activeElement)) parts.tab.focus();
+    this.set({ boxUp });
+    const { x, y, zoom } = camera;
+    this.layout();
+    if (!camera.isHome() || camera.tween) return;
+    // The whole map glides into the room it now has.
+    Object.assign(camera, { x, y, zoom });
+    this.#flyTo(camera.home());
+  }
+
+  /** Tells how long the match is and what happens in it, or keeps both to itself. */
+  toggleSpoilers() {
+    const spoilers = !this.state.spoilers;
+    remember('spoilers', spoilers ? 'shown' : 'hidden');
+    this.seen = this.time; // whatever lies ahead is unwatched from here on
+    this.set({ spoilers });
+  }
+
+  /** Marks one hero to stand out in a crowd, or none. */
+  #pick(picked) {
+    this.map.picked = picked;
+    this.set({ picked });
+  }
+
+  /** Where a hero body is, or lies, or will first appear. */
+  #placeOf(body) {
+    const { model } = this.state;
+    const { team } = model.players.find((p) => p.bodies.includes(body));
+    return whereIs(body, model.step, this.time) ?? model.teams[team].hall;
+  }
+
+  /** Picks a hero out and goes to them: once, or for as long as the camera is locked. */
+  goTo(body) {
+    this.#pick(body);
+    const at = this.#placeOf(body);
+    if (this.state.locked) this.camera.release(); // to glide over to someone new
+    else if (at) this.#flyTo({ x: at.x, y: at.y, zoom: this.camera.jumpZoom() });
+  }
+
+  /** Of a hero with several bodies, the first that is alive. */
+  goToHero(player) {
+    this.goTo(player.bodies.find((b) => !deathAt(b.deaths, this.time)) ?? player.bodies[0]);
+  }
+
+  /** Picks nobody. */
+  unpick() {
+    this.letGo();
+    this.#pick(null);
+  }
+
+  /** Watches as the player in one seat does: their hero, and only what their team can see. */
+  watch(seat) {
+    const player = seated(this.state.model)[seat];
+    if (!player) return;
+    this.goToHero(player);
+    this.setSide(player.team);
+  }
+
+  /** Watches as nobody in particular. */
+  watchAll() {
+    this.setSide(null);
+    this.unpick();
+  }
+
+  /** Shows the match as one team sees it, or everything when `side` is null. */
+  setSide(side) {
+    this.map.side = side;
+    this.set({ side });
+  }
+
+  nextSide() {
+    const { side } = this.state;
+    this.setSide(side === null ? BLUE : side === BLUE ? RED : null);
+  }
+
+  /** With nobody picked, the lock waits for whoever is picked next. */
+  setLock(locked) {
+    this.camera.release();
+    this.set({ locked });
+    this.redraw();
+  }
+
+  toggleLock() {
+    this.setLock(!this.state.locked);
+  }
+
+  /** Lets go of whoever is being followed. */
+  letGo() {
+    if (this.state.locked && this.state.picked) this.setLock(false);
+  }
+
+  goHome() {
+    this.letGo();
+    this.#flyTo(this.camera.home());
+  }
+
+  /** Out to the whole map, and back to where it was. */
+  stepBack() {
+    const { camera } = this;
+    const { picked, locked } = this.state;
+    const before = this.#before;
+    if (!camera.isHome()) {
+      this.#before = { x: camera.x, y: camera.y, zoom: camera.zoom, held: locked && !!picked };
+      this.goHome();
+    } else if (before) {
+      if (before.held && picked) this.setLock(true);
+      else this.#flyTo({ x: before.x, y: before.y, zoom: before.zoom });
+      this.#before = null;
+    }
+  }
+
+  zoomBy(factor, x = this.camera.width / 2, y = this.camera.height / 2) {
+    this.camera.zoomAt(x, y, factor);
+    this.redraw();
+  }
+
+  #flyTo(target) {
+    this.camera.flyTo(target, performance.now(), this.calm.matches);
+    this.redraw();
+  }
+
+  showScores(held, pinned) {
+    this.set({ held, pinned });
+  }
+
+  /** Puts away whatever is in front of the map, or else lets go of the hero picked out. */
+  escape() {
+    const { held, pinned } = this.state;
+    if (held || pinned) this.showScores(false, false);
+    else this.unpick();
+  }
+
+  // The game's own pictures
+
+  async #findPack() {
+    this.set({ pack: await openPack() });
+  }
+
+  /** Changes what is kept, with the first page out of reach until it is done. */
+  async #changePack(change) {
+    this.set({ problem: null, busy: true });
+    try {
+      if ((await change()) === false) this.set({ problem: 'error.pack' });
+    } catch (error) {
+      console.error(error);
+      this.set({ problem: 'error.keep' });
+    }
+    await this.#findPack();
+    this.set({ busy: false });
+  }
+
+  keepPack(files) {
+    if (files.length) this.#changePack(() => keepPack(files));
+  }
+
+  dropPack() {
+    this.#changePack(async () => void (await dropPack()));
+  }
+
+  // Language
+
+  async speak(code) {
+    try {
+      await chooseLocale(code);
+    } catch (error) {
+      console.error(error); // the words on screen stay as they were
+      return;
+    }
+    if (this.state.model) this.map.name(this.state.model);
+    this.set({ locale });
+  }
+}
+
+export const player = new Player();
+if (import.meta.env?.DEV) window.player = player; // to look around with in the console
