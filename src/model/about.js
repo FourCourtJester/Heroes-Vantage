@@ -17,7 +17,7 @@ const TRAITS = ['knight', 'mage', 'sapper', 'shaman'];
 const KEPT_BY = { giant: 'camp.siege', knight: 'camp.bruiser', sapper: 'camp.sapper' };
 
 /** The emblem of what is announced about a site, by the word on the site. */
-const ANNOUNCED = { tribute: 'raven', point: 'protector', prison: 'cavalry', 'shrine.sun': null, 'shrine.moon': null };
+const ANNOUNCED = { tribute: 'raven', shaft: 'mine', point: 'protector', prison: 'cavalry', 'shrine.sun': null, 'shrine.moon': null };
 
 /** Who guards a camp, from the types of the units that first stood there: [{name, count}]. */
 export function guardsOf(types) {
@@ -114,6 +114,7 @@ export function coreAt(model, core, loop) {
 const TOLD = new Set([
   'shrine.sun', 'shrine.moon', 'dragon', 'tribute', 'temple', 'shrine', 'gems', 'point', 'beacon', 'altar',
   'blackheart', 'chest', 'seed', 'prison', 'warhead',
+  'skull', 'shaft', 'mines.boss',
 ]);
 const TOLD_OUT = new Set(['dragon', 'punisher', 'immortal', 'protector', 'payload', 'terror', 'golem', 'cavalry', 'webweaver']);
 
@@ -132,7 +133,7 @@ function aboutObjective(model, u, loop) {
   else if (TOLD.has(u.label)) card.texts.push(`about.${u.label}`);
   const held = latest(u.owners, loop);
   if (team !== null && held?.team === team) card.lines.push({ key: 'about.since', at: held.loop });
-  if (u.kind === 'site') card.lines.push(...announced(model, u, loop));
+  if (u.kind === 'site' || u.kind === 'shaft') card.lines.push(...announced(model, u, loop));
   return card;
 }
 
@@ -147,6 +148,7 @@ function announced(model, u, loop) {
     if (s.places) {
       if (s.places.some((p) => here(p) && p.to > loop)) lines.push({ key: 'ready' });
     } else if (s.until !== undefined) lines.push({ key: s.key, wait: Math.max(0, s.until - loop) });
+    else if (s.key === 'mines') lines.push({ key: 'ready' });
     else if (s.x !== undefined && s.key !== u.label) lines.push({ key: s.key });
   }
   const last = spans.flatMap((s) => s.places ?? []).filter((p) => here(p) && p.to <= loop && p.team !== null).at(-1);

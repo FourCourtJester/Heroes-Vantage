@@ -27,7 +27,7 @@ export const TELLING = new RegExp(`^(${[
   'ScoringAltar', 'ControlPointMinimap(Preview)?Icon[ABC]', 'VolskayaVehicle',
   'NukeTargetMinimap(Preview)?IconUnit', 'Warhead(Single|Double|Triple)',
   'Payload_Neutral(_Warning)?', 'ZergHiveControlBeacon', 'JungleCampIconUnit',
-  'GardenTerror', 'UnderworldSummonedBoss', 'SoulEater', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
+  'GardenTerror', 'UnderworldSummonedBoss(Body)?', 'SoulEater', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
 ].join('|')})$`);
 
 const side = (id) => (id === 1 || id === 2 ? id - 1 : null);
@@ -229,6 +229,24 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     });
   }
 
+  // Haunted Mines. The golems lie in their lanes from the moment the next opening is announced.
+  // Once a team has its skulls the mines empty, and the golems are called a little later.
+  const golems = of(/^UnderworldSummonedBoss$/);
+  const calls = waves(golems.filter(waiting)).map(([u]) => u);
+  for (const [{ born }] of waves(of(/^UnderworldSummonedBossBody$/))) {
+    const opens = born + seconds(30);
+    span(born, Math.min(opens, loops), 'mines.soon', 'mine', { until: opens });
+    const call = next(calls.map((u) => ({ loop: u.born })), opens);
+    if (opens < loops) span(opens, call && call.loop - seconds(3), 'mines', 'mine');
+  }
+  // Nothing tells who took a skull, only how many each team had when its golem rose.
+  const skulls = (loop) => {
+    const score = [0, 0];
+    const counted = told('HauntedMinesGolemsSpawned').filter((r) => Math.abs(r.loop - loop) < seconds(5) && side(r.s.TeamID) !== null);
+    for (const { s } of counted) score[side(s.TeamID)] = s.SkullCount;
+    return counted.length ? score : null;
+  };
+
   // Champions that rise for a team without any other record that every version keeps
   for (const [pattern, key, emblem, name] of [
     [/^GardenTerror$/, 'terror', 'terror'],
@@ -239,14 +257,17 @@ export function readObjectives({ units, records, gates, loops, players = [], dis
     for (const team of [0, 1]) {
       for (const wave of waves(of(pattern).filter((u) => u.team === team && !waiting(u)))) {
         const died = wave.map((u) => u.died ?? loops);
-        banner(wave[0].born, team, `${key}.${team}`, emblem, [], place(wave[0]));
+        const score = key === 'golem' && skulls(wave[0].born);
+        banner(wave[0].born, team, `${key}.${team}`, emblem, score ? ['skulls', { score }] : [], place(wave[0]));
         span(wave[0].born, Math.max(...died), name ?? `${key}.${team}`, emblem, { team });
       }
     }
   }
-  // Haunted Mines: before the golems rise, the game keeps their place with units off the map.
-  for (const [{ born, died }] of waves(of(/^UnderworldSummonedBoss$/).filter(waiting))) {
-    if (died !== null) span(born, died, 'golem', 'golem', { until: died });
+  // Before the golems of Haunted Mines rise, the game keeps their place with units off the map.
+  for (const { born, died } of calls) {
+    if (died === null) continue;
+    const score = skulls(died);
+    span(born, died, 'golem', 'golem', { until: died, ...(score && { tally: [{ loop: born, score }] }) });
   }
   for (const wave of waves(of(/^AVMinimapIcon$/).filter((u) => u.born > gates))) {
     span(wave[0].born, Math.max(...wave.map((u) => u.died ?? loops)), 'prison', 'cavalry', { marks: wave.map((u) => u.owners) });

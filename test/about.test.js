@@ -94,6 +94,17 @@ test('an objective tells what is announced about it, and only there', () => {
   assert.deepEqual(aboutAt(model({ spans }), here, 90 * S).lines, []);
 });
 
+test('a mine shaft says when the mines open, that they are open, and nothing in between', () => {
+  const spans = [
+    { from: 100 * S, to: 130 * S, key: 'mines.soon', emblem: 'mine', until: 130 * S },
+    { from: 130 * S, to: 200 * S, key: 'mines', emblem: 'mine' },
+  ];
+  const at = (seconds) => aboutAt(model({ spans }), site('shaft', { kind: 'shaft' }), seconds * S).lines;
+  assert.deepEqual(at(110), [{ key: 'mines.soon', wait: 20 * S }]);
+  assert.deepEqual(at(150), [{ key: 'ready' }]);
+  assert.deepEqual(at(210), []);
+});
+
 test('a place that is held says since when', () => {
   const shrine = site('shrine.sun', { owners: [{ loop: 200 * S, team: 1 }] });
   const { team, lines } = aboutAt(model(), shrine, 210 * S);

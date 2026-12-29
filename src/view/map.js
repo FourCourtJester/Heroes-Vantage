@@ -8,6 +8,7 @@ import { clarity, eyesAt } from '../model/sight.js';
 import { siegeAt } from '../model/siege.js';
 import { spottedAt, veil } from '../model/stealth.js';
 import { nudges, placeLabels } from './crowd.js';
+import { PATHS } from './emblems.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
 import { heroName, t } from '../text.js';
 import { Fog } from './fog.js';
@@ -86,6 +87,7 @@ export class MapView {
     ctx.drawImage(this.ground, left, top, this.ground.width * k, this.ground.height * k);
 
     this.sites(loop);
+    this.shafts(loop);
     this.camps(loop);
     this.structures(loop);
     this.eyes = this.side === null ? null : eyesAt(model, this.side, loop);
@@ -152,6 +154,33 @@ export class MapView {
       ctx.stroke();
       ctx.setLineDash([]);
       if (camera.zoom > 7) this.caption(t(u.label), x, y + size + 12, 'rgba(236, 233, 255, 0.85)', 12);
+    }
+  }
+
+  /** The ways into the Haunted Mines and out again, lit while the mines are open. */
+  shafts(loop) {
+    const { ctx, camera, model } = this;
+    const open = model.spans.some((s) => s.key === 'mines' && s.from <= loop && loop < s.to);
+    const r = this.size(2.4, 8, 26);
+    for (const u of model.units) {
+      if (u.born > loop) break;
+      if (u.kind !== 'shaft') continue;
+      const [x, y] = camera.toScreen(u.path[1], u.path[2]);
+      this.marks.push({ x, y, r, thing: u });
+      if (open) this.awake(x, y, r, loop);
+      ctx.globalAlpha = open ? 1 : 0.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, TAU);
+      ctx.fillStyle = open ? '#4a3510' : '#1b1730';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = open ? GOLD : '#a79fce';
+      ctx.stroke();
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.strokeStyle = 'transparent';
+      emblem(ctx, 'mine', x, y, r * 0.62);
+      ctx.globalAlpha = 1;
+      if (camera.zoom > 7) this.caption(t(u.label), x, y + r + 12, 'rgba(236, 233, 255, 0.85)', 12);
     }
   }
 
@@ -312,7 +341,7 @@ export class MapView {
     this.labels = []; // drawn last, clear of the heroes
     for (const u of model.units) {
       if (u.born > loop) break;
-      if (u.kind === 'site' || u.kind === 'watch' || (u.died !== null && u.died <= loop)) continue;
+      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || (u.died !== null && u.died <= loop)) continue;
       const at = pathAt(u.path, loop);
       const [x, y] = camera.toScreen(at.x, at.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
@@ -335,11 +364,15 @@ export class MapView {
         ctx.fill();
         ctx.stroke();
       } else if (u.kind === 'pickup') {
-        this.marks.push({ x, y, r: this.size(1.2, 5, 13), thing: u });
-        polygon(ctx, x, y, this.size(1.2, 5, 13), 4, 0);
+        const r = this.size(1.2, 5, 13);
+        this.marks.push({ x, y, r, thing: u });
         ctx.fillStyle = team === null ? '#e8dcff' : c;
-        ctx.fill();
-        ctx.stroke();
+        if (u.label === 'skull') emblem(ctx, 'wipe', x, y, r * 1.15);
+        else {
+          polygon(ctx, x, y, r, 4, 0);
+          ctx.fill();
+          ctx.stroke();
+        }
       } else {
         // Wide enough to show round the marker of the hero riding it.
         const r = this.size(2.9, 14, 34) * (ridingAt(u.ridden, loop) ? 1.6 : 1);
@@ -655,6 +688,20 @@ export class MapView {
     ctx.fillStyle = fill;
     ctx.fillText(label, x, y);
   }
+}
+
+const shapes = {};
+
+/** One of the viewer's own emblems, `r` to each side of a spot. */
+function emblem(ctx, name, x, y, r) {
+  const shape = (shapes[name] ??= new Path2D(PATHS[name]));
+  ctx.save();
+  ctx.translate(x - r, y - r);
+  ctx.scale(r / 12, r / 12);
+  ctx.lineWidth *= 24 / r;
+  ctx.stroke(shape);
+  ctx.fill(shape, 'evenodd');
+  ctx.restore();
 }
 
 function polygon(ctx, x, y, r, sides, turn) {

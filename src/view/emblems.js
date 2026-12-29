@@ -17,6 +17,7 @@ export const PATHS = {
   altar: 'M3 21v-3h3l1-6H4V9h16v3h-3l1 6h3v3zM12 1l3 4-3 3-3-3z',
   terror: 'M12 22c-2-3-2-5-1-8-3 2-6 1-8-2 3 1 5 0 6-2C5 9 4 6 5 2c2 3 4 4 6 5V2h2v5c2-1 4-2 6-5 1 4 0 7-4 8 1 2 3 3 6 2-2 3-5 4-8 2 1 3 1 5-1 8z',
   golem: 'M8 3h8l1 4 5 2v8l-3 3-2-3v-4l-1 8H8l-1-8v4l-2 3-3-3V9l5-2zM9.500 6v2h2V6zM12.500 6v2h2V6z',
+  mine: 'M2 22V11C2 5 6 2 12 2s10 3 10 9v11h-4V11c0-3-2-5-6-5s-6 2-6 5v11zM9 9h1.500v3h3V9H15v13h-1.500v-2h-3v2H9zM10.500 13.500v1.500h3v-1.500zM10.500 16.500v2h3v-2z',
   cavalry: 'M7 21c0-5 1-7 4-9l-5 1-2-3 5-5 2-4 2 3c5 1 7 6 7 17zM10.500 7a1 1 0 100 2 1 1 0 000-2z',
   fort: 'M3 3h4v3h3V3h4v3h3V3h4v7l-3 2v9h-4v-5h-4v5H6v-9l-3-2z',
   keep: 'M2 6h3v2h2V6h2V2h2v2h2V2h2v4h2v2h2V6h3v15h-7v-5h-6v5H2zM11 9v4h2V9z',

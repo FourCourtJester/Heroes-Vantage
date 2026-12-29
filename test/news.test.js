@@ -140,3 +140,21 @@ test('golems waiting to rise are a countdown and not a rising of their own', () 
     [500, 980, 'golem', null, 980], [980, 1800, 'golem.0', 0, undefined], [980, 1500, 'golem.1', 1, undefined],
   ]);
 });
+
+test('the mines open half a minute after the golems lie down, and close just before they are called', () => {
+  const golem = (born, died, team, ...at) => unit('UnderworldSummonedBoss', born, died, team, ...at);
+  const body = (born, team) => unit('UnderworldSummonedBossBody', born, null, team);
+  const units = [body(1000, 0), body(1000, 1), golem(3048, 3528, 0, 0, 0), golem(3048, 3528, 1, 0, 0), golem(3528, 4000, 0), golem(3528, 4000, 1), body(6000, 0), body(6000, 1)];
+  const count = (TeamID, SkullCount) => record(3528, 'HauntedMinesGolemsSpawned', { TeamID, SkullCount });
+  const { spans } = read(units, [count(1, 19), count(2, 55)]);
+  assert.deepEqual(spans.filter((s) => /mines/.test(s.key)).map((s) => [s.from, s.to, s.key]), [
+    [1000, 1480, 'mines.soon'], [1480, 3000, 'mines'], [6000, 6480, 'mines.soon'], [6480, 20000, 'mines'],
+  ]);
+  const golems = (records) => {
+    const out = readObjectives({ units, records, gates: 0, loops: 20000 });
+    return [out.spans.find((s) => s.key === 'golem').tally, ...out.events.map((e) => e.sub)];
+  };
+  const score = [19, 55];
+  assert.deepEqual(golems([count(1, 19), count(2, 55)]), [[{ loop: 3048, score }], ['skulls', { score }], ['skulls', { score }]]);
+  assert.deepEqual(golems([]), [undefined, [], []]);
+});

@@ -18,6 +18,9 @@ export const OWN = {
     '无需打开游戏，即可俯瞰任意一场《风暴英雄》录像。',
     '不必開啟遊戲，就能俯瞰任何一場《暴雪英霸》的戰鬥錄影。',
   ],
+  skulls: [
+    'Schädel', 'Skulls', 'Calaveras', 'Calaveras', 'Crânes', 'Teschi', '해골', 'Czaszki', 'Crânios', 'Черепа', '诅咒精华', '頭骨',
+  ],
   choose: [
     'Replay auswählen', 'Choose a replay', 'Elegir una repetición', 'Elegir una repetición', 'Choisir un replay',
     'Scegli un replay', '리플레이 선택', 'Wybierz powtórkę', 'Escolher um replay', 'Выбрать повтор', '选择录像', '選擇戰鬥錄影',
@@ -482,6 +485,12 @@ export const UNTRANSLATED = {
     zhTW: '來自堡壘跟要塞的攻擊，會使英雄護甲降低10%，最多20%。',
   },
   respawns: { zhCN: '{A} 后重生' }, // the game's word there is for eggs
+  mines: { koKR: '광산 입장' }, // the game's line there names a key first
+  'mines.soon': { // all in capitals there
+    deDE: 'Öffnung der Minen in', enUS: 'Mines will open in', esES: 'Apertura de minas en', esMX: 'Las minas se abren en',
+    frFR: 'Ouverture de la mine', itIT: 'Apertura miniere fra', plPL: 'Otwarcie kopalni', ptBR: 'A mina se abrirá em',
+    ruRU: 'Копи откроются через',
+  },
   'map AlteracPass': { koKR: '알터랙 고개' },
   'map IndustrialDistrict': { koKR: '공업 지구' },
   'map EscapeFromBraxisHeroic': { koKR: '브락시스 탈출 (영웅)' },
