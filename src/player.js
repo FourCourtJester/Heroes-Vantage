@@ -10,7 +10,7 @@ import { aboutAt } from './model/about.js';
 import { deathAt, whereIs } from './model/moment.js';
 import { artFor, dropPack, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
-import { chooseLocale, locale, startText } from './text.js';
+import { chooseLocale, locale, startText, wantTips } from './text.js';
 import { twice } from './twice.js';
 import { Camera } from './view/camera.js';
 import { MapView } from './view/map.js';
@@ -25,6 +25,7 @@ const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styl
 class Player {
   state = {
     locale: null, // null until there are words to show
+    tips: null, // the language that what abilities do is loaded in
     broken: false, // the words did not load
     landing: true, // the first page is up
     busy: false, // it is out of reach, as something is being read
@@ -110,8 +111,21 @@ class Player {
     await this.#findPack();
   }
 
+  /** Whether the portraits stand along the edges of the screen. */
+  get low() {
+    return this.#low.matches;
+  }
+
   redraw() {
     this.#dirty = true;
+  }
+
+  async #loadTips() {
+    try {
+      this.set({ tips: await wantTips() });
+    } catch (error) {
+      console.error(error); // abilities then have their names alone
+    }
   }
 
   // Opening a replay
@@ -121,6 +135,7 @@ class Player {
     this.#worker?.terminate();
     this.#dropCover();
     this.set({ playing: false, landing: true, busy: true, problem: null, progress: { stage: 0 } });
+    this.#loadTips();
     const job = (this.#worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
     const fail = (problem) => {
       if (job !== this.#worker) return;
@@ -237,7 +252,7 @@ class Player {
     const { about, model } = this.state;
     if (about?.pinned && aboutAt(model, about.thing, this.time)) return;
     const { map } = this;
-    const thing = map.heroAt(map.hover) ? null : map.thingAt(map.hover);
+    const { thing } = map.under(map.hover);
     if (about?.pinned || thing !== (about?.thing ?? null)) this.set({ about: thing && { thing, pinned: false } });
   }
 
@@ -305,7 +320,7 @@ class Player {
     parts.hud.style.setProperty('--under', `${top + 10}px`);
     parts.hud.style.setProperty('--box', `${bottom}px`);
     // On a phone on its side the teams stand beside the map, and the objective beside the clock.
-    if (this.#low.matches) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
+    if (this.low) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
     else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
     this.redraw();
   };
@@ -507,6 +522,7 @@ class Player {
     }
     if (this.state.model) this.map.name(this.state.model);
     this.set({ locale });
+    if (this.state.model) this.#loadTips();
   }
 }
 

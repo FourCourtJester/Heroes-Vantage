@@ -1,5 +1,6 @@
 // Where the card of something on the map goes.
 
+const NEAR = 4; // between a portrait and its card
 const GAP = 10; // between a thing and its card
 const EDGE = 6;
 const NARROW = 560; // on a screen no wider than this a card hides most of the map
@@ -28,4 +29,15 @@ export function placeCard({ x, y, r }, [w, h], camera, top) {
   const left = x - r - GAP - w;
   if (left >= EDGE) return [left, down];
   return [across, y - top > height - y ? ceiling : Math.min(below, height - EDGE - h)];
+}
+
+/**
+ * The same for the card of a portrait in the top bar, given the portrait's edges and the size of
+ * the screen: always under it, and never above. With `sideways` the portraits stand along the
+ * edges of the screen, and it goes beside them.
+ */
+export function besidePortrait({ left, right, top, bottom }, [w, h], [width, height], sideways) {
+  const within = (v, room) => Math.max(EDGE, Math.min(v, room - EDGE));
+  if (!sideways) return [within((left + right - w) / 2, width - w), bottom + NEAR];
+  return [left < width / 2 ? right + NEAR : left - NEAR - w, within(top, height - h)];
 }

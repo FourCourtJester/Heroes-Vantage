@@ -10,7 +10,7 @@ import { spottedAt, veil } from '../model/stealth.js';
 import { nudges, placeLabels } from './crowd.js';
 import { PATHS } from './emblems.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
-import { abilityName, heroicName, heroName, t } from '../text.js';
+import { abilityKey, abilityName, heroName, t } from '../text.js';
 import { Fog } from './fog.js';
 import { heroHue, monograms } from './monogram.js';
 
@@ -24,8 +24,8 @@ const TAU = Math.PI * 2;
 const FIGHT_RATE = 4; // played faster than this, single abilities are only noise
 const CAST_LOOPS = 10;
 const HEROIC_LOOPS = 26;
-const NAMED_LOOPS = 24; // how long an ability is named beside whoever used it
-const HEROIC_NAMED_LOOPS = 48;
+const SHOWN_LOOPS = 24; // how long an ability's icon stays on whoever used it
+const HEROIC_SHOWN_LOOPS = 48;
 const THREAT_LOOPS = 16;
 const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is averaged over
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
@@ -45,6 +45,7 @@ export class MapView {
     this.fog = new Fog();
     this.heroes = [];
     this.marks = []; // everything else that has something to tell: {x, y, r, thing}
+    this.signs = []; // and what lies on the heroes: the abilities they used
     this.widths = new Map();
   }
 
@@ -80,6 +81,7 @@ export class MapView {
     this.calm = calm;
     this.loop = loop;
     this.marks = [];
+    this.signs = [];
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.fillStyle = VOID;
     ctx.fillRect(0, 0, camera.width, camera.height);
@@ -101,10 +103,10 @@ export class MapView {
     this.place(loop);
     this.casts(loop);
     this.tokens(loop);
-    const shouts = this.naming(loop);
+    const { plain, heroic } = this.used(loop, asked);
+    for (const use of plain) this.sign(use, asked);
     this.captions();
-    const bubbles = [];
-    for (const [h, used] of shouts) this.shout(h, used, bubbles);
+    for (const use of heroic) this.sign(use, asked);
   }
 
   /** How clearly the side being watched sees something of `team` at a spot, from 0 to 1. */
@@ -500,90 +502,70 @@ export class MapView {
   }
 
   /**
-   * What a hero has just used: its icon on their marker, as the game draws it, or its name where
-   * there is no icon to show. A heroic has both, and stays longer: those are returned, to be
-   * drawn over everything else.
+   * What each hero has just used, as an icon on their marker: the last ability to the right, and
+   * a heroic, which stays longer, to the left. One whose card is up stays until that is closed.
+   * Returns {plain, heroic}, as heroics are drawn over everything else.
    */
-  naming(loop) {
-    const { ctx, model } = this;
+  used(loop, asked) {
+    const { model } = this;
     const stretch = Math.sqrt(Math.max(1, this.rate));
-    const latest = new Map(); // hero -> the last ability and the last heroic
-    for (const cast of recent(model.casts, loop, HEROIC_NAMED_LOOPS * stretch)) {
-      if (!cast.heroic && (!cast.ability || this.rate > FIGHT_RATE)) continue;
-      const life = (cast.heroic ? HEROIC_NAMED_LOOPS : NAMED_LOOPS) * stretch;
-      if (loop - cast.loop >= life) continue;
+    const latest = { plain: new Map(), heroic: new Map() }; // hero -> what is shown on them
+    const show = (cast, life) => {
       const [player, ...bodies] = cast.by;
       for (const body of bodies) {
         const h = this.shown([player, body]);
-        if (!h || h.gone || h.clear < 0.5) continue;
-        if (!latest.has(h)) latest.set(h, {});
-        latest.get(h)[cast.heroic ? 'heroic' : 'plain'] = { id: cast.ability, age: loop - cast.loop, life };
+        if (h && !h.gone && h.clear >= 0.5) latest[cast.heroic ? 'heroic' : 'plain'].set(h, { h, cast, age: loop - cast.loop, life });
       }
+    };
+    for (const cast of recent(model.casts, loop, HEROIC_SHOWN_LOOPS * stretch)) {
+      if (!cast.heroic && (!abilityName(cast.ability) || this.rate > FIGHT_RATE)) continue;
+      const life = (cast.heroic ? HEROIC_SHOWN_LOOPS : SHOWN_LOOPS) * stretch;
+      if (loop - cast.loop < life) show(cast, life);
     }
-    for (const [h, { plain, heroic }] of latest) {
-      if (!plain) continue;
-      const image = this.art?.players[h.player.index].abilities[plain.id];
-      const name = abilityName(plain.id);
-      const alpha = Math.min(1, (plain.life - plain.age) / (plain.life * 0.3)) * h.clear;
-      if (image) {
-        const r = Math.max(10, h.r * 0.62) * this.popping(plain.age);
-        ctx.globalAlpha = alpha;
-        badge(ctx, image, h.sx + h.r * 0.86, h.sy - h.r * 0.8, r, TEAM[h.player.team]);
-        ctx.globalAlpha = 1;
-      }
-      const watched = h === this.over || h.body === this.picked;
-      if (name && !heroic && (watched || !image)) {
-        const spots = [h.sy - h.r - 13, h.sy + h.r + 14];
-        // Under the hero's own name, or else above the icon.
-        if (watched) spots.splice(0, 2, h.sy + h.r + 32, h.sy - h.r * 1.45 - 9);
-        const label = this.label(name, h.sx, spots, TEAM_LIT[h.player.team], 13);
-        this.labels.push(Object.assign(label, { owner: h, strength: alpha, always: watched }));
-      }
+    if (asked?.by && aboutAt(model, asked, loop)) show(asked, Infinity);
+    return { plain: [...latest.plain.values()], heroic: [...latest.heroic.values()] };
+  }
+
+  /** The icon of an ability on whoever used it, or without the game's pictures, the key it is on. */
+  sign({ h, cast, age, life }, asked) {
+    const { ctx } = this;
+    const { index, team } = h.player;
+    const art = this.art?.players[index];
+    const r = Math.max(9, h.r * 0.56) * (cast.heroic ? 1.2 : 1);
+    const x = h.sx + h.r * (cast.heroic ? -0.86 : 0.86);
+    const y = h.sy - h.r * 0.8;
+    const size = r * (cast === asked ? 1 : this.popping(age));
+    ctx.globalAlpha = (life === Infinity ? 1 : Math.min(1, (life - age) / (life * 0.3))) * h.clear;
+    if (cast.heroic) {
+      const glow = ctx.createRadialGradient(x, y, size * 0.8, x, y, size * 1.6);
+      glow.addColorStop(0, `${HEROIC}b0`);
+      glow.addColorStop(1, `${HEROIC}00`);
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, size * 1.6, 0, TAU);
+      ctx.fill();
     }
-    return [...latest].filter(([, { heroic }]) => heroic).map(([h, { heroic }]) => [h, heroic]);
+    badge(ctx, cast.heroic ? art?.heroic : art?.abilities[cast.ability], x, y, size, cast === asked ? '#fff' : cast.heroic ? HEROIC : TEAM[team], () => {
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = 'transparent';
+      const key = abilityKey(cast.ability);
+      if (cast.heroic) return emblem(ctx, 'heroic', x, y, size * 0.72);
+      if (!key) {
+        polygon(ctx, x, y, size * 0.42, 4, 0);
+        return ctx.fill();
+      }
+      ctx.font = `700 ${Math.round(size * 1.3)}px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(key, x, y + size * 0.08);
+    });
+    ctx.globalAlpha = 1;
+    this.signs.push({ x, y, r, thing: cast });
   }
 
   /** A mark comes up a little too large and settles, unless the viewer wants things calm. */
   popping(age) {
     return this.calm ? 1 : 1 + 0.45 * Math.max(0, 1 - age / 5) ** 2;
-  }
-
-  /** A heroic, called out in a bubble over the hero, clear of the `others`. */
-  shout(h, { age, life }, others) {
-    const { ctx, camera } = this;
-    const name = heroicName(h.player.heroic);
-    const image = this.art?.players[h.player.index].heroic;
-    const { w } = this.label(name, 0, [], '#fff', 15);
-    const r = 13;
-    const wide = w + (image ? r * 2 + 6 : 0) + 18;
-    const x = Math.max(wide / 2 + 6, Math.min(camera.width - wide / 2 - 6, h.sx));
-    const under = h.sy - h.r - 44 < 0;
-    const side = under ? -1 : 1;
-    let y = h.sy - side * (h.r + 30);
-    while (others.some((o) => Math.abs(o.x - x) < (o.wide + wide) / 2 + 4 && Math.abs(o.y - y) < r * 2 + 12)) y -= side * 8;
-    others.push({ x, y, wide });
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, (life - age) / (life * 0.2)) * h.clear;
-    ctx.translate(x, y);
-    const k = this.popping(age);
-    ctx.scale(k, k);
-    ctx.beginPath();
-    ctx.roundRect(-wide / 2, -r - 4, wide, r * 2 + 8, 9);
-    ctx.fillStyle = 'rgba(24, 12, 48, 0.94)';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = HEROIC;
-    ctx.stroke();
-    const tip = Math.max(-wide / 2 + 14, Math.min(wide / 2 - 14, h.sx - x));
-    ctx.beginPath();
-    ctx.moveTo(tip - 7, side * (r + 4));
-    ctx.lineTo(tip, side * (r + 12));
-    ctx.lineTo(tip + 7, side * (r + 4));
-    ctx.fill();
-    ctx.stroke();
-    if (image) badge(ctx, image, -wide / 2 + r + 6, 0, r, TEAM[h.player.team]);
-    this.caption(name, image ? r + 3 : 0, 1, '#fff', 15);
-    ctx.restore();
   }
 
   tokens(loop) {
@@ -646,7 +628,7 @@ export class MapView {
     const rest = names.filter((n) => !n.always);
     const r = alive[0]?.r ?? 0;
     for (const { label, y, alpha } of placeLabels([...first, ...this.labels, ...rest], alive, r)) {
-      ctx.globalAlpha = alpha * (label.strength ?? label.owner?.clear ?? 1);
+      ctx.globalAlpha = alpha * (label.owner?.clear ?? 1);
       this.caption(label.text, label.x, y, label.fill, label.px);
     }
     ctx.globalAlpha = 1;
@@ -748,6 +730,15 @@ export class MapView {
     return best;
   }
 
+  /** What a pointer is on: {thing} with a card of its own, or else {hero}. */
+  under(point, reach) {
+    const on = ({ x, y, r }) => Math.hypot(x - point[0], y - point[1]) <= r + 2;
+    const sign = point && this.signs.findLast(on);
+    if (sign) return { hero: null, thing: sign.thing };
+    const hero = this.heroAt(point);
+    return { hero, thing: hero ? null : this.thingAt(point, reach) };
+  }
+
   /** What has a card at a spot, or the nearest within `reach` pixels of it. */
   thingAt(point, reach = 6) {
     if (!point) return null;
@@ -772,7 +763,7 @@ export class MapView {
 
   /** Where something was last drawn, or undefined if it is not to be seen. */
   markOf(thing) {
-    return this.marks.find((m) => m.thing === thing);
+    return this.marks.find((m) => m.thing === thing) ?? this.signs.find((m) => m.thing === thing);
   }
 
   caption(label, x, y, fill, px) {
@@ -789,14 +780,16 @@ export class MapView {
 }
 
 /** A round picture in a ring. */
-function badge(ctx, image, x, y, r, colour) {
+/** A round picture with a rim, or what `instead` draws where there is none. */
+function badge(ctx, image, x, y, r, colour, instead) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
   ctx.fillStyle = '#120d24';
   ctx.fill();
   ctx.clip();
-  ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
+  if (image) ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
+  else instead();
   ctx.restore();
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);

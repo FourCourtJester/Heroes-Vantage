@@ -91,6 +91,7 @@ To take other pictures as well, add part of their name, such as `--also homescre
 | Stop following | Drag the map | L or C again |
 | Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
 | Learn about a building, camp or objective | Rest the pointer on it, or click it to keep its card up | Esc closes the card |
+| Learn what an ability does | Rest the pointer on its icon on the map, or click it to keep its card up. For a heroic, also rest on its badge in the top bar, or press and hold the badge on a touch screen | Move to a portrait to see its heroic |
 | See the scoreboard | List button | Hold Tab |
 | See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
@@ -133,7 +134,8 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Haunted Mines.** Heroes change floors at the nearest ladders, and orders given for the other floor are left out. The shafts light up while the mines are open, white dots are the undead inside, and each skull lies on the map until it is taken. The replay doesn't say which team took it, only what each had in the end, so the skull score appears once the mines have closed.
 - **Mounts.** A horseshoe badge marks a mounted hero. Mounting up is recorded, but getting off is not. The viewer ends a ride when the hero attacks, uses an ability, is targeted by an enemy, dies or stands still for five seconds.
 - **Abilities.** When a player uses an ability, a ring leaves their hero and a streak runs towards where they pointed. Replays record the button press and the aim, not whether it hit. Above 4× speed these are left out, except for heroics.
-- **Which ability it was.** The icon of the ability pops up on the hero's marker for a moment, and its name joins it on a hero you follow or point at. A heroic gets a speech bubble with its icon and name. Without the game's pictures, the names stand alone. Replays give only a number for each ability, and the numbers change with every patch, so `abilities.json` lists what they mean in each version of the game. In the test replays about nineteen uses in twenty get a name. The rest are mostly parts of an ability the game doesn't show either, and an ability the viewer isn't sure of stays unnamed.
+- **Which ability it was.** The icon of the ability shows on the hero's marker for a moment, and a heroic's icon is larger, with a violet rim. Rest the pointer on an icon to read what the ability is called and what it does. Without the game's pictures, a badge shows the ability's key instead, a star for a heroic, or a diamond for an ability without a key. Replays give only a number for each ability, and the numbers change with every patch, so `abilities.json` lists what they mean in each version of the game. In the test replays about nineteen uses in twenty get a name. The rest are mostly parts of an ability the game doesn't show either, and an ability the viewer isn't sure of stays unnamed.
+- **What abilities do.** The descriptions are the game's own, in all 12 languages, with the numbers for the hero's level at that moment. They are the current patch's figures for the ability itself: talents that change it aren't counted, and an old replay may have been played with others.
 - **Heroic abilities.** These flash violet on the map and on the hero's portrait. In a version of the game that `abilities.json` doesn't know, the viewer works out which ability is the heroic from when it was picked, when it was first used and how often.
 - **Heroic cooldowns.** The badge on a portrait is the heroic that player took, which the replay does record. It is bright when the heroic is ready, and dark with the seconds left while it isn't. Replays don't record cooldowns, so they come from the game's current figures, with the talents that shorten a heroic or add a charge. Other things that bring one back early aren't counted, but using it again proves it was ready, so the badge then puts itself right. An old replay may have been played with other figures. Tracer's comes back as she deals damage, so hers goes dark for 30 seconds without a number. Computer players and heroes with several bodies show which heroic they took, but not whether it is ready.
 - **Vehicles.** The Dragon Knight and the Volskaya protector stay where they stand until a hero climbs in, then the hero and the vehicle move as one.
@@ -167,7 +169,7 @@ Replays from a newer game version than the viewer has been checked with still op
 | `src/view/` | The camera, and everything drawn on a canvas |
 | `src/pack.js` | Finds the game's own pictures and walls for a match, if you have taken them, and keeps a folder chosen on the page |
 | `src/text.js` | The words on screen, in the chosen language |
-| `text/` | Words and the names of maps, heroes and heroics for each language, as JSON |
+| `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`), for each language, as JSON |
 | `abilities.json` | What the numbers for abilities in replays stand for, in each game version |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
 | `tools/` | Scripts that take pictures, words and event layouts from the game's files |
@@ -197,7 +199,7 @@ python3 tools/build_protocols.py path/to/heroprotocol protocols
 
 Once a replay from the new version plays correctly, raise `CHECKED_BUILD` in `src/decode/replay.js` to remove the notice.
 
-The words in `text/` are built from the game's own strings, so new heroes and maps get their official names in every language. The cooldowns in `src/model/cooldowns.js` come from the same place. Clone [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata) and run:
+The words in `text/` are built from the game's own strings, so new heroes and maps get their official names in every language. So are the descriptions of abilities, whose numbers are worked out from the game's own tables. The cooldowns in `src/model/cooldowns.js` come from the same place. Clone [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata) and run:
 
 ```bash
 node tools/build_text.mjs path/to/heroesofthestorm_gamedata

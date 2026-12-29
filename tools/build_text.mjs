@@ -6,9 +6,11 @@
 // https://github.com/jamiephan/HeroesOfTheStorm_Gamedata; its text and its tables are read.
 // Words come from the game wherever it has them, so the viewer says what the game says.
 // The rest are in tools/own_words.mjs.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+// text/tips/ has what each ability does, apart from the rest as only a replay needs it.
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readCatalog } from './extract/catalog.mjs';
+import { attributes, readCatalog } from './extract/catalog.mjs';
+import { readNumbers, rounded } from './extract/numbers.mjs';
 import { openSource } from './extract/source.mjs';
 import { OWN, UNTRANSLATED } from './own_words.mjs';
 
@@ -291,37 +293,116 @@ function readStrings(path) {
   return out;
 }
 
-/** The heroic abilities by the talent that brings them, each with the entry that names it. */
-function heroicNames(catalog) {
-  const names = { TracerPulseBomb: 'Button/Name/TracerPulseBomb' }; // hers from the start
+/** The heroic abilities by the talent that brings them, each with its button. */
+function heroicButtons(catalog) {
+  const buttons = { TracerPulseBomb: 'TracerPulseBomb' }; // hers from the start
   for (const id of catalog.ids('CHero')) {
     const tier = id === 'Varian' ? '2' : '4';
     for (const { Talent, Tier } of id === 'Tracer' ? [] : catalog.all('CHero', id, 'TalentTreeArray')) {
-      if (Tier === tier) names[Talent] = catalog.value('CButton', catalog.value('CTalent', Talent, 'Face') ?? Talent, 'Name');
+      if (Tier === tier) buttons[Talent] = catalog.value('CTalent', Talent, 'Face') ?? Talent;
     }
   }
-  return names;
+  return buttons;
 }
 
-/** The abilities that abilities.json can tell apart, each with the entry that names it. */
-function abilityNames(catalog) {
+/** The abilities that abilities.json can tell apart, each with its button. */
+function abilityButtons(catalog) {
   const { heroes, talents } = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8'));
-  const names = {};
-  const put = (id, button) => (names[id] = (button && catalog.value('CButton', button, 'Name')) ?? `Button/Name/${button ?? id}`);
+  const buttons = {};
   for (const [hero, abilities] of Object.entries(heroes)) {
-    const buttons = new Map(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil, Button }) => [Abil, Button]));
+    const own = new Map(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil, Button }) => [Abil, Button]));
     for (const id of Object.keys(abilities)) {
       const talent = talents[id];
-      put(id, buttons.get(id) ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)));
+      buttons[id] = own.get(id) ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)) ?? id;
     }
   }
-  return names;
+  return buttons;
+}
+
+const nameEntry = (catalog, button) => catalog.value('CButton', button, 'Name') ?? `Button/Name/${button}`;
+const tipEntry = (catalog, button) => catalog.value('CButton', button, 'Tooltip') ?? `Button/Tooltip/${button}`;
+
+const KEYS = { Ability1: 'Q', Ability2: 'W', Ability3: 'E', Heroic: 'R', Trait: 'D' };
+
+/** The key each ability is on as the game comes. */
+async function abilityKeys(source, ids) {
+  const keys = {};
+  for (const path of source.list(/\/gamedata\/.*\.xml$|data\.xml$/)) {
+    for (const [, inner] of (await source.read(path)).toString('utf8').matchAll(/<LayoutButtons ([^>]*)>/g)) {
+      const { AbilCmd = '', Slot } = attributes(inner);
+      const id = AbilCmd.split(',')[0];
+      if (KEYS[Slot] && ids.has(id)) keys[id] ??= KEYS[Slot];
+    }
+  }
+  return keys;
+}
+
+/** The one of a word's `forms` that agrees with what comes `before` it, by the game's rules. */
+function agreeing(rule, forms, before, locale) {
+  if (rule === 'plural') {
+    const said = /(\d+(?:[.,]\d+)?)(?:~[\d.~]+)?\D*$/.exec(before)?.[1].replace(',', '.');
+    const kind = new Intl.PluralRules(locale.slice(0, 2)).select(Number(said ?? 2));
+    return forms[{ one: 0, few: 1, many: 2 }[kind] ?? 1] ?? forms.at(-1);
+  }
+  // In Korean by the sound the word before ends on: a consonant (`l` is one of its own) or not.
+  const last = before.trimEnd().at(-1) ?? '';
+  const l = /[178]/.test(last) || (/\p{Script=Hangul}/u.test(last) && (last.charCodeAt(0) - 0xac00) % 28 === 8);
+  const closed = l || /[036]/.test(last) || (/\p{Script=Hangul}/u.test(last) && (last.charCodeAt(0) - 0xac00) % 28 > 0);
+  return forms[closed && !(l && forms[1] === '로') ? 0 : 1];
+}
+
+/** The game's colours are at times opened twice or never closed: [brackets] always come in pairs. */
+function paired(text) {
+  return text.split('\n').map((line) => {
+    let open = false;
+    const even = line.replace(/[[\]]/g, (mark) => {
+      if ((mark === '[') === open) return '';
+      open = !open;
+      return mark;
+    });
+    return open ? even.replace(/\[([^[]*)$/, '$1') : even;
+  }).join('\n');
+}
+
+/**
+ * What an ability does, with a line break for each of the game's and [brackets] around what it
+ * colours. A number that grows with the hero is given as `80~4`, for 80 at level 1 and 4% more
+ * with each level, and as `1.5~4~2` where it is to be shown to 2 decimals. The others are done.
+ */
+function tip(value, numbers, locale) {
+  const lost = [];
+  // Some entries are written as a cell of a table, in quotes that double those inside.
+  const text = value
+    .replace(/^"(.*)"$/s, (all, inside) => inside.replaceAll('""', '"'))
+    .replace(/<d\s+(?:ref|const)\s*=\s*"([^"]*)"([^>]*)>/gi, (all, formula, more) => {
+      const { value: base, grows, steady } = numbers.told(formula);
+      if (!Number.isFinite(base) || !steady) lost.push(formula);
+      if (!grows) return rounded(base, more).toLocaleString(`${locale.slice(0, 2)}-${locale.slice(2)}`, { useGrouping: false, maximumFractionDigits: 4 });
+      const places = /pre[ci]+sion\s*=\s*"([1-9])/i.exec(more)?.[1];
+      return `${Number(base.toFixed(4))}~${Number((grows * 100).toFixed(3))}${places ? `~${places}` : ''}`;
+    })
+    .replace(/<lang\s+rule="(\w+)"[^>]*>([^<]*)<\/lang>/gi, (all, rule, forms, at, whole) =>
+      agreeing(rule, forms.split(',').map((form) => form.replaceAll('|c|', ',')), whole.slice(0, at).replace(/<[^>]*>/g, ''), locale))
+    .replace(/<\/?n\s*\/?>/gi, '\n')
+    .replace(/<c\s[^>]*>/gi, '[')
+    .replace(/<\/c>/gi, ']')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .replace(/\[\s*\]/g, '')
+    .trim();
+  return { text: paired(text), lost };
 }
 
 async function build(root) {
-  const catalog = await readCatalog(await openSource(root));
-  const named = heroicNames(catalog);
-  const called = abilityNames(catalog);
+  const source = await openSource(root);
+  const catalog = await readCatalog(source);
+  const numbers = await readNumbers(source);
+  const heroicOnes = heroicButtons(catalog);
+  const abilityOnes = abilityButtons(catalog);
+  const keys = await abilityKeys(source, new Set(Object.keys(abilityOnes)));
+  mkdirSync(new URL('../text/tips/', import.meta.url), { recursive: true });
   const mods = existsSync(join(root, 'mods')) ? join(root, 'mods') : root;
   const cache = new Map();
   const strings = (mod, locale) => {
@@ -367,25 +448,44 @@ async function build(root) {
         if (id && !/^_|^(Random|TestHero|UnknownHero|AbathurSymbiote|GreymaneWorgen|DeathwingWorldBreaker|HeroJunkrat|ChoGallBundleProduct)$/.test(id)) heroes[id] ??= plain(value);
       }
     }
+    const said = (name) => heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
+    const told = (button, whose) => {
+      const value = said(tipEntry(catalog, button));
+      if (!value) return;
+      const { text, lost } = tip(value, numbers, locale);
+      // Better nothing than a hole in a sentence.
+      if (lost.length) missing.push(...lost.map((formula) => `${locale} number for ${whose}: ${formula}`));
+      else return text;
+    };
     const heroics = {};
-    for (const [talent, name] of Object.entries(named)) {
-      const value = heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
-      if (value) heroics[talent] = plain(value);
-      else missing.push(`${locale} heroic ${talent}`);
-    }
     // Abilities the game has since dropped have no name in it, and go without.
     const abilities = {};
-    for (const [id, name] of Object.entries(called)) {
-      const value = heroMods.map((mod) => strings(mod, locale).get(name)).find(Boolean);
+    const tips = { heroics: {}, abilities: {} };
+    for (const [id, button] of Object.entries(abilityOnes)) {
+      const value = said(nameEntry(catalog, button));
       if (value) abilities[id] = plain(value);
+      tips.abilities[id] = told(button, id);
+    }
+    const same = new Map(Object.entries(tips.abilities).map(([id, text]) => [text, id]));
+    for (const [talent, button] of Object.entries(heroicOnes)) {
+      const value = said(nameEntry(catalog, button));
+      if (value) heroics[talent] = plain(value);
+      else missing.push(`${locale} heroic ${talent}`);
+      const text = told(button, talent);
+      tips.heroics[talent] = same.has(text) ? `=${same.get(text)}` : text;
+      if (!text) missing.push(`${locale} what ${talent} does`);
     }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
       `${JSON.stringify({ words, maps, heroes: sorted(heroes), heroics: sorted(heroics), abilities: sorted(abilities) }, null, 1)}\n`
     );
+    writeFileSync(
+      new URL(`../text/tips/${locale}.json`, import.meta.url),
+      `${JSON.stringify({ abilities: sorted(tips.abilities), heroics: sorted(tips.heroics) }, null, 1)}\n`
+    );
   }
-  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles }, null, 1)}\n`);
+  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys }, null, 1)}\n`);
   return missing;
 }
 

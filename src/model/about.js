@@ -1,7 +1,7 @@
 // What there is to tell about a thing on the map at one moment, for the card that opens on it.
 // As everywhere, the time alone decides, and nothing that is still to come is given away.
 import { LOOPS_PER_SECOND } from './constants.js';
-import { campUp, latest, teamAt } from './moment.js';
+import { campUp, latest, levelAt, teamAt } from './moment.js';
 import { GENERALS, siegeAt } from './siege.js';
 
 // How long a camp stays empty once it is taken, for when the replay does not get to its return.
@@ -35,21 +35,35 @@ export function guardsOf(types) {
 export const campKind = ({ kind, boss, guards = [] }) =>
   kind ?? (boss ? 'camp.boss' : guards.map((g) => KEPT_BY[g.name]).find(Boolean) ?? 'xp.camps');
 
+// How long an ability can still be asked about, once its card is up.
+const RECENT = 20 * LOOPS_PER_SECOND;
+
 const gone = (thing, loop) => thing.died !== null && thing.died <= loop;
 
 /**
- * The card of a structure, a camp or an objective, or null when it is not there at `loop`:
+ * The card of a structure, a camp, an objective or an ability somebody used, or null when it is
+ * not there at `loop`:
  *   title   the key of its name
  *   team    whose it is, or null
  *   health  {left, max}, where that is known
  *   lines   [{key, at?, wait?, team?, count?}], `at` and `wait` both in loops
  *   texts   the keys of what the game says about it
+ *   used    {player, ability, level} instead of a title, for an ability: whose it is, by index, the
+ *           game's id for it or null for the heroic they took, and their level
  */
 export function aboutAt(model, thing, loop) {
+  if (thing.by) return aboutCast(model, thing, loop);
   if (thing.born > loop) return null;
   if (thing.captures) return aboutCamp(model, thing, loop);
   if (!thing.path) return aboutStructure(model, thing, loop);
   return gone(thing, loop) ? null : aboutObjective(model, thing, loop);
+}
+
+function aboutCast({ players, teams }, { by: [player], ability, heroic, loop: from }, loop) {
+  if (from > loop || loop - from > RECENT) return null;
+  const { team } = players[player];
+  const used = { player, ability: heroic ? null : ability, level: levelAt(teams[team], loop) };
+  return { title: null, team, health: null, lines: [], texts: [], used };
 }
 
 function aboutStructure(model, s, loop) {

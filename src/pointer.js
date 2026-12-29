@@ -43,7 +43,7 @@ export function watchPointer(canvas) {
       pointers.set(e.pointerId, spot);
     }
     map.hover = e.pointerType === 'touch' ? null : spot;
-    canvas.toggleAttribute('data-target', !!(map.heroAt(map.hover) ?? map.thingAt(map.hover)));
+    canvas.toggleAttribute('data-target', !!(({ hero, thing }) => hero ?? thing)(map.under(map.hover)));
     player.redraw();
   });
 
@@ -51,16 +51,15 @@ export function watchPointer(canvas) {
     on(type, (e) => {
       const click = type === 'pointerup' && pointers.size === 1 && travelled <= STILL;
       const spot = [e.clientX, e.clientY];
-      const hero = click && map.heroAt(spot)?.body;
+      const { hero, thing } = click ? map.under(spot, e.pointerType === 'touch' ? FINGER : undefined) : {};
       pointers.delete(e.pointerId);
       canvas.toggleAttribute('data-dragging', false);
       if (!click) return;
       if (second(e) && first) return player.follow(first);
-      first = hero;
-      const thing = hero ? null : map.thingAt(spot, e.pointerType === 'touch' ? FINGER : undefined);
+      first = hero?.body;
       if (player.state.about?.pinned || thing) player.ask(thing);
       else if (!hero) player.unpick();
-      if (hero) player.goTo(hero);
+      if (hero) player.goTo(hero.body);
     });
   }
 
