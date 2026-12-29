@@ -374,7 +374,7 @@ export default function Scoreboard({ model, art }) {
       className={`pointer-events-auto absolute top-(--under,118px) bottom-[calc(var(--over)+16px)] left-1/2 my-auto flex h-max max-h-[calc(100%-var(--under,118px)-var(--over)-16px)] w-max max-w-[calc(100%-16px)] -translate-x-1/2 flex-col border ${final ? 'border-gold' : 'border-[#7d68dc]'} bg-linear-to-b from-[rgb(44_32_102/0.96)] to-[rgb(18_13_42/0.96)] px-3 pt-7 font-head font-semibold shadow-[0_0_26px_rgb(122_92_255/0.35)] [--head:46px] [--line:clamp(28px,calc((100vh-470px)/10),52px)] [--name:clamp(170px,19vw,330px)] [--slim:clamp(36px,3.2vw,58px)] [--wide:clamp(64px,6.6vw,112px)] low:[--head:38px] low:[--line:clamp(24px,calc((100vh-425px)/10),40px)] upright:px-1 upright:[--head:38px] upright:[--line:clamp(26px,calc((100vh-525px)/10),44px)] upright:[--name:132px] upright:[--wide:72px] sideways:top-1 sideways:bottom-[calc(var(--over)+13px)] sideways:max-h-[calc(100%-var(--over)-17px)] sideways:px-1.5 sideways:pt-5 sideways:pb-3 sideways:[--head:24px] sideways:[--line:22px]`}
       aria-label={t('scoreboard')}
     >
-      <div className="grid min-h-0 flex-1">
+      <div className="grid min-h-0">
         <Players {...page} open={sheet === 'stats'} />
         <Talents {...page} open={sheet === 'talents'} />
       </div>
