@@ -1,6 +1,9 @@
 // The Dragon Knight and the Volskaya protector: units that stand still until a hero climbs in.
-import { STEP } from './constants.js';
+import { LOOPS_PER_SECOND, STEP } from './constants.js';
 
+const STRIDE = 5; // how far a hero on foot gets in a second, with a little to spare
+const BESIDE = 6; // close enough to have climbed in or out
+const SURE = 6; // how much closer the likeliest of several must be
 const VEHICLE = /^(Vehicle(Dragon|PlantHorror)|VolskayaVehicle(Gunner)?)$/;
 
 export const isVehicle = (type) => VEHICLE.test(type);
@@ -27,6 +30,35 @@ export function anchorsAboard({ unit, from, to }) {
   }
   for (const { loop, x, y } of sightings) if (loop > from && loop < to) anchors.push({ loop, x, y });
   return start ? [start, ...anchors] : anchors;
+}
+
+/**
+ * Which of a player's heroes sat in the vehicle, as the record names only the player.
+ * @param bodies [{anchors, deaths}] the known places [{loop, x, y}] and deaths of each
+ * @returns the index of the only one who can have, or by far the likeliest; else -1
+ */
+export function whoClimbed(bodies, stint) {
+  const route = anchorsAboard(stint);
+  if (!route.length) return -1;
+  const { from, to } = stint;
+  const away = (seen, spot) => (seen ? Math.hypot(seen.x - spot.x, seen.y - spot.y) : 0);
+  const could = bodies.flatMap(({ anchors, deaths }, index) => {
+    if (deaths.some((d) => d.loop < to && d.until > from)) return [];
+    const before = anchors.findLast((a) => a.loop <= from);
+    const after = anchors.find((a) => a.loop >= to);
+    const [near, far] = [away(before, route[0]), away(after, route.at(-1))];
+    const within = (dist, wait) => dist <= BESIDE + (STRIDE * wait) / LOOPS_PER_SECOND;
+    if (!before || !within(near, from - before.loop) || !within(far, (after?.loop ?? to) - to)) return [];
+    // Anyone seen somewhere else meanwhile was not in it.
+    const elsewhere = anchors.some((a) => {
+      if (a.loop <= from || a.loop >= to) return false;
+      const last = route.findLast((r) => r.loop <= a.loop) ?? route[0];
+      const next = route.find((r) => r.loop >= a.loop) ?? last;
+      return Math.min(away(a, last), away(a, next)) > 2 * BESIDE;
+    });
+    return elsewhere ? [] : [{ index, dist: near + far }];
+  }).sort((a, b) => a.dist - b.dist);
+  return could.length === 1 || could[1]?.dist - could[0]?.dist >= SURE ? could[0].index : -1;
 }
 
 /** A gunner goes where the driver does. Changes the gunners' tracks, once both have one. */

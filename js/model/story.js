@@ -103,7 +103,7 @@ function dedupe(events) {
   const seen = new Map();
   return events.filter((e) => {
     if (e.type === 'kill') return true;
-    const key = JSON.stringify([e.key, e.value, e.team, e.sub, e.type === 'camp' ? e.x : 0]);
+    const key = JSON.stringify([e.key, e.value, e.team, e.sub, e.type === 'camp' ? e.x : 0, e.nth]);
     const repeat = e.loop - (seen.get(key) ?? -Infinity) < 3 * LOOPS_PER_SECOND;
     seen.set(key, e.loop);
     return !repeat;

@@ -1,16 +1,16 @@
 // Paints the inferred ground as raised stone in the Nexus void. Pure pixels, no assets.
 
 const THEMES = [
-  // [map name, stone, stone in shadow, void glow]
+  // [the map's id or name, stone, stone in shadow, void glow]
   [/Infernal/, [104, 78, 76], [46, 26, 34], [120, 34, 40]],
   [/Eternity/, [98, 88, 104], [40, 30, 54], [104, 52, 110]],
   [/Garden/, [70, 92, 84], [24, 38, 48], [42, 92, 96]],
-  [/Dragon Shire/, [92, 100, 82], [36, 42, 42], [60, 96, 84]],
+  [/Dragon ?Shire/, [92, 100, 82], [36, 42, 42], [60, 96, 84]],
   [/Cursed/, [78, 84, 98], [30, 32, 50], [66, 70, 128]],
-  [/Sky Temple|Luxoria/, [130, 112, 80], [54, 42, 44], [140, 98, 52]],
-  [/Spider/, [88, 80, 112], [32, 26, 54], [92, 54, 140]],
+  [/Sky ?Temple|Luxoria/i, [130, 112, 80], [54, 42, 44], [140, 98, 52]],
+  [/Spider|Crypts/, [88, 80, 112], [32, 26, 54], [92, 54, 140]],
   [/Blackheart/, [100, 96, 88], [38, 38, 50], [40, 100, 116]],
-  [/Towers of Doom/, [84, 88, 96], [32, 34, 48], [70, 110, 92]],
+  [/Towers ?of ?Doom/i, [84, 88, 96], [32, 34, 48], [70, 110, 92]],
   [/Braxis|Warhead/, [94, 92, 100], [36, 34, 48], [124, 70, 48]],
   [/Alterac/, [122, 132, 150], [46, 54, 78], [82, 112, 160]],
   [/Hanamura|Volskaya/, [98, 100, 108], [36, 40, 56], [70, 104, 140]],
@@ -48,7 +48,7 @@ const ramp = (v, lo, hi) => {
 /** @returns {width, height, scale, pixels} with north at the top */
 export function paintTerrain(terrain, model, scale = 6) {
   const { w, h, cells, worn } = terrain;
-  const [, lit, dark, glow] = THEMES.find(([p]) => p?.test(model.map)) ?? DEFAULT;
+  const [, lit, dark, glow] = THEMES.find(([p]) => p?.test(`${model.map.id} ${model.map.title}`)) ?? DEFAULT;
   const width = w * scale;
   const height = h * scale;
 

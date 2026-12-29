@@ -9,8 +9,10 @@ import { clockText, deathAt, doom, heroesAt, nextDeath, pathAt, recent, trackAt 
 import { nameAttacks, nameLinks } from '../js/model/orders.js';
 import { makeRouter } from '../js/model/router.js';
 import { RAYS, clarity, eyesAt, outline, plainInFog, reachOf } from '../js/model/sight.js';
-import { anchorsAboard, findStints, seatGunners, vehiclePath, without } from '../js/model/vehicles.js';
+import { anchorsAboard, findStints, seatGunners, vehiclePath, whoClimbed, without } from '../js/model/vehicles.js';
 import { isWall, nearestOpen, readWalls } from '../js/model/walls.js';
+import { cloakAt, findStealth, spottedAt, veil } from '../js/model/stealth.js';
+import { groundToPaint } from '../js/model/terrain.js';
 import { RECHARGE, findDrinks } from '../js/model/wells.js';
 import { Camera } from '../js/view/camera.js';
 import { nudges, placeLabels, settle } from '../js/view/crowd.js';
@@ -233,7 +235,15 @@ test('the heroic is the slow ability first used after the fourth talent', () => 
   ].sort((a, b) => a.loop - b.loop);
   assert.equal(findHeroic(commands, picks('Hero', 5, 100, 200, 400, 600)), 302);
   assert.equal(findHeroic(commands, picks('Hero', 5, 100, 200)), null);
-  assert.equal(findHeroic(commands, picks('TracerTalent', 5, 100, 200, 400, 600)), null);
+});
+
+test('Tracer has her heroic from the start: the lesser used of the two abilities she aims', () => {
+  const aim = (link, count) => every(link, 60, 20, count).map((c) => ({ ...c, kind: 'aim' }));
+  const talents = picks('TracerTalent', 5, 100, 200, 400, 600);
+  const commands = [...aim(848, 100), ...aim(855, 18), ...every(851, 60, 9, 100), ...aim(500, 30)];
+  assert.equal(findHeroic(commands, talents), 855);
+  assert.equal(findHeroic(aim(848, 100), talents), null);
+  assert.equal(findHeroic([], talents), null);
 });
 
 test('a heroic saved until after the next talent is still found', () => {
@@ -398,4 +408,69 @@ test('a gunner goes where the driver goes', () => {
   const gunner = seat('VolskayaVehicleGunner', 8, 40, 1);
   seatGunners([seat('VolskayaVehicle', 0, 20, 5), gunner]);
   assert.deepEqual([4, 8, 20, 24].map((loop) => at(gunner.track, loop).x), [1, 5, 5, 1]);
+});
+
+test('the Viking in a vehicle is the one who was beside it and not seen elsewhere since', () => {
+  const unit = { type: 'VehicleDragon', points: [100, 50, 50, 700, 60, 90, 900, 60, 120] };
+  const stint = { unit, from: 480, to: 1000 };
+  const at = (...places) => ({ deaths: [], anchors: places.map(([loop, x, y]) => ({ loop, x, y })) });
+  const beside = at([470, 51, 50], [1010, 60, 121]);
+  const farOff = at([470, 150, 50], [1010, 60, 121]);
+  const stayed = at([470, 52, 50], [720, 52, 50], [1010, 60, 118]);
+  assert.equal(whoClimbed([farOff, beside, stayed], stint), 1);
+  assert.equal(whoClimbed([beside, beside], stint), -1);
+  assert.equal(whoClimbed([{ ...beside, deaths: [{ loop: 400, until: 600 }] }, stayed], stint), -1);
+});
+
+test('a bush hides what is in it and behind it from those outside, and nothing from those inside', () => {
+  const size = { w: 60, h: 40 };
+  const bytes = new Uint8Array(2 * size.w * size.h);
+  for (let i = 0; i < size.w * size.h; i++) if (i % size.w >= 28 && i % size.w < 32) bytes[size.w * size.h + i] = 1;
+  const walls = readWalls(bytes, size);
+  assert.equal(isWall(walls, 30, 10), false, 'bushes stop nobody');
+  const sees = (from, to) => clarity([{ x: from, y: 10, reach: 12, open: 1 }], to, 10, walls) > 0;
+  assert.equal(sees(24, 27), true);
+  assert.equal(sees(24, 30), false);
+  assert.equal(sees(24, 34), false);
+  assert.equal(sees(29, 31), true);
+  assert.equal(sees(30, 24), true);
+});
+
+test('an enemy who clicks on a hero has seen them, and Nova slips away when left in peace', () => {
+  const body = { player: 0, body: 0, parts: [{ unit: 7 }] };
+  const hero = (heroId, team, commands) => ({ heroId, team, bodies: 1, talents: [], commands });
+  const [nova] = findStealth([body], [
+    hero('Nova', 0, [{ loop: 400, kind: 'follow', unit: 9, foe: true }]),
+    hero('Raynor', 1, [{ loop: 200, kind: 'follow', unit: 7, foe: true }]),
+    hero('Tassadar', 0, [{ loop: 300, kind: 'aim', unit: 7, link: 200 }]),
+  ]);
+  assert.deepEqual(nova.spotted, [{ loop: 200 }], 'a friend’s shield gives nobody away');
+  assert.deepEqual([100, 200, 210, 300].map((loop) => spottedAt(nova, loop)), [0, 1, 1, 0]);
+  assert.deepEqual([100, 200, 260, 390, 401, 460].map((loop) => cloakAt(nova, loop)), [1, 0, 1, 1, 0, 1]);
+  const walks = { ...nova, track: Float32Array.from({ length: 400 }, (_, i) => (i % 2 ? 0 : Math.min(i / 2, 100))) };
+  assert.ok(veil(walks, 100, true) < veil(walks, 100, false), 'her own side sees her better');
+  assert.equal(veil(walks, 201, true), 1);
+  assert.equal(veil(walks, 700, true), 0, 'nothing shows of her when she stands still');
+  assert.ok(!findStealth([body], [hero('Valeera', 0, [])])[0].cloak);
+});
+
+test('the walls settle how far the painted ground goes', () => {
+  const size = { w: 100, h: 40 };
+  const track = new Float32Array(400);
+  for (let i = 0; i < 200; i++) track.set([5 + (i % 20), 20], i * 2);
+  const bytes = new Uint8Array(size.w * size.h);
+  for (let i = 0; i < bytes.length; i++) if (i % size.w >= 30 && i % size.w < 40) bytes[i] = 0xff;
+  const model = { size, step: STEP, loops: 800, players: [{ team: 0, bodies: [{ fixes: [], track }] }], structures: [], units: [], lanes: [], camps: [], teams: [] };
+  const paint = (walls) => {
+    const { w, cells, worn } = groundToPaint({ ...model, walls });
+    return (x) => [cells[20 * w + x] > 0.5, worn[20 * w + x] > 0.5];
+  };
+  const alone = paint(null);
+  const walled = paint(readWalls(bytes, size));
+  assert.deepEqual(walled(15), [true, true]);
+  assert.deepEqual(walled(27), [true, true], 'nobody went there, but nothing is in the way');
+  assert.deepEqual(alone(27)[1], false);
+  assert.deepEqual(walled(31), [true, false], 'the wall is wild rock');
+  assert.deepEqual(walled(36), [false, false]);
+  assert.deepEqual(walled(60), [false, false], 'the far side of the wall');
 });

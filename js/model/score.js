@@ -15,6 +15,7 @@ const TOTALS = {
   selfHealing: 'SelfHealing',
   damageTaken: 'DamageTaken',
   xp: 'ExperienceContribution',
+  altars: 'AltarDamageDone', // on Towers of Doom
 };
 
 /** One count of a team's experience by source, or null when part of it is missing. */
@@ -34,4 +35,44 @@ export function readTotals(event, players) {
   return taken.map((seat) => Object.fromEntries(Object.entries(TOTALS).map(
     ([key, name]) => [key, values.get(name)?.[seat]?.at(-1)?.m_value ?? null],
   )));
+}
+
+/**
+ * When a tower or minion lands the last blow the kill goes to one of the heroes who helped, and
+ * the record does not say which. The final totals say how many each player was short of, so
+ * most can be handed out: a death gets its `killer` wherever only one player fits.
+ */
+export function settleKills(players) {
+  for (const team of new Set(players.map((p) => p.team))) {
+    const fallen = players.filter((p) => p.team === team);
+    // The game counts some heroes in fractions, which leaves the totals rounded.
+    if (fallen.some((p) => p.worth !== 1 || p.heroId === 'DVa')) continue;
+    const deaths = fallen.flatMap((p) => p.deaths);
+    const open = deaths.filter((d) => d.killer < 0 && !d.alone);
+    if (!open.length) continue;
+    const short = players.map((p, i) =>
+      p.team === team ? 0 : (p.totals?.kills ?? NaN) - deaths.filter((d) => d.killer === i).length);
+    if (!short.every((n) => n >= 0) || short.reduce((a, b) => a + b, 0) !== open.length) continue;
+    const fits = open.map((d, n) => d.killers.filter((killer) => {
+      const left = short.map((count, i) => count - (i === killer));
+      return left[killer] >= 0 && canShare(open.filter((_, i) => i !== n), left);
+    }));
+    open.forEach((d, n) => {
+      if (fits[n].length === 1) [d.killer] = fits[n];
+    });
+  }
+}
+
+/** Whether each death can go to one of its helpers without anybody getting more than `left`. */
+function canShare(deaths, left) {
+  const given = left.map(() => []);
+  const place = (death, tried) => death.killers.some((killer) => {
+    if (tried.has(killer)) return false;
+    tried.add(killer);
+    if (given[killer].length < left[killer]) return given[killer].push(death) > 0;
+    const moved = given[killer].findIndex((other) => place(other, tried));
+    if (moved >= 0) given[killer][moved] = death;
+    return moved >= 0;
+  });
+  return deaths.every((death) => place(death, new Set()));
 }

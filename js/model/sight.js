@@ -1,12 +1,13 @@
 // What each team could see. Replays do not record it, so it is worked out from how far the
-// game lets things see, and from the walls when the viewer has the game's own (js/pack.js); the
-// ground worked out from a replay is too coarse for them. Bushes, stealth and abilities that
-// reveal are left out: neither the replay nor the walls say anything about them.
+// game lets things see, and from the walls and bushes when the viewer has the game's own
+// (js/pack.js); the ground worked out from a replay is too coarse for them. Abilities that
+// reveal are left out, as the replay does not name them, but see js/model/stealth.js.
 import { FINE } from './walls.js';
 import { deathAt, latest, pathAt, teamAt, trackAt } from './moment.js';
 
 // How far things see, in map units, from the game's own data (build 98858).
 const HERO = 12;
+const ALTAR = 4.5; // round one that is awake, for both teams
 const REACH = [
   [/^HeroErik$/, 13],
   [/CannonTowerL[23]$/, 10],
@@ -62,6 +63,9 @@ export function eyesAt(model, team, loop) {
     if (!u.reach || (u.died !== null && u.died + EASE <= loop) || teamAt(u, loop) !== team) continue;
     add(pathAt(u.path, loop), u.reach, Math.min(opening(u.born, loop), closing(u.died, loop)));
   }
+  for (const p of model.awake ?? []) {
+    if (p.from <= loop) add(p, ALTAR, Math.min(opening(p.from, loop), closing(p.to, loop)));
+  }
   return eyes;
 }
 
@@ -75,19 +79,23 @@ export function outline(eye, walls) {
   return eye.outline;
 }
 
-function look({ x, y, reach }, { w, h, opaque }) {
+function look({ x, y, reach }, { w, h, opaque, bushes }) {
   const [u, v, far] = [x * FINE, y * FINE, reach * RIM * FINE];
   const shares = new Float32Array(RAYS).fill(RIM);
   let blocked = false;
   for (let i = 0; i < RAYS; i++) {
     const [dx, dy] = WAYS[i];
     let out = false; // a building can stand on ground that blocks sight, and still sees
+    let within = true; // a bush hides nothing from those inside it, and all else is seen from it
     for (let d = 0; d < far; d += 0.8) {
       const [cx, cy] = [Math.floor(u + dx * d), Math.floor(v + dy * d)];
-      const dark = cx >= 0 && cy >= 0 && cx < w && cy < h && opaque[cy * w + cx] === 1;
+      if (cx < 0 || cy < 0 || cx >= w || cy >= h) break;
+      const dark = opaque[cy * w + cx] === 1;
+      const bush = bushes[cy * w + cx] === 1;
       if (!dark) out = true;
-      else if (out) {
-        shares[i] = Math.min(RIM, (d / FINE + FACE) / reach);
+      if (!bush) within = false;
+      if ((dark && out) || (bush && !within)) {
+        shares[i] = Math.min(RIM, (d / FINE + (dark ? FACE : 0)) / reach);
         blocked = true;
         break;
       }

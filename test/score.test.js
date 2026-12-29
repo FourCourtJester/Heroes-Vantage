@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { lastBlow } from '../js/model/build.js';
 import { killsAt, scoreAt, xpAt } from '../js/model/moment.js';
-import { SOURCES, readTotals, xpSample } from '../js/model/score.js';
+import { SOURCES, readTotals, settleKills, xpSample } from '../js/model/score.js';
 import { FINAL, LIVE } from '../js/view/scoreboard.js';
 
 const death = (loop, killers, killer = -1, alone = false) => ({ loop, killers, killer, alone });
@@ -47,6 +47,23 @@ test('a kill goes to whoever struck last, just before the death is written down'
   // A tower finished it: two helped, so nobody can be named, but it was not a lonely death.
   assert.deepEqual(lastBlow(ctx, fell(11), { loop: 500, killers: [0, 1] }), { killer: -1, alone: false });
   assert.equal(lastBlow(ctx, fell(11), { loop: 500, killers: [1] }).killer, 1);
+});
+
+test('the final totals say whose kill it was when a tower landed the last blow', () => {
+  const game = (kills, deaths, extra = {}) => {
+    const by = kills.map((n) => ({ team: 0, worth: 1, deaths: [], totals: { kills: n } }));
+    const fallen = { team: 1, worth: 1, totals: { kills: 0 }, ...extra,
+      deaths: deaths.map(([killer, ...killers]) => ({ killer, killers, alone: !killers.length && killer < 0 })) };
+    const players = [...by, fallen];
+    settleKills(players);
+    return fallen.deaths.map((d) => d.killer);
+  };
+  // The first can only be player 0's, as the second takes the one kill player 1 is short of.
+  assert.deepEqual(game([2, 1, 0], [[0, 0], [-1, 0, 1], [-1, 1, 2]]), [0, 0, 1]);
+  assert.deepEqual(game([1, 1], [[-1, 0, 1], [-1, 0, 1]]), [-1, -1]); // either way round
+  assert.deepEqual(game([1, 0], [[-1, 0, 1], [-1]]), [0, -1]); // nobody had a hand in the other
+  assert.deepEqual(game([3, 0], [[-1, 0, 1]]), [-1]); // the totals do not add up
+  assert.deepEqual(game([1, 0], [[-1, 0, 1]], { heroId: 'DVa' }), [-1]);
 });
 
 test('team experience grows evenly between two counts', () => {

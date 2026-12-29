@@ -6,15 +6,17 @@ import { findFights } from './fights.js';
 import { findHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { buildTrack, paceOf } from './movement.js';
+import { deathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats } from './objectives.js';
+import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
 import { makeRouter } from './router.js';
-import { readTotals, xpSample } from './score.js';
+import { readTotals, settleKills, xpSample } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
 import { announce } from './story.js';
 import { VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
-import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, without } from './vehicles.js';
+import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
 import { readWalls } from './walls.js';
 import { findDrinks } from './wells.js';
 
@@ -23,13 +25,15 @@ const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 // The game names a few battlegrounds differently in its records than in its files.
 const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
 
-/** @param ground the bytes of the battleground's walls, for readWalls, when the viewer has them */
+/** @param ground {bytes, size} the battleground's walls, for readWalls, when the viewer has them */
 export function buildModel(replay, onProgress = () => {}, ground = null) {
   const ctx = readTracker(replay);
   onProgress('orders');
   const input = readOrders(replay, ctx);
   onProgress('paths');
-  return assemble(replay, ctx, input, ctx.size && readWalls(ground, ctx.size));
+  // Not every mode records how large its map is.
+  if (ground?.size.w) ctx.size ??= ground.size;
+  return assemble(replay, ctx, input, ground && ctx.size && readWalls(ground.bytes, ctx.size));
 }
 
 export function readTracker(replay) {
@@ -298,8 +302,10 @@ function assemble(replay, ctx, input, walls = null) {
     }
     // Who a command was for is not worked out when a player has several heroes.
     const commands = bodies.length === 1 ? input.get(p) : [];
-    // Nor is it known which of them climbed into a vehicle.
-    const aboard = bodies.length === 1 ? stints.filter((s) => s.player === p) : [];
+    const lives = bodies.map((body) => (bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx)));
+    const known = bodies.map((body, n) => ({ anchors: anchorsOf(body, lives[n]), deaths: lives[n] }));
+    const rider = new Map(stints.filter((s) => s.player === p)
+      .map((s) => [s, bodies.length === 1 ? 0 : whoClimbed(known, s)]));
     return {
       index,
       name: p.name,
@@ -313,7 +319,8 @@ function assemble(replay, ctx, input, walls = null) {
       totals: totals?.[index] ?? null, // what is only counted when the match ends
       drinks: null, // stays so when there is nothing to tell from
       bodies: bodies.map((body, n) => {
-        const deaths = bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx);
+        const deaths = lives[n];
+        const aboard = [...rider].flatMap(([stint, who]) => (who === n ? [stint] : []));
         const anchors = anchorsOf(body, deaths, aboard.flatMap(anchorsAboard));
         const out = {
           label: body.label,
@@ -328,6 +335,7 @@ function assemble(replay, ctx, input, walls = null) {
       }),
     };
   });
+  settleKills(playersOut);
 
   const minions = all.filter((u) => u.drawn?.kind === 'minion' && u.team !== null && !u.fromPlayer);
   const lanes = learnLanes(minions);
@@ -407,17 +415,42 @@ function assemble(replay, ctx, input, walls = null) {
     heroic: findHeroic(input.get(p).filter((c) => !aboardAt(p, c.loop)), p.talents), // a vehicle's abilities are not the hero's
   })));
   Object.assign(model, { casts, threats });
+  const stealth = findStealth(heroes, ctx.players.map((p, i) => ({
+    team: p.team, heroId: p.heroId, bodies: playersOut[i].bodies.length, commands: input.get(p), talents: p.talents,
+  })));
+  for (const { player, body, ...seen } of stealth) Object.assign(playersOut[player].bodies[body], seen);
   const { spans, events } = readObjectives({
     units: ctx.telling.map((u) => ({ ...u, x: u.points[1], y: u.points[2] })),
     records: ctx.records,
     gates: model.gates,
     loops,
+    players: playersOut.map(({ team }, i) => ({ team, worth: totals?.[i]?.altars ?? null })),
+    distance: (player, loop, spot) => howNear(playersOut[player], input.get(ctx.players[player]), loop, spot),
   });
   model.events = announce(model, events, ctx.records);
   const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;
   model.over = over;
   model.spans = spans.filter((s) => s.from < over).map((s) => ({ ...s, to: Math.min(s.to, over) }));
+  // The spots worth going to while something is on there: [{x, y, from, to, team}].
+  model.awake = model.spans.flatMap((s) => (s.places ?? []).map((p) => ({ ...p, from: s.from })));
   return model;
+}
+
+/**
+ * How far a player was from something they may have been using at `loop`, going by the last few
+ * seconds. Zero if they had just been told to use what stands there.
+ */
+function howNear({ bodies }, commands, loop, spot) {
+  const told = (c) => c.unit && c.loop <= loop && c.loop > loop - 12 * LOOPS_PER_SECOND && Math.hypot(c.x - spot.x, c.y - spot.y) < 1;
+  if (commands.some(told)) return 0;
+  return Math.min(...bodies.map(({ deaths, track }) => {
+    let sum = 0;
+    for (let s = 0; s < 4; s++) {
+      const at = deathAt(deaths, loop - s * LOOPS_PER_SECOND) ? null : trackAt(track, STEP, loop - s * LOOPS_PER_SECOND);
+      sum += at ? Math.hypot(at.x - spot.x, at.y - spot.y) : Infinity;
+    }
+    return sum / 4;
+  }));
 }
 
 function vikingDeaths(body, ctx) {

@@ -2,6 +2,7 @@
 // the states worth keeping on screen, and `events`, the moments worth a banner.
 // Every word is a key into the text tables, so nothing here is in any one language.
 import { text } from '../decode/replay.js';
+import { readAltars } from './altars.js';
 import { FIXED, LOOPS_PER_SECOND } from './constants.js';
 
 export function stats(event) {
@@ -23,7 +24,7 @@ export const TELLING = new RegExp(`^(${[
   'BossDuelBossPreviewUnit(Heaven|Hell)', 'BossDuelLaner(Heaven|Hell)',
   'CursedShrineMinion', 'MercPunisherLaner', 'DiabloShrine',
   'JungleBattleship', 'DocksTreasureChest',
-  'ControlPointMinimap(Preview)?Icon[ABC]', 'VolskayaVehicle',
+  'ScoringAltar', 'ControlPointMinimap(Preview)?Icon[ABC]', 'VolskayaVehicle',
   'NukeTargetMinimap(Preview)?IconUnit', 'Warhead(Single|Double|Triple)',
   'Payload_Neutral(_Warning)?', 'ZergHiveControlBeacon', 'JungleCampIconUnit',
   'GardenTerror', 'UnderworldSummonedBoss', '(Alliance|Horde)Cavalry', 'AVMinimapIcon',
@@ -39,17 +40,19 @@ const PUNISHERS = { Arcane: 'punisher.arcane', Bombard: 'punisher.bombard', Froz
  *   marks  one list of owners {loop, team} per place that can be held
  *   left   the loops at which the things to collect go, one each
  *   tally  scores {loop, score: [blue, red]} as they change
+ *   places where to go, [{x, y, to, team}]: over at loop `to`, taken by `team` if that is known
  * An event is {loop, team, key, emblem, sub, x?, y?}; see text.js for what `sub` may hold.
+ * `players` and `distance` are those `readAltars` takes.
  * Nothing in a span may give away what has not happened yet, other than a countdown
  * the game itself shows.
  */
-export function readObjectives({ units, records, gates, loops }) {
+export function readObjectives({ units, records, gates, loops, players = [], distance = () => null }) {
   const spans = [];
   const events = [];
   const of = (pattern) => units.filter((u) => pattern.test(u.type));
   const told = (name) => records.filter((r) => r.name === name);
   const next = (list, loop) => list.find((r) => r.loop >= loop);
-  const place = (unit) => (unit ? { x: unit.x, y: unit.y } : {});
+  const place = (unit) => (unit?.x === undefined ? {} : { x: unit.x, y: unit.y });
   const span = (from, to, key, emblem, more = {}) => {
     const start = Math.max(gates, from);
     if (start < (to ?? loops)) spans.push({ from: start, to: to ?? loops, key, emblem, team: null, ...more });
@@ -218,8 +221,17 @@ export function readObjectives({ units, records, gates, loops }) {
   }
 
   // Towers of Doom
-  for (const r of told('Altar Captured')) {
-    banner(r.loop, side(r.s['Firing Team']), 'altar', 'altar', [{ team: side(r.s['Firing Team']) }]);
+  const taken = told('Altar Captured').map((r) => ({ loop: r.loop, team: side(r.s['Firing Team']), worth: r.s['Towns Owned'] + 1 }));
+  const spots = of(/^ScoringAltar$/).sort((a, b) => b.y - a.y || a.x - b.x);
+  const rounds = taken.length ? readAltars({ spots, taken, players, gates, loops, distance }) : [];
+  const fallen = rounds.flatMap((r) => r.altars).filter((a) => a.loop !== null); // in the order of `taken`
+  taken.forEach((take, i) => banner(take.loop, take.team, 'altar', 'altar', [{ team: take.team }], { nth: i, ...place(fallen[i]) }));
+  for (const { from, to, altars, places } of rounds) {
+    span(from - seconds(30), from, 'altar.soon', 'altar', { until: from });
+    span(from, to, 'altar', 'altar', {
+      marks: altars.map((a) => (a.loop === null ? [] : [{ loop: a.loop, team: a.team }])),
+      places,
+    });
   }
 
   // Champions that rise for a team without any other record that every version keeps

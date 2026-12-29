@@ -43,7 +43,7 @@ export function readMap(bytes) {
     words: info.words,
     minimap,
     place: minimap && placeMinimap(minimap, info, [walls, outside]),
-    ground: readGround(info, walls, outside, opaque),
+    ground: readGround(info, walls, outside, opaque, readBushes(info, read('Objects')?.toString('utf8'))),
     preview: picture('preview', /^ReplaysPreviewImage\.tga$/i),
     select: readPng(read(find(/^Storm_UI_Gamemode_MapSelect_.*\.png$/i))),
     problems,
@@ -72,9 +72,10 @@ export function readInfo(b) {
 /**
  * One byte per cell from the lowest y up, for js/model/walls.js. The low four bits say which
  * quarters of the cell are wall, the high four which quarters block sight. The game's own grids
- * split each quarter in two for slanting edges; it takes both halves to count.
+ * split each quarter in two for slanting edges; it takes both halves to count. The bushes
+ * follow as a second run of bytes.
  */
-export function readGround({ width, height }, walls, outside, opaque) {
+export function readGround({ width, height }, walls, outside, opaque, bushes) {
   const count = width * height;
   const has = (grid) => grid?.length >= count + 4;
   if (!has(walls)) return null;
@@ -82,6 +83,27 @@ export function readGround({ width, height }, walls, outside, opaque) {
   const out = Buffer.alloc(count);
   for (let i = 0; i < count; i++) {
     out[i] = quarters(walls[i + 4] | (has(outside) ? outside[i + 4] : 0)) | (has(opaque) ? quarters(opaque[i + 4]) << 4 : 0);
+  }
+  return bushes ? Buffer.concat([out, bushes]) : out;
+}
+
+// Bushes are placed on a map as pieces of "curtain", some of them invisible under painted ones.
+// Those not named here are for looks and hide nothing.
+const BUSH = /^(?:BelShirCurtain|Storm_Doodad_(?!ArenaBazaar)\w*?Curtain(?:_Invisible)?(?:_?(Large|Huge))?(?:_Grass|_old)?)$/;
+
+/** One byte per cell, 1 where a bush is, or null for a map without a list of what stands on it. */
+export function readBushes({ width, height }, objects) {
+  if (!objects) return null;
+  const out = Buffer.alloc(width * height);
+  for (const [, tag] of objects.matchAll(/<ObjectDoodad\b([^>]*)>/g)) {
+    const kind = tag.match(/\bType="([^"]*)"/)?.[1].match(BUSH);
+    const spot = tag.match(/\bPosition="([\d.]+),([\d.]+)/);
+    if (!kind || !spot) continue;
+    const size = { Large: 2, Huge: 4 }[kind[1]] ?? 1;
+    const [left, bottom] = [spot[1], spot[2]].map((at) => (size === 1 ? Math.floor(at) : Math.round(at) - size / 2));
+    for (let y = Math.max(0, bottom); y < Math.min(height, bottom + size); y++) {
+      for (let x = Math.max(0, left); x < Math.min(width, left + size); x++) out[y * width + x] = 1;
+    }
   }
   return out;
 }

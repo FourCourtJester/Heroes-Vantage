@@ -1,6 +1,11 @@
 // The ground, inferred from the match itself. A replay holds no map, but heroes, minions,
 // towns and camps only ever stand on walkable ground, so where they went is the map.
 import { BLUE, RED } from './constants.js';
+import { FINE } from './walls.js';
+
+const RIM = 3; // how much of the walls still shows around open ground, in map units
+const BEYOND = 12; // how far open ground is taken to go on past where anyone went
+const LIKELY = 0.4; // from here on there is ground, going by the match alone
 
 /**
  * @returns {w, h, cells, worn, bounds} per map unit, row 0 at y = 0: `cells` is how likely
@@ -46,10 +51,70 @@ export function inferTerrain(model) {
   return { w, h, cells, worn, bounds: boundsOf(cells, w, h) };
 }
 
+/**
+ * The ground to paint: where the viewer's own game files gave the walls, those settle what the
+ * match alone leaves open. Open ground counts as worn, the walls next to it
+ * as wild, and what lies behind them as nothing at all.
+ */
+export function groundToPaint(model) {
+  const inferred = inferTerrain(model);
+  if (!model.walls) return inferred;
+  const { w, h } = inferred;
+  const open = reached(model.walls, inferred);
+  const near = open.slice();
+  for (let r = 0; r < RIM; r++) spread(near, w, h);
+  const cells = blur(near, w, h, 1);
+  return { w, h, cells, worn: blur(open, w, h, 1), bounds: boundsOf(cells, w, h) };
+}
+
+/**
+ * How much of each map unit is open ground close to where the match took place, 0 to 1. The
+ * walls of some battlegrounds have gaps, with bare land behind them out to the edge of the map.
+ */
+function reached({ w, h, solid }, { cells, w: width }) {
+  const seen = new Uint8Array(w * h);
+  let edge = [];
+  for (let i = 0; i < seen.length; i++) {
+    const at = Math.floor(Math.floor(i / w) / FINE) * width + Math.floor((i % w) / FINE);
+    if (!solid[i] && cells[at] > LIKELY) edge.push(i);
+  }
+  for (const i of edge) seen[i] = 1;
+  for (let step = 0; step < BEYOND * FINE; step++) {
+    const next = [];
+    for (const i of edge) {
+      const u = i % w;
+      for (const [on, j] of [[u > 0, i - 1], [u < w - 1, i + 1], [i >= w, i - w], [i < w * (h - 1), i + w]]) {
+        if (!on || seen[j] || solid[j]) continue;
+        seen[j] = 1;
+        next.push(j);
+      }
+    }
+    edge = next;
+  }
+  const open = new Float32Array(width * (h / FINE));
+  seen.forEach((v, i) => {
+    if (v) open[Math.floor(Math.floor(i / w) / FINE) * width + Math.floor((i % w) / FINE)] += 1 / FINE ** 2;
+  });
+  return open;
+}
+
+/** Lets everything in the grid grow by one square each way. */
+function spread(grid, w, h) {
+  const from = grid.slice();
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const [nx, ny] = [x + dx, y + dy];
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h) grid[y * w + x] = Math.max(grid[y * w + x], from[ny * w + nx]);
+      }
+    }
+  }
+}
+
 function boundsOf(cells, w, h) {
   const box = { x0: w, y0: h, x1: 0, y1: 0 };
   cells.forEach((v, i) => {
-    if (v < 0.4) return;
+    if (v < LIKELY) return;
     const x = i % w;
     const y = (i - x) / w;
     box.x0 = Math.min(box.x0, x);

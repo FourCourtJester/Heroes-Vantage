@@ -10,8 +10,8 @@ const KIN = 12; // a hero's abilities are numbered about this near each other
 const SLOW = 60 * LOOPS_PER_SECOND; // a usual wait between uses of a heroic
 const STRAY = [40 * LOOPS_PER_SECOND, 400 * LOOPS_PER_SECOND]; // the wait expected of a far number
 
-/** Which talent is the heroic. Tracer starts with hers, so nothing marks it out. */
-const pickOf = (talent = '') => (talent.startsWith('Varian') ? 1 : talent.startsWith('Tracer') ? -1 : 3);
+/** Which talent is the heroic. */
+const pickOf = (talent = '') => (talent.startsWith('Varian') ? 1 : 3);
 
 /**
  * @param commands one player's orders
@@ -19,6 +19,7 @@ const pickOf = (talent = '') => (talent.startsWith('Varian') ? 1 : talent.starts
  * @returns the ability's number, or null when nothing stands out
  */
 export function findHeroic(commands, talents) {
+  if (talents[0]?.name.startsWith('Tracer')) return pulseBomb(commands);
   const pick = pickOf(talents[0]?.name);
   const from = talents[pick]?.loop;
   if (from === undefined) return null;
@@ -53,6 +54,20 @@ export function findHeroic(commands, talents) {
   const saved = debuts(to, Infinity).filter((c) => c.near);
   const slow = (list) => list.filter((c) => c.wait >= SLOW);
   return choose(slow(kin), kin, stray, slow(saved), saved);
+}
+
+/**
+ * Tracer has a single heroic, from the start of the match, so no talent marks it out. But only
+ * two of her abilities are aimed: Blink, which is used all the time, and the bomb.
+ */
+function pulseBomb(commands) {
+  const uses = new Map();
+  for (const c of commands) {
+    if (c.kind === 'aim' && c.link >= GENERIC) uses.set(c.link, (uses.get(c.link) ?? 0) + 1);
+  }
+  const [blink, ...others] = [...uses].sort((a, b) => b[1] - a[1]);
+  if (!blink || blink[1] < PRACTISED) return null;
+  return others.find(([link]) => Math.abs(link - blink[0]) <= KIN)?.[0] ?? null;
 }
 
 /** The middle one of the waits between uses, or 0 if it was used once. */

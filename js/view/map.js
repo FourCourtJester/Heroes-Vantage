@@ -4,6 +4,7 @@ import {
   campUp, doom, heroesAt, nextDeath, pathAt, recent, ridingAt, teamAt, trackAt, warning,
 } from '../model/moment.js';
 import { clarity, eyesAt } from '../model/sight.js';
+import { spottedAt, veil } from '../model/stealth.js';
 import { nudges, placeLabels } from './crowd.js';
 import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
 import { heroName, t } from '../text.js';
@@ -93,6 +94,14 @@ export class MapView {
     return !eyes || team === this.side ? 1 : clarity(eyes, x, y, this.model.walls);
   }
 
+  /** How clearly a hero shows to whoever is watching, from 0 to 1. */
+  clearOf({ player: { team }, body, x, y, gone }, loop, eyes = this.eyes) {
+    if (gone) return this.sees(team, x, y, eyes);
+    const enemy = !!eyes && team !== this.side;
+    const seen = enemy ? Math.max(this.sees(team, x, y, eyes), spottedAt(body, loop)) : 1;
+    return seen * veil(body, loop, enemy);
+  }
+
   /** The heartbeat of something about to be destroyed. */
   dying(end, loop, seconds, x, y, r) {
     const level = doom(end, loop, warning(seconds, this.rate));
@@ -117,6 +126,7 @@ export class MapView {
       if (seen.some((s) => Math.hypot(s[0] - x, s[1] - y) < r * 0.6)) continue;
       seen.push([x, y]);
       const c = team === null ? 'rgba(226, 216, 255, 0.75)' : TEAM[team];
+      if (model.awake.some((p) => p.from <= loop && p.to > loop && Math.hypot(p.x - u.path[1], p.y - u.path[2]) < 1)) this.awake(x, y, r, loop);
       const size = u.kind === 'watch' ? r * 0.6 : r;
       ctx.beginPath();
       ctx.arc(x, y, size, 0, TAU);
@@ -132,6 +142,19 @@ export class MapView {
       ctx.setLineDash([]);
       if (camera.zoom > 7) this.caption(t(u.label), x, y + size + 12, 'rgba(236, 233, 255, 0.85)', 12);
     }
+  }
+
+  /** Light round a spot that something can be taken from right now. */
+  awake(x, y, r, loop) {
+    const { ctx } = this;
+    const beat = this.calm ? 0.5 : 0.5 + 0.5 * Math.sin((loop / LOOPS_PER_SECOND) * 3);
+    const glow = ctx.createRadialGradient(x, y, r * 0.3, x, y, r * 1.7);
+    glow.addColorStop(0, `rgba(255, 214, 110, ${0.4 + 0.2 * beat})`);
+    glow.addColorStop(1, 'rgba(255, 214, 110, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.7, 0, TAU);
+    ctx.fill();
   }
 
   camps(loop) {
@@ -336,7 +359,7 @@ export class MapView {
     // The unseen take no room, or the others would give them away.
     const tokensAt = (when) => {
       const eyes = this.eyes && eyesAt(this.model, this.side, when);
-      const seen = (h) => !h.gone && (h.body === this.picked || this.sees(h.player.team, h.x, h.y, eyes) > 0);
+      const seen = (h) => !h.gone && (h.body === this.picked || this.clearOf(h, when, eyes) > 0);
       return heroesAt(this.model, when).filter(seen).map((h) => {
         const [sx, sy] = camera.toScreen(h.x, h.y);
         return { key: h.body, sx, sy };
@@ -344,7 +367,7 @@ export class MapView {
     };
     const nudged = nudges(tokensAt, loop, CROWD_LOOPS * Math.sqrt(Math.max(1, this.rate)), r);
     this.heroes = heroesAt(this.model, loop).flatMap((h) => {
-      const clear = Math.max(this.sees(h.player.team, h.x, h.y), h.body === this.picked ? GHOST : 0);
+      const clear = Math.max(this.clearOf(h, loop), h.body === this.picked ? GHOST : 0);
       if (!clear) return [];
       const [x0, y0] = camera.toScreen(h.x, h.y);
       const [dx, dy] = (!h.gone && nudged.get(h.body)) || [0, 0];

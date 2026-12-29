@@ -1,7 +1,7 @@
 // Decodes a replay off the main thread. Nothing read here is sent anywhere but the page.
 import { ReplayError, openReplay, text } from './decode/replay.js';
 import { buildModel } from './model/build.js';
-import { inferTerrain } from './model/terrain.js';
+import { groundToPaint } from './model/terrain.js';
 import { groundFor, openPack } from './pack.js';
 import { paintTerrain } from './view/paint.js';
 
@@ -24,7 +24,7 @@ self.onmessage = async ({ data: buffer }) => {
     const report = (step) => postMessage({ stages: STAGES, stage: step === 'orders' ? 3 : 4 });
     const model = buildModel(replay, report, walls);
     postMessage({ stages: STAGES, stage: 5 });
-    const terrain = inferTerrain(model);
+    const terrain = groundToPaint(model);
     const ground = paintTerrain(terrain, model);
     postMessage({ model, bounds: terrain.bounds, ground }, [ground.pixels.buffer]);
   } catch (error) {

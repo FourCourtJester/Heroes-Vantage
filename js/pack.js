@@ -71,11 +71,11 @@ export const dropPack = () => caches.delete(SHELF);
 /** The battleground a match was played on: the exact file, or else today's one of that name. */
 const placeOf = (manifest, { title, file }) => manifest.maps[manifest.mapFiles[file] ?? manifest.titles[title.toLowerCase()]];
 
-/** The bytes of a battleground's walls, for readWalls, or null. */
+/** A battleground's walls as {bytes, size: {w, h}}, for buildModel, or null. */
 export async function groundFor(pack, map) {
-  const file = pack && placeOf(pack.manifest, map)?.ground;
+  const { ground: file, size: [w, h] = [] } = (pack && placeOf(pack.manifest, map)) ?? {};
   const found = file && (await pack.read(file).catch(() => null));
-  return found ? new Uint8Array(await found.arrayBuffer()) : null;
+  return found ? { bytes: new Uint8Array(await found.arrayBuffer()), size: { w, h } } : null;
 }
 
 /** The files a match needs: a face for each hero and body, and the ground. */

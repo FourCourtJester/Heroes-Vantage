@@ -4,7 +4,7 @@ import { inflateSync } from 'node:zlib';
 import { useful, wanted } from '../js/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
-import { idAmong, placeMinimap, readGround } from '../tools/extract/maps.mjs';
+import { idAmong, placeMinimap, readBushes, readGround } from '../tools/extract/maps.mjs';
 import { Source } from '../tools/extract/source.mjs';
 
 /** A DDS of one 4 by 4 block. */
@@ -128,6 +128,21 @@ test('walls are packed by the quarter, and need both halves of it', () => {
   const ground = readGround(size, grid(0b0111, 0), grid(0, 0xff), grid(0b11000000, 0));
   assert.deepEqual([...ground], [0b1000_0001, 0b1111]);
   assert.equal(readGround(size, null, null, null), null);
+});
+
+test('bushes are found among what stands on a map, and are packed behind the walls', () => {
+  const doodad = (type, x, y) => `<ObjectDoodad Id="1" Position="${x},${y},8" Type="${type}"/>`;
+  const objects = [
+    doodad('BelShirCurtain', 0.5, 0.5),
+    doodad('Storm_Doodad_KingsCrest_Curtain_Large', 3, 1),
+    doodad('Storm_Doodad_ArenaBazaar_Curtain', 1.5, 1.5),
+    doodad('Storm_Doodad_Tree', 1.5, 0.5),
+  ].join('');
+  const bushes = readBushes({ width: 4, height: 2 }, objects);
+  assert.deepEqual([...bushes], [1, 0, 1, 1, 0, 0, 1, 1]);
+  assert.equal(readBushes({ width: 4, height: 2 }, undefined), null);
+  const open = Buffer.alloc(4 + 8);
+  assert.deepEqual([...readGround({ width: 4, height: 2 }, open, open, open, bushes)], [...Array(8).fill(0), ...bushes]);
 });
 
 test('only what the viewer shows is kept of a pack', () => {
