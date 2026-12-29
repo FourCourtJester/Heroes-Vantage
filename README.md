@@ -30,6 +30,12 @@ npm install --no-save @jamiephan/casclib
 node tools/extract_assets.mjs "C:\Program Files (x86)\Heroes of the Storm"
 ```
 
+The same command works in WSL, where `C:\` is read as `/mnt/c/`. The package's ready-made Linux build needs Ubuntu 24.04 or newer. On an older one, such as 22.04, the install has to compile it, which takes Node.js 26 and a compiler:
+
+```bash
+sudo apt install build-essential python3
+```
+
 Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed.
 
 If you run the viewer from the same copy of the repository, reload the page and the pictures are there. On the public page, open **Use the game's own pictures** and choose your `pack/` folder. The 12 MB or so that the viewer needs are kept in that browser and never uploaded. You can remove them in the same place.

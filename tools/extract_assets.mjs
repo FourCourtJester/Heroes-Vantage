@@ -4,7 +4,8 @@
 //   node tools/extract_assets.mjs [game folder] [--out pack] [--also pattern]
 //
 // The game folder is where the game is installed (the usual places are tried when it is left
-// out), or a folder unpacked from it with CascView. An installed game also needs:
+// out), or a folder unpacked from it with CascView. Under WSL, a Windows path is fine. An
+// installed game also needs:
 //
 //   npm install --no-save @jamiephan/casclib
 //
@@ -18,7 +19,7 @@ import { pathToFileURL } from 'node:url';
 import { readCatalog, wantedArt } from './extract/catalog.mjs';
 import { readImage, writePng } from './extract/image.mjs';
 import { idAmong, readMap } from './extract/maps.mjs';
-import { openSource } from './extract/source.mjs';
+import { asLocal, openSource } from './extract/source.mjs';
 
 const USUAL = [
   'C:\\Program Files (x86)\\Heroes of the Storm',
@@ -155,7 +156,7 @@ function options(args) {
 
 async function main() {
   const { game, out, also } = options(process.argv.slice(2));
-  const folder = game ?? USUAL.find((path) => existsSync(path));
+  const folder = game ? asLocal(game) : USUAL.map((path) => asLocal(path)).find((path) => existsSync(path));
   if (!folder) throw new Error('The game is not in the usual places. Say where it is:\n\n  node tools/extract_assets.mjs "path to Heroes of the Storm"');
   const source = await openSource(folder);
   try {

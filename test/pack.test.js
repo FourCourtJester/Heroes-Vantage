@@ -5,7 +5,7 @@ import { useful, wanted } from '../js/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
 import { idAmong, placeMinimap, readBushes, readGround } from '../tools/extract/maps.mjs';
-import { Source } from '../tools/extract/source.mjs';
+import { Source, asLocal } from '../tools/extract/source.mjs';
 
 /** A DDS of one 4 by 4 block. */
 function dds(code, block) {
@@ -152,4 +152,12 @@ test('only what the viewer shows is kept of a pack', () => {
   assert.ok(Object.values(PACK.heroes).every((hero) => !hero.portrait || kept.includes(hero.portrait)));
   assert.equal(new Set(kept).size, kept.length);
   assert.ok(!kept.includes(undefined) && !kept.includes(null));
+});
+
+test('a Windows path is found under WSL', () => {
+  const game = 'C:\\Program Files (x86)\\Heroes of the Storm';
+  assert.equal(asLocal(game, 'linux'), '/mnt/c/Program Files (x86)/Heroes of the Storm');
+  assert.equal(asLocal('D:/Games/Heroes of the Storm', 'linux'), '/mnt/d/Games/Heroes of the Storm');
+  assert.equal(asLocal(game, 'win32'), game);
+  assert.equal(asLocal('/mnt/c/Games', 'linux'), '/mnt/c/Games');
 });

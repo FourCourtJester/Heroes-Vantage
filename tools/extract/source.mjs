@@ -45,6 +45,12 @@ function* walk(folder, inside = '') {
   }
 }
 
+/** A Windows path as Linux sees it under WSL, where C: is /mnt/c. Anything else is left alone. */
+export function asLocal(path, platform = process.platform) {
+  const drive = platform === 'linux' && /^([a-z]):[\\/]*(.*)$/i.exec(path);
+  return drive ? `/mnt/${drive[1].toLowerCase()}/${drive[2].replace(/\\/g, '/')}` : path;
+}
+
 const isInstall = (folder) => existsSync(join(folder, '.build.info')) || existsSync(join(folder, 'HeroesData'));
 
 export async function openSource(folder) {
@@ -56,7 +62,9 @@ export async function openSource(folder) {
   try {
     casclib = await import('@jamiephan/casclib');
   } catch (error) {
-    if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
+    if (error.code !== 'ERR_MODULE_NOT_FOUND') {
+      throw new Error(`The package that reads the installed game would not start here:\n  ${error.message}\n\nOn Linux or WSL older than Ubuntu 24.04 it has to be built, which takes Node 26. The README says how.`);
+    }
     throw new Error('Reading an installed game needs one more package. Run this first:\n\n  npm install --no-save @jamiephan/casclib');
   }
   const { Storage } = casclib.default ?? casclib;
