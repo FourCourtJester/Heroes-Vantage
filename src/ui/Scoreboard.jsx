@@ -38,9 +38,12 @@ const HEAD = 'sticky top-0 z-2 bg-[#1b1440]';
 const CORNER = 'h-(--head) w-(--name) max-w-(--name) min-w-(--name) p-0 pl-3 text-quiet upright:sticky upright:left-0 upright:z-1 upright:bg-[#1b1440] upright:pl-1.5';
 const PALE = 'text-[color-mix(in_srgb,var(--team)_52%,#fff)]';
 
+/** Whether the scoreboard shows the end of the match. It never does while spoilers are hidden. */
+const useFinal = () => usePlayer((s) => s.final && s.spoilers);
+
 /** Like useMoment, for the moment the scoreboard is about: the one on screen, or the end. */
 function useShown(model, read) {
-  const final = usePlayer((s) => s.final);
+  const final = useFinal();
   return useMoment((loop) => read(final ? Math.max(loop, model.over) : loop));
 }
 
@@ -319,7 +322,7 @@ const OFF = 'bg-[#7d68dc] text-[#cfc4ff] before:bg-[#2b2060] hover:text-white ho
 
 /** Ticked, either page shows how the match ended. */
 function Overview() {
-  const final = usePlayer((s) => s.final);
+  const final = useFinal();
   return (
     <button
       type="button"
@@ -362,7 +365,8 @@ export default function Scoreboard({ model, art }) {
   const sheets = model.players.some((p) => p.talents.length) ? SHEETS : SHEETS.slice(0, 1);
   const asked = usePlayer((s) => s.sheet);
   const sheet = sheets.includes(asked) ? asked : sheets[0];
-  const final = usePlayer((s) => s.final);
+  const final = useFinal();
+  const spoilers = usePlayer((s) => s.spoilers);
   const page = { model, art, lines: useLines(model), names: monograms(model.players.map(heroName)) };
   return (
     <section
@@ -375,7 +379,7 @@ export default function Scoreboard({ model, art }) {
         <Talents {...page} open={sheet === 'talents'} />
       </div>
       <Foot model={model} />
-      <Overview />
+      {spoilers && <Overview />}
       <Tabs sheets={sheets} sheet={sheet} />
       <button
         type="button"
