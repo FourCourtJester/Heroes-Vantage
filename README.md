@@ -34,7 +34,7 @@ npm run preview
 
 ## Use the game's own pictures
 
-The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. It also learns where the walls are, so heroes walk round them and nobody sees through them. You need a copy of this repository, [set up to run](#run-it).
+The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. Its text is set in Metronic, the game's own typeface. It also learns where the walls are, so heroes walk round them and nobody sees through them. You need a copy of this repository, [set up to run](#run-it).
 
 To read the installed game, add the one package that opens its files, then run the script. A later `npm install` takes that package away again, so repeat the first step if you need the script again.
 
@@ -66,12 +66,13 @@ Everything goes into `pack/`:
 | --- | --- |
 | `pack/art/` | Hero portraits, talent and ability icons, minimap signs, and each battleground's loading-screen painting |
 | `pack/maps/` | Each battleground's minimap, walls, replay preview and selection picture |
+| `pack/fonts/` | Metronic, the typeface of the game's own screens |
 | `pack/manifest.json` | Which picture belongs to which hero, unit, talent and battleground, by the names replays use |
 | `pack/missing.txt` | What could not be had, and why |
 
 To take other pictures as well, add part of their name, such as `--also homescreenbackground`. Run the script again after a game patch, then choose the folder again if you use the public page.
 
-**Keep `pack/` to yourself.** The pictures are Blizzard's. Git ignores the folder, and a viewer hosted on `github.io` never looks for one beside the page.
+**Keep `pack/` to yourself.** The pictures and the typeface are not ours to share. Git ignores the folder, and a viewer hosted on `github.io` never looks for one beside the page.
 
 ## Controls
 
@@ -204,7 +205,7 @@ The first lists any string it needs that the game no longer has. The few phrases
 - The archive and event decoders in `src/decode/vendor/` are from [HotSixors](https://github.com/k-jboon/hotsixors) by Klaas-Jan Boon, under the [MIT licence](public/licenses/hotsixors-MIT.txt). `mpq.js` derives from mpyq by Aku Kotkavuo, and its licence is in the file.
 - The event layouts are from [heroprotocol](https://github.com/Blizzard/heroprotocol) by Blizzard Entertainment, under the [MIT licence](public/licenses/heroprotocol-MIT.txt).
 - Hero, map and objective names, and most banner text, are Blizzard Entertainment's own wording from the game, by way of [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata).
-- The typeface is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](public/licenses/saira-OFL.txt).
+- The typeface on the site is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](public/licenses/saira-OFL.txt).
 - The built site includes React, under the MIT licence. The build writes that licence, and those of any other package it includes, to `licenses/packages.md`.
 
 This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. It contains no game art.

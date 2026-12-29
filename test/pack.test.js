@@ -71,6 +71,8 @@ test('a picture is found whichever way its path is written', () => {
   assert.match(source.read(source.picture('Assets/Textures/a.dds')), /base\.stormassets/);
   assert.equal(source.picture('Assets\\Textures\\b.dds'), 'x/b.png');
   assert.equal(source.picture('Assets\\Textures\\c.dds'), null);
+  const fonts = new Source(['mods/core.stormmod/base.stormassets/UI/Fonts/MetronicforBlizzard.otf'], (path) => path, '');
+  assert.ok(fonts.picture('UI/Fonts/MetronicforBlizzard.otf'));
 });
 
 test('a battleground is known by its id, with or without what trails it', () => {
@@ -161,6 +163,8 @@ test('only what the viewer shows is kept of a pack', () => {
   assert.equal(new Set(kept).size, kept.length);
   assert.ok(kept.includes('heroic.png') && kept.includes('pulse.png') && !kept.includes('first.png'));
   assert.ok(!kept.includes(undefined) && !kept.includes(null));
+  const fonts = { text: 'fonts/a.otf', head: 'fonts/b.otf' };
+  assert.deepEqual(useful({ ...PACK, fonts }), [...kept, 'fonts/a.otf', 'fonts/b.otf']); // PACK is from before there were any
 });
 
 test('a Windows path is found under WSL', () => {

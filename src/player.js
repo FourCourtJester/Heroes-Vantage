@@ -7,7 +7,7 @@
 import { flushSync } from 'react-dom';
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { deathAt, whereIs } from './model/moment.js';
-import { artFor, dropPack, keepPack, openPack, paintingFor } from './pack.js';
+import { artFor, dropPack, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText } from './text.js';
 import { twice } from './twice.js';
@@ -448,7 +448,11 @@ class Player {
   // The game's own pictures
 
   async #findPack() {
-    this.set({ pack: await openPack() });
+    const pack = await openPack();
+    this.set({ pack });
+    await letterFrom(pack);
+    this.map.widths.clear(); // of labels, as measured in the lettering before
+    this.layout();
   }
 
   /** Changes what is kept, with the first page out of reach until it is done. */

@@ -1,5 +1,6 @@
 // Takes the game's pictures out of your own copy of Heroes of the Storm, for the viewer to use:
-// hero portraits, talent and ability icons, minimap signs, and each battleground's minimap and art.
+// hero portraits, talent and ability icons, minimap signs, each battleground's minimap and art, and
+// the typeface of the game's own screens.
 //
 //   node tools/extract_assets.mjs [game folder] [--out pack] [--also pattern]
 //
@@ -11,7 +12,7 @@
 //
 // --also takes every other picture whose name has the pattern in it, such as homescreenbackground.
 //
-// The pictures are Blizzard's. They go into pack/, which git ignores: keep them on your machine.
+// All of it is Blizzard's. It goes into pack/, which git ignores: keep it on your machine.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -29,6 +30,8 @@ const USUAL = [
   '/Applications/Heroes of the Storm',
 ];
 const VERSION = 1;
+// Metronic, as the game's fontstyles.stormstyle names it: for running text, and for headings.
+const FONTS = { text: 'UI/Fonts/MetronicforBlizzard.otf', head: 'UI/Fonts/MetronicforBlizzard-Bold.otf' };
 
 export async function extract({ source, out, also = null, say = () => {} }) {
   const missing = new Map(); // what could not be had, and why
@@ -73,7 +76,7 @@ export async function extract({ source, out, also = null, say = () => {} }) {
   if (!Object.keys(art.heroes).length) {
     throw new Error('No heroes were found there. Point this at the game folder, or at the folder that holds "mods".');
   }
-  const manifest = { version: VERSION, build: source.build ?? null, heroes: {}, units: {}, talents: {}, maps: {}, mapFiles: {}, titles: {} };
+  const manifest = { version: VERSION, build: source.build ?? null, heroes: {}, units: {}, talents: {}, maps: {}, mapFiles: {}, titles: {}, fonts: {} };
 
   say(`Taking the pictures of ${Object.keys(art.heroes).length} heroes`);
   for (const [id, { talents, abilities, ...pictures }] of Object.entries(art.heroes)) {
@@ -91,6 +94,16 @@ export async function extract({ source, out, also = null, say = () => {} }) {
   for (const [id, { icon }] of Object.entries(art.talents)) {
     const file = await take(icon);
     if (file) manifest.talents[id] = file;
+  }
+
+  for (const [use, reference] of Object.entries(FONTS)) {
+    const path = source.picture(reference);
+    try {
+      if (path) manifest.fonts[use] = save(`fonts/${basename(reference)}`, await source.read(path));
+      else missing.set(reference, 'not in the game files');
+    } catch (error) {
+      missing.set(reference, error.message);
+    }
   }
 
   const files = source.list(/\.(s2ma|stormmap)$/);
@@ -167,7 +180,8 @@ async function main() {
     const { manifest, missing, pictures } = await extract({ source, out, also, say: (text) => console.log(`${text}…`) });
     const maps = Object.values(manifest.maps);
     console.log(`\nDone: ${pictures} pictures, and ${maps.length} battlegrounds, ${maps.filter((m) => m.minimap).length} with a minimap, in ${resolve(out)}`);
-    if (missing.length) console.log(`${missing.length} pictures the game names could not be had, which is normal for a few; missing.txt there lists them.`);
+    console.log(Object.keys(manifest.fonts).length === Object.keys(FONTS).length ? 'The typeface of the game is there too.' : 'The typeface of the game could not be had, so the viewer keeps its own.');
+    if (missing.length) console.log(`${missing.length} things the game names could not be had, which is normal for a few; missing.txt there lists them.`);
   } finally {
     source.close?.();
   }

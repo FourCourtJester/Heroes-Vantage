@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
-const WANTED = /\.(dds|tga|png|xml|s2ma|stormmap)$/;
+const WANTED = /\.(dds|tga|png|xml|otf|s2ma|stormmap)$/;
 const plain = (path) => path.replace(/[\\/:]+/g, '/').toLowerCase();
 
 /** The files of the game by path, whichever way round its slashes go and whatever its capitals. */
@@ -27,7 +27,7 @@ export class Source {
     return [...this.paths.keys()].filter((path) => pattern.test(path)).sort();
   }
 
-  /** The picture the game means by `reference`, such as Assets\Textures\name.dds, or null. */
+  /** The picture or font the game means by `reference`, such as Assets\Textures\name.dds, or null. */
   picture(reference) {
     const wanted = plain(reference);
     const found = this.byName.get(basename(wanted)) ?? this.byName.get(basename(wanted).replace(/\.\w+$/, '.png'));

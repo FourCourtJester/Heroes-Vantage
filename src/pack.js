@@ -1,4 +1,4 @@
-// Pictures and walls from the viewer's own copy of the game, as tools/extract_assets.mjs takes
+// Pictures, walls and lettering from the viewer's own copy of the game, as tools/extract_assets.mjs takes
 // them. They are Blizzard's, so the public page has none and never asks for them. A viewer can
 // hand over their own pack/ folder there: what is needed of it is kept in their browser.
 import { VIKINGS } from './model/units.js';
@@ -45,12 +45,13 @@ const heroicsOf = ([id, { talents = [] }]) =>
 
 /** Every file the viewer has a use for, which is far less than a pack holds. */
 export function useful(manifest) {
-  const { heroes, units, maps } = manifest;
+  const { heroes, units, maps, fonts = {} } = manifest; // a pack made before fonts were taken has none
   const files = [
     ...Object.values(heroes).map((hero) => hero.portrait),
     ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
     ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
+    ...Object.values(fonts),
   ];
   return [...new Set(files.filter(Boolean))];
 }
@@ -101,6 +102,30 @@ export async function keepPack(files) {
 }
 
 export const dropPack = () => caches.delete(SHELF);
+
+// Metronic, the typeface of the game. The styles and the map ask for it first, and get Saira
+// whenever it isn't here, or for a letter it hasn't got.
+const WEIGHTS = { text: '100 500', head: '600 900' };
+let lettering = [];
+
+/** Writes everything in the game's typeface if the pack has it, or else in the viewer's own. */
+export async function letterFrom(pack) {
+  const faces = await Promise.all(
+    Object.entries(WEIGHTS).map(async ([use, weight]) => {
+      const file = pack?.manifest.fonts?.[use];
+      try {
+        const bytes = file && (await (await pack.read(file))?.arrayBuffer());
+        return bytes ? await new FontFace('Heroes Metronic', bytes, { weight }).load() : null;
+      } catch (error) {
+        console.error(error); // a font that can't be read is no reason to do without the pictures
+        return null;
+      }
+    })
+  );
+  for (const face of lettering) document.fonts.delete(face);
+  lettering = faces.every(Boolean) ? faces : []; // one without the other would be a jumble
+  for (const face of lettering) document.fonts.add(face);
+}
 
 /** The battleground a match was played on: the exact file, or else today's one of that name. */
 const placeOf = (manifest, { title, file }) => manifest.maps[manifest.mapFiles[file] ?? manifest.titles[title.toLowerCase()]];

@@ -102,7 +102,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
           <Heroic picture={pictures?.heroic} state={heroic} wait={cooldown} />
         </span>
         <span
-          className={`name mt-1 line-clamp-2 px-px font-head text-[clamp(11px,1vw,14px)] leading-[1.1] font-semibold text-balance wrap-anywhere upright:block upright:text-ellipsis upright:whitespace-nowrap sideways:m-0 sideways:min-w-0 sideways:p-0 sideways:text-[12px] sideways:text-wrap ${theirs ? 'hyphens-manual' : 'hyphens-auto'} ${picked ? 'bg-white text-ink' : `text-shadow-[0_1px_3px_#000,0_0_6px_#000] ${dead ? 'text-quiet' : ''}`}`}
+          className={`name mt-1 line-clamp-2 px-px font-head text-[clamp(11px,1vw,14px)] leading-[1.1] font-semibold text-balance wrap-anywhere upright:block upright:font-tight upright:text-ellipsis upright:whitespace-nowrap sideways:m-0 sideways:min-w-0 sideways:p-0 sideways:text-[12px] sideways:text-wrap ${theirs ? 'hyphens-manual' : 'hyphens-auto'} ${picked ? 'bg-white text-ink' : `text-shadow-[0_1px_3px_#000,0_0_6px_#000] ${dead ? 'text-quiet' : ''}`}`}
           translate={theirs ? 'no' : undefined}
         >
           {theirs ? syllables(name).flatMap((part, i) => [part, <wbr key={i} />]) : name}
