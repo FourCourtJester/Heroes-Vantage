@@ -59,6 +59,7 @@ export class MapView {
     this.scale = ground.scale; // dots to a map cell
     this.corner = [0, model.size.h];
     this.faces = art?.players.map((p) => p.bodies) ?? null;
+    this.misha = art?.misha ?? null;
     this.art = art;
     if (art?.ground) {
       this.ground = art.ground.image;
@@ -437,7 +438,7 @@ export class MapView {
   /** Misha, moved over a little where a hero's marker would hide her. */
   bears(loop) {
     const { ctx, camera, model } = this;
-    const r = this.size(1.5, 7, 16);
+    const r = this.misha ? this.size(1.8, 9, 19) : this.size(1.5, 7, 16); // a face needs more room than a sign
     const glide = loop !== this.last && Math.abs(loop - this.last) < LOOPS_PER_SECOND;
     this.last = loop;
     const aside = new Map();
@@ -455,7 +456,8 @@ export class MapView {
       ctx.globalAlpha = clear;
       ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
       ctx.fillStyle = doom(u.died, loop, warning(0.5, this.rate)) > 0 ? OMEN : colour(u.team);
-      bear(ctx, x + dx, y + dy, r);
+      if (this.misha) portrait(ctx, this.misha, x + dx, y + dy, r);
+      else bear(ctx, x + dx, y + dy, r);
     }
     this.aside = aside;
     ctx.globalAlpha = 1;
@@ -866,6 +868,23 @@ function clearOfAll(heroes, x, y, r) {
     }
   }
   return [u - x, v - y];
+}
+
+/** A face in a ring of the colour now set to fill with. */
+function portrait(ctx, face, x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.1, 0, TAU);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.9, 0, TAU);
+  ctx.fillStyle = '#140f26';
+  ctx.fill();
+  ctx.clip();
+  cover(ctx, face, x, y, r * 0.9);
+  ctx.restore();
 }
 
 /** A bear's head in the colour now set to fill with. */

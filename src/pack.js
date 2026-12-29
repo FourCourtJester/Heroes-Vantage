@@ -38,6 +38,7 @@ export async function openPack() {
 }
 
 const faceOf = (unit) => unit?.portrait ?? unit?.icon ?? null;
+const mishaOf = (units) => units.RexxarMisha?.portrait ?? null; // her icon is that of an ability
 
 /** The icon of a heroic, by the name the model gives it: that of a talent, or for Tracer an ability. */
 const heroicIcon = ({ talents, heroes }, name) =>
@@ -56,6 +57,7 @@ export function useful(manifest) {
     ...Object.values(talents).flat(),
     ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
+    mishaOf(units),
     ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
     ...Object.values(fonts),
   ];
@@ -149,6 +151,7 @@ export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
   for (const { by, ability } of casts) if (ability) used[by[0]].add(ability);
   return {
     minimap: placeOf(manifest, map)?.minimap ?? null,
+    misha: players.some((p) => p.heroId === 'Rexxar') ? mishaOf(manifest.units) : null,
     players: players.map(({ heroId, bodies, heroic }, i) => {
       const face = manifest.heroes[heroId]?.portrait ?? null;
       const own = ({ label }) => faceOf(manifest.units[VIKING_UNITS[label]]);
@@ -197,11 +200,12 @@ export async function frontFor(pack) {
 /** The pictures for a match, or null where there is none. */
 export async function artFor(pack, model) {
   if (!pack) return null;
-  const { minimap, players } = wanted(pack.manifest, model);
+  const { minimap, misha, players } = wanted(pack.manifest, model);
   const made = [];
   const get = (file) => load(pack, file, made);
-  const [ground, ...faces] = await Promise.all([
+  const [ground, bear, ...faces] = await Promise.all([
     get(minimap?.file),
+    get(misha),
     ...players.map(async ({ face, bodies, heroic, abilities }) => ({
       face: await get(face), bodies: await Promise.all(bodies.map(get)), heroic: await get(heroic),
       abilities: Object.fromEntries(await Promise.all(Object.entries(abilities).map(async ([id, file]) => [id, await get(file)]))),
@@ -211,5 +215,5 @@ export async function artFor(pack, model) {
     lent.forEach((url) => URL.revokeObjectURL(url));
     lent = made;
   };
-  return { ground: ground && { image: ground, ...minimap }, players: faces, release };
+  return { ground: ground && { image: ground, ...minimap }, misha: bear, players: faces, release };
 }

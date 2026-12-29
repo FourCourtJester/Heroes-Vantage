@@ -172,6 +172,16 @@ test('only what the viewer shows is kept of a pack', () => {
   assert.deepEqual(useful({ ...PACK, fonts }), [...kept, 'fonts/a.otf', 'fonts/b.otf']); // PACK is from before there were any
 });
 
+test('Misha shows her own face, and only in a match with Rexxar', () => {
+  const units = { ...PACK.units, RexxarMisha: { portrait: 'misha.png', icon: 'focus.png' } };
+  const pack = { ...PACK, units };
+  const inMatch = (manifest, heroId) => wanted(manifest, { map: { title: '', file: '' }, players: [{ heroId, bodies: [] }] }).misha;
+  assert.ok(useful(pack).includes('misha.png') && !useful(pack).includes('focus.png'));
+  assert.equal(inMatch(pack, 'Rexxar'), 'misha.png');
+  assert.equal(inMatch(pack, 'Muradin'), null);
+  assert.equal(inMatch({ ...pack, units: { RexxarMisha: { icon: 'focus.png' } } }, 'Rexxar'), null);
+});
+
 test('the site gets the part of a pack it shows, under names that fit', async () => {
   const pack = mkdtempSync(join(tmpdir(), 'pack-'));
   const out = join(pack, 'site');
