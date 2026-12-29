@@ -18,7 +18,7 @@ import { RECHARGE, findDrinks } from '../js/model/wells.js';
 import { Camera } from '../js/view/camera.js';
 import { nudges, placeLabels, settle } from '../js/view/crowd.js';
 import { monograms } from '../js/view/monogram.js';
-import { portraitAt } from '../js/view/portrait.js';
+import { portraitAt, readiness } from '../js/view/portrait.js';
 
 const at = (track, loop) => trackAt(track, STEP, loop);
 const near = (p, x, y, slack = 0.6) =>
