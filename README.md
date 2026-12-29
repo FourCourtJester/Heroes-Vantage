@@ -6,21 +6,37 @@ Choose a `.StormReplay` file and the match plays on a full-screen battleground: 
 
 ## Run it
 
-There is no build step and nothing to install. Browsers won't run it from a `file://` address, so serve the folder:
+You need [Node.js](https://nodejs.org) 20.19 or newer, or 22.12 or newer. Install the packages once, and again when an update brings new ones:
 
 ```bash
-python3 -m http.server 8000
+npm install
 ```
 
-Then open <http://localhost:8000>.
+Then start the viewer and open <http://localhost:5173>:
 
-To host it on GitHub Pages, open the repository's **Settings → Pages** and publish the branch from its root folder.
+```bash
+npm run dev
+```
+
+The page updates by itself as you change the code. To make the finished site and look at it the way visitors would get it:
+
+```bash
+npm run build
+```
+
+```bash
+npm run preview
+```
+
+### Put it on GitHub Pages
+
+`.github/workflows/site.yml` tests and builds every push. To publish the site, open the repository's **Settings → Pages** and set **Source** to **GitHub Actions**. Then open **Actions → Site** and choose **Run workflow**. From then on, every push to the default branch updates the site.
 
 ## Use the game's own pictures
 
-The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. It also learns where the walls are, so heroes walk round them and nobody sees through them. You need a copy of this repository and [Node.js](https://nodejs.org) 20 or newer.
+The viewer ships without game art: heroes are shown by their initials and the ground is drawn from the match. If you have the game, you can take its pictures out of your own copy. The viewer then shows hero portraits, a face for each of The Lost Vikings, and the real minimap. It also learns where the walls are, so heroes walk round them and nobody sees through them. You need a copy of this repository, [set up to run](#run-it).
 
-To read the installed game, add the one package that opens its files, then run the script:
+To read the installed game, add the one package that opens its files, then run the script. A later `npm install` takes that package away again, so repeat the first step if you need the script again.
 
 ```bash
 npm install --no-save @jamiephan/casclib
@@ -42,7 +58,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -w /app \
 
 Without a folder, the script tries the usual places. You can also give it a folder that [CascView](http://www.zezula.net/en/casc/main.html) unpacked, the one with `mods` in it, and then the package isn't needed.
 
-If you run the viewer from the same copy of the repository, reload the page and the pictures are there. On the public page, open **Use the game's own pictures** and choose your `pack/` folder. The 12 MB or so that the viewer needs are kept in that browser and never uploaded. You can remove them in the same place.
+If you run the viewer from the same copy of the repository, with `npm run dev`, reload the page and the pictures are there. They never become part of the built site. On the public page, open **Use the game's own pictures** and choose your `pack/` folder. The 12 MB or so that the viewer needs are kept in that browser and never uploaded. You can remove them in the same place.
 
 Everything goes into `pack/`:
 
@@ -130,18 +146,24 @@ Replays from a newer game version than the viewer has been checked with still op
 
 | Path | What it does |
 | --- | --- |
-| `js/worker.js` | Runs everything below up to the painted ground, off the main thread |
-| `js/decode/` | Opens the replay archive and decodes its events |
-| `js/model/` | Turns events into a timeline that can be read at any moment |
-| `js/view/` | Camera, map drawing and the panels around it |
-| `js/pack.js` | Finds the game's own pictures and walls for a match, if you have taken them, and keeps a folder chosen on the page |
-| `js/text.js` | The words on screen, in the chosen language |
-| `js/app.js` | The clock and the controls |
+| `src/main.jsx` | Starts the page |
+| `src/player.js` | The clock, and everything a viewer can do to the match and the map |
+| `src/hooks.js` | How the components follow the player, whether by its state or by the moment on the clock |
+| `src/ui/` | The page itself, as React components |
+| `src/styles.css` | Tailwind, with this page's colours, typefaces and the few shapes it has no class for |
+| `src/pointer.js`, `src/shortcuts.js` | The mouse and touch on the map, and the keyboard |
+| `src/worker.js` | Runs `decode/` and `model/`, up to the painted ground, off the main thread |
+| `src/decode/` | Opens the replay archive and decodes its events |
+| `src/model/` | Turns events into a timeline that can be read at any moment |
+| `src/view/` | The camera, and everything drawn on a canvas |
+| `src/pack.js` | Finds the game's own pictures and walls for a match, if you have taken them, and keeps a folder chosen on the page |
+| `src/text.js` | The words on screen, in the chosen language |
 | `text/` | Words and the names of maps, heroes and heroics for each language, as JSON |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
 | `tools/` | Scripts that take pictures, words and event layouts from the game's files |
+| `public/` | Files that go into the site as they are: the icon and the licences |
 
-Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
+The page is made with [React](https://react.dev), [Tailwind](https://tailwindcss.com) and [Vite](https://vite.dev). Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
 
 ### Tests
 
@@ -163,9 +185,9 @@ If Blizzard has published a new layout in [heroprotocol](https://github.com/Bliz
 python3 tools/build_protocols.py path/to/heroprotocol protocols
 ```
 
-Once a replay from the new version plays correctly, raise `CHECKED_BUILD` in `js/decode/replay.js` to remove the notice.
+Once a replay from the new version plays correctly, raise `CHECKED_BUILD` in `src/decode/replay.js` to remove the notice.
 
-The words in `text/` are built from the game's own strings, so new heroes and maps get their official names in every language. The cooldowns in `js/model/cooldowns.js` come from the same place. Clone [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata) and run:
+The words in `text/` are built from the game's own strings, so new heroes and maps get their official names in every language. The cooldowns in `src/model/cooldowns.js` come from the same place. Clone [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata) and run:
 
 ```bash
 node tools/build_text.mjs path/to/heroesofthestorm_gamedata
@@ -179,9 +201,10 @@ The first lists any string it needs that the game no longer has. The few phrases
 
 ## Credits
 
-- The archive and event decoders in `js/decode/vendor/` are from [HotSixors](https://github.com/k-jboon/hotsixors) by Klaas-Jan Boon, under the [MIT licence](licenses/hotsixors-MIT.txt). `mpq.js` derives from mpyq by Aku Kotkavuo, and its licence is in the file.
-- The event layouts are from [heroprotocol](https://github.com/Blizzard/heroprotocol) by Blizzard Entertainment, under the [MIT licence](licenses/heroprotocol-MIT.txt).
+- The archive and event decoders in `src/decode/vendor/` are from [HotSixors](https://github.com/k-jboon/hotsixors) by Klaas-Jan Boon, under the [MIT licence](public/licenses/hotsixors-MIT.txt). `mpq.js` derives from mpyq by Aku Kotkavuo, and its licence is in the file.
+- The event layouts are from [heroprotocol](https://github.com/Blizzard/heroprotocol) by Blizzard Entertainment, under the [MIT licence](public/licenses/heroprotocol-MIT.txt).
 - Hero, map and objective names, and most banner text, are Blizzard Entertainment's own wording from the game, by way of [heroesofthestorm_gamedata](https://github.com/jamiephan/heroesofthestorm_gamedata).
-- The typeface is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](licenses/saira-OFL.txt).
+- The typeface is [Saira](https://github.com/Omnibus-Type/Saira), under the [SIL Open Font License](public/licenses/saira-OFL.txt).
+- The built site includes React, under the MIT licence. The build writes that licence, and those of any other package it includes, to `licenses/packages.md`.
 
 This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. It contains no game art.
