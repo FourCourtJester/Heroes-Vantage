@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { ReplayError, openReplay } from '../src/decode/replay.js';
 import { buildModel } from '../src/model/build.js';
-import { heroesAt, scoreAt } from '../src/model/moment.js';
+import { deathAt, heroesAt, pathAt, scoreAt, trackAt } from '../src/model/moment.js';
 import { EMBLEMS } from '../src/view/emblems.js';
 
 const loadJson = async (name) => JSON.parse(readFileSync(new URL(`../protocols/${name}`, import.meta.url)));
@@ -61,6 +61,17 @@ test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of 
         if (!mech((p) => p.team !== model.players[i].team)) assert.ok(Math.abs(takedowns - totals.takedowns) <= 2, `${hero} takedowns: ${takedowns}, not ${totals.takedowns}`);
         if (!mech((_, n) => n === i)) assert.ok(Math.abs(deaths - totals.deaths) <= 2, `${hero} deaths: ${deaths}, not ${totals.deaths}`);
       });
+      for (const { kind, team, path, born, died } of model.units) {
+        if (kind !== 'misha') continue;
+        const [{ track, deaths }] = model.players.find((p) => p.team === team && p.heroId === 'Rexxar').bodies;
+        const apart = [];
+        for (let loop = born; loop < (died ?? model.loops); loop += 16) {
+          const [him, her] = [trackAt(track, model.step, loop), pathAt(path, loop)];
+          if (him && !deathAt(deaths, loop)) apart.push(Math.hypot(him.x - her.x, him.y - her.y));
+        }
+        apart.sort((a, b) => a - b);
+        if (apart.length) assert.ok(apart[apart.length >> 1] < 8, `Misha is ${apart[apart.length >> 1]} from Rexxar`);
+      }
       for (const player of model.players) {
         assert.ok((player.drinks ?? []).every((d, i, all) => !i || d.loop > all[i - 1].loop), 'drinks are out of order');
         for (const body of player.bodies) {

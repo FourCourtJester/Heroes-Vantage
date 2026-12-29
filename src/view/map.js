@@ -101,6 +101,7 @@ export class MapView {
     this.pings(loop);
     this.halo(this.markOf(asked));
     this.place(loop);
+    this.bears(loop);
     this.casts(loop);
     this.tokens(loop);
     const { plain, heroic } = this.used(loop, asked);
@@ -349,7 +350,7 @@ export class MapView {
     this.labels = []; // drawn last, clear of the heroes
     for (const u of model.units) {
       if (u.born > loop) break;
-      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || (u.died !== null && u.died <= loop)) continue;
+      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || u.kind === 'misha' || (u.died !== null && u.died <= loop)) continue;
       const at = pathAt(u.path, loop);
       const [x, y] = camera.toScreen(at.x, at.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
@@ -431,6 +432,33 @@ export class MapView {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** Misha, moved over a little where a hero's marker would hide her. */
+  bears(loop) {
+    const { ctx, camera, model } = this;
+    const r = this.size(1.5, 7, 16);
+    const glide = loop !== this.last && Math.abs(loop - this.last) < LOOPS_PER_SECOND;
+    this.last = loop;
+    const aside = new Map();
+    for (const u of model.units) {
+      if (u.born > loop) break;
+      if (u.kind !== 'misha' || (u.died !== null && u.died <= loop)) continue;
+      const at = pathAt(u.path, loop);
+      const clear = this.sees(u.team, at.x, at.y);
+      if (!clear) continue;
+      const [x, y] = camera.toScreen(at.x, at.y);
+      let [dx, dy] = clearOfAll(this.heroes, x, y, r);
+      const before = glide && this.aside?.get(u);
+      if (before) [dx, dy] = [before[0] + (dx - before[0]) * 0.15, before[1] + (dy - before[1]) * 0.15];
+      aside.set(u, [dx, dy]);
+      ctx.globalAlpha = clear;
+      ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
+      ctx.fillStyle = doom(u.died, loop, warning(0.5, this.rate)) > 0 ? OMEN : colour(u.team);
+      bear(ctx, x + dx, y + dy, r);
+    }
+    this.aside = aside;
+    ctx.globalAlpha = 1;
   }
 
   /** Works out where every hero marker goes this instant. */
@@ -824,6 +852,47 @@ function polygon(ctx, x, y, r, sides, turn) {
   ctx.closePath();
 }
 
+/** How far to move something `r` wide at a spot for the markers of the living to leave it in sight. */
+function clearOfAll(heroes, x, y, r) {
+  let [u, v] = [x, y];
+  for (let round = 0; round < 6; round++) {
+    for (const h of heroes) {
+      if (h.gone) continue;
+      const room = h.r * 1.1 + r;
+      const away = Math.hypot(u - h.sx, v - h.sy);
+      if (away >= room) continue;
+      const [ax, ay] = away > 0.5 ? [(u - h.sx) / away, (v - h.sy) / away] : [0, 1];
+      [u, v] = [h.sx + ax * room, h.sy + ay * room];
+    }
+  }
+  return [u - x, v - y];
+}
+
+/** A bear's head in the colour now set to fill with. */
+function bear(ctx, x, y, r) {
+  ctx.lineWidth = Math.max(1.2, r * 0.14);
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    ctx.moveTo(x + side * r * 0.68 + r * 0.4, y - r * 0.66);
+    ctx.arc(x + side * r * 0.68, y - r * 0.66, r * 0.4, 0, TAU);
+  }
+  ctx.stroke();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.92, 0, 0, TAU);
+  ctx.stroke();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(8, 6, 20, 0.85)';
+  ctx.beginPath();
+  for (const side of [-1, 1]) {
+    ctx.moveTo(x + side * r * 0.4 + r * 0.14, y - r * 0.18);
+    ctx.arc(x + side * r * 0.4, y - r * 0.18, r * 0.14, 0, TAU);
+  }
+  ctx.moveTo(x + r * 0.3, y + r * 0.32);
+  ctx.ellipse(x, y + r * 0.32, r * 0.3, r * 0.22, 0, 0, TAU);
+  ctx.fill();
+}
+
 /** A small heater shield: nothing gets at what stands behind it. */
 function shield(ctx, x, y, r) {
   ctx.beginPath();
@@ -876,9 +945,11 @@ const EDGES = {
   titan: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, 0),
   pickup: (ctx, x, y, r) => polygon(ctx, x, y, r, 4, 0),
   skull: (ctx, x, y, r) => {
-    ctx.fillStyle = ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    emblem(ctx, 'wipe', x, y, r * 1.15);
+    // All white, over a dark body: what the shape leaves open stays to be seen.
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = VOID;
+    ctx.lineWidth = 1.5;
+    emblem(ctx, 'wipe', x, y, r * 1.5);
     ctx.beginPath();
   },
 };

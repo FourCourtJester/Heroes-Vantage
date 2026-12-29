@@ -82,6 +82,7 @@ export function classifyUnit(type) {
   return null;
 }
 
+export const MISHA = 'RexxarMisha';
 export const VIKINGS = { HeroOlaf: 'olaf', HeroErik: 'erik', HeroBaleog: 'baleog' };
 export const isHero = (type) => type.startsWith('Hero') && type !== 'HeroLostVikingsController';
 
