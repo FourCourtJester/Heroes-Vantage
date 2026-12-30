@@ -21,7 +21,16 @@ const ROUNDABOUT = {
   MalGanisCarrionSwarm: [100], // MalGanisCarrionSwarmCastCompleteModifyUnit
   VarianColossusSmash: [20], // $VarianColossusSmashCooldown
 };
-const ROUNDABOUT_CHANGES = { LucioSoundBarrierBossaNova: { LucioSoundBarrier: { seconds: -50 } } };
+const ROUNDABOUT_CHANGES = {
+  LucioSoundBarrierBossaNova: { LucioSoundBarrier: { seconds: -50 } },
+  AmazonStaticElectricity: { AmazonLightningFury: { charges: 2 } },
+  DehakaBrushstalkerApexPredator: { DehakaBrushstalker: { seconds: -120 } },
+  DemonHunterVaultAcrobat: { DemonHunterVault: { charges: 2 } },
+  MedivhPortalStablePortal: { MedivhPortalInstant: { seconds: -5 } },
+  VarianBannersGloryToTheAlliance: {
+    VarianBannerOfDalaran: { seconds: -12.5 }, VarianBannerOfIronforge: { seconds: -22.5 }, VarianBannerOfStormwind: { seconds: -12.5 },
+  },
+};
 
 const ENTRY = /<(CTalent|CHero|CAbil\w*)(\s[^>]*?)?(\/>|>([\s\S]*?)<\/\1>)/g;
 const BARELY = 5; // a heroic's pause shorter than this is only there to stop a double press

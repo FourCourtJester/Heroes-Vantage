@@ -10,12 +10,14 @@ import { followLanes, learnLanes } from './lanes.js';
 import { dist } from './maths.js';
 import { buildTrack, paceOf } from './movement.js';
 import { trail } from './misha.js';
+import { BASICS } from './cooldowns.js';
 import { deathAt, pathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats, waiting } from './objectives.js';
 import { coreHealth, coresTally } from './shots.js';
 import { sieges } from './siege.js';
 import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
+import { quickenings } from './quicken.js';
 import { makeRouter } from './router.js';
 import { pairShafts, shaftEnd } from './shafts.js';
 import { readTotals, settleKills } from './score.js';
@@ -482,11 +484,13 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   Object.assign(model, { casts, threats, abilities: used(casts) });
   for (const [i, { talents }] of ctx.players.entries()) {
     const own = casts.filter((c) => c.by[0] === i);
-    playersOut[i].kit = findKit(own, talents, abilities.talents);
+    const takedowns = playersOut.flatMap((p) => p.deaths).filter((d) => d.killers.includes(i)).map((d) => d.loop);
+    const sooner = quickenings(own, talents, takedowns.sort((a, b) => a - b), (id) => id in BASICS && !abilities.talents[id]);
+    playersOut[i].kit = findKit(own, talents, abilities.talents, sooner);
     const taken = takenHeroic(talents);
     if (!taken) continue;
     const uses = own.filter((c) => c.heroic || c.again);
-    playersOut[i].heroic = { ...taken, spent: heroics[i] === null ? null : spentTimes(taken, talents, uses) };
+    playersOut[i].heroic = { ...taken, spent: heroics[i] === null ? null : spentTimes(taken, talents, uses, sooner(taken.name)) };
   }
   const stealth = findStealth(heroes, ctx.players.map((p, i) => ({
     team: p.team, heroId: p.heroId, bodies: playersOut[i].bodies.length, commands: input.get(p), talents: p.talents,

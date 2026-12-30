@@ -15,6 +15,8 @@ const HASTY = 0.5; // the least part of a heroic's cooldown that must lie betwee
 const DOUBTFUL = 0.5; // the part of its uses that may come before an ability should be ready
 const STRAY = [40 * LOOPS_PER_SECOND, 400 * LOOPS_PER_SECOND]; // the wait expected of a far number
 
+const NOTHING = { spurs: [], spells: [], eased: new Map() };
+
 /** Which talent is the heroic. */
 const pickOf = (talent = '') => (talent.startsWith('Varian') ? 1 : 3);
 
@@ -115,27 +117,58 @@ function termsAt({ name }, talents, loop) {
  * the game's own cooldown; but whatever cut it short, the next use proves that it was ready.
  * @param taken from `takenHeroic`, or {name, loop} of any other ability
  * @param uses the casts of it, sorted; a use soon after another is marked `again`
+ * @param sooner what brings it back before its time, from `quickenings`
  * @returns [{loop, until, sure, early?}], `sure` being false when it may take longer than `until`,
  *   and `early` true where the next use came before its time,
  *   or null for one that is always at work
  */
-export function spentTimes(taken, talents, uses) {
+export function spentTimes(taken, talents, uses, sooner = NOTHING) {
   if (taken.name === PULSE_BOMB) {
     return uses.filter((u) => !u.again).map(({ loop }) => ({ loop, until: loop + PULSE_SECONDS * LOOPS_PER_SECOND, sure: false }));
   }
   const terms = termsAt(taken, talents, taken.loop);
   if (!terms) return null;
+  const { spurs, spells, eased } = sooner;
+  // When a wait is over, with whatever makes the time go faster.
+  const after = (from, wait) => {
+    let now = from;
+    let left = wait;
+    for (const s of spells) {
+      if (!s.faster || s.end <= now || now + left <= s.loop) continue;
+      const start = Math.max(now, s.loop);
+      left -= start - now;
+      const gained = (s.end - start) * s.faster;
+      if (left <= s.end - start + gained) return start + Math.round(left / (1 + s.faster));
+      left -= s.end - start + gained;
+      now = s.end;
+    }
+    return now + left;
+  };
+  const hastened = (from, until, { to = Infinity, less = 0 }) => Math.max(from, Math.min(until - less, from + to));
+
   const spent = [];
   let ready = terms.first;
   let next = ready < terms.holds ? taken.loop + terms.wait : Infinity; // when one more comes back
-  for (const { loop, again } of uses) {
-    const { wait, holds } = termsAt(taken, talents, loop);
-    // Only those that are saved up can be used twice in a moment. Otherwise it is one use.
-    if (again && holds === 1) continue;
+  const restore = (loop, { wait, holds }) => {
     if (ready < holds && next === Infinity) next = loop; // a talent has just made room for more
     while (ready < holds && next <= loop) {
       ready++;
-      next = ready < holds ? next + wait : Infinity;
+      next = ready < holds ? after(next, wait) : Infinity;
+    }
+  };
+  const things = [...spurs, ...spells.filter((s) => s.to !== undefined)].map((spur) => ({ loop: spur.loop, spur }));
+  for (const { loop, again, spur } of [...uses, ...things].sort((a, b) => a.loop - b.loop)) {
+    const now = termsAt(taken, talents, loop);
+    const { wait, holds } = now;
+    // Only those that are saved up can be used twice in a moment. Otherwise it is one use.
+    if (again && holds === 1) continue;
+    restore(loop, now);
+    if (spur) {
+      if (next === Infinity) continue;
+      next = hastened(loop, next, spur);
+      if (!ready) spent.at(-1).until = next;
+      restore(loop, now);
+      continue;
     }
     if (!ready) {
       Object.assign(spent.at(-1), { until: loop, early: true });
@@ -143,8 +176,11 @@ export function spentTimes(taken, talents, uses) {
       next = Infinity;
     }
     ready--;
-    if (next === Infinity) next = loop + wait;
-    if (!ready) spent.push({ loop, until: next, sure: true });
+    if (next === Infinity) {
+      next = hastened(loop, after(loop, wait), eased.get(loop) ?? {});
+      for (const s of spells) if (s.loop <= loop && loop < s.end) next = hastened(loop, next, s);
+    }
+    if (!ready && next > loop) spent.push({ loop, until: next, sure: true });
   }
   return spent;
 }
@@ -155,13 +191,14 @@ export function spentTimes(taken, talents, uses) {
  * goes by something else, so nothing is said about it.
  * @param uses their casts, sorted, each with the game's id for the ability where that is known
  * @param given the talent an ability comes from, by the ability's id
+ * @param sooner tells what brings an ability back before its time, from `quickenings`
  * @returns [{id, loop, uses, spent}] in the order first used, `loop` being when they had it
  */
-export function findKit(uses, talents, given) {
+export function findKit(uses, talents, given, sooner) {
   const kit = Map.groupBy(uses.filter((u) => u.ability && !u.heroic && !u.again), (u) => u.ability);
   return [...kit].map(([id, own]) => {
     const loop = talents.find((t) => t.name === given[id])?.loop ?? 0;
-    const spent = spentTimes({ name: id, loop }, talents, own);
+    const spent = spentTimes({ name: id, loop }, talents, own, sooner?.(id));
     const early = spent?.filter((s) => s.early).length;
     return { id, loop, uses: own.map((u) => ({ loop: u.loop })), spent: early > spent?.length * DOUBTFUL ? null : spent };
   });
