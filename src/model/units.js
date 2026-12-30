@@ -82,6 +82,17 @@ export function classifyUnit(type) {
   return null;
 }
 
+// What heroes call to their side, by how large it is drawn: 1 comes in swarms, 2 fights like a
+// minion or better, 3 is a monster. Traps, walls, clouds and the like are left out.
+const SUMMONS = [
+  [3, /^(AbathurEvolvedMonstrosity|KerriganUltralisk|WitchDoctorGargantuan|RagnarosBigRag|KaelthasPhoenix|MedicMedivacDropship|LongboatRaidBoat|ZagaraNydusWorm|TychusLaserDrill)$/],
+  [2, /^(AbathurLocust(Normal|BombardStrain)|AzmodanDemon(Lieutenant|Warrior)|DryadWispUnit|JainaWaterElemental|KelThuzadShade|MalfurionEntanglingRootsVengefulRootsTreant|Monk(Spirit|Earth|Air)Ally|MurkyRespawnEgg|MurkyPufferfish|NecromancerSkeletalMage|NovaHoloClone(Cloaked)?|SamuroMirrorImage|RexxarUnleashTheBoarsUnit|Probius(PhotonCannon|Pylon)|RaynorRaynorsBanshee|RehgarEarthbindTotem|TalentHealingWard|TinkerRockItTurret|VarianBannerOf\w+|XalatathVoidMinion|Zagara(Hydralisk|Mutalisk|DevouringMaw))$/],
+  [1, /^(AnubarakBeetleSpitBeetle|ArthasArmyOfTheDeadGhoul|AzmodanDemonicInvasionDemonGrunt|NecromancerRaiseSkeleton\w*|WitchDoctorCorpseSpider|Zagara(Roach|Baneling|CreepTumor))$/],
+];
+
+/** How large something a hero summoned is drawn, from 1 to 3, or 0 for what isn't. */
+export const summonSize = (type) => SUMMONS.find(([, pattern]) => pattern.test(type))?.[0] ?? 0;
+
 export const MISHA = 'RexxarMisha';
 export const VIKINGS = { HeroOlaf: 'olaf', HeroErik: 'erik', HeroBaleog: 'baleog' };
 export const isHero = (type) => type.startsWith('Hero') && type !== 'HeroLostVikingsController';

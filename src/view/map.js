@@ -31,6 +31,7 @@ const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is ave
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
 const GHOST = 0.4; // how strongly the picked hero still shows where the fog hides them
 const HEART = { hurt: '#ffcf5c', critical: '#ff6a2b' }; // what glows inside a damaged core
+const SUMMON = { 1: [0.6, 2.6, 8], 2: [1.05, 4.6, 14], 3: [1.7, 7.5, 21] }; // how wide a summoned unit is, see size()
 const SMALL = { minion: true, undead: true, catapult: true, merc: true };
 const colour = (team) => (team === null ? GOLD : TEAM[team]);
 
@@ -93,6 +94,7 @@ export class MapView {
     this.eyes = this.side === null ? null : eyesAt(model, this.side, loop);
     if (this.eyes) this.fog.draw(ctx, camera, this.eyes, model.walls);
     this.troops(loop);
+    this.summons(loop);
     this.pings(loop);
     this.halo(this.markOf(asked));
     this.place(loop);
@@ -339,7 +341,7 @@ export class MapView {
     this.labels = []; // drawn last, clear of the heroes
     for (const u of model.units) {
       if (u.born > loop) break;
-      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || u.kind === 'misha' || (u.died !== null && u.died <= loop)) continue;
+      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || u.kind === 'misha' || u.kind === 'summon' || (u.died !== null && u.died <= loop)) continue;
       const at = pathAt(u.path, loop);
       const [x, y] = camera.toScreen(at.x, at.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
@@ -421,6 +423,30 @@ export class MapView {
     }
   }
 
+  /** What the heroes summoned: plain hexagons in the colour of their side. */
+  summons(loop) {
+    const { ctx, camera, model } = this;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
+    for (const u of model.units) {
+      if (u.born > loop) break;
+      if (u.kind !== 'summon' || (u.died !== null && u.died <= loop)) continue;
+      const at = pathAt(u.path, loop);
+      const [x, y] = camera.toScreen(at.x, at.y);
+      if (x < -20 || y < -20 || x > camera.width + 20 || y > camera.height + 20) continue;
+      const clear = this.sees(u.team, at.x, at.y);
+      if (!clear) continue;
+      const r = this.size(...SUMMON[u.size]);
+      this.marks.push({ x, y, r, thing: u, edge: EDGES.hero });
+      ctx.globalAlpha = clear;
+      ctx.fillStyle = doom(u.died, loop, warning(0.5, this.rate)) > 0 ? OMEN : TEAM[u.team];
+      polygon(ctx, x, y, r, 6, 0);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /** Misha, moved over a little where a hero's marker would hide her. */
   bears(loop) {
     const { ctx, camera, model } = this;
@@ -442,6 +468,7 @@ export class MapView {
       ctx.globalAlpha = clear;
       ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
       ctx.fillStyle = doom(u.died, loop, warning(0.5, this.rate)) > 0 ? OMEN : colour(u.team);
+      this.marks.push({ x: x + dx, y: y + dy, r: r * 1.1, thing: u, edge: EDGES.hero });
       if (this.misha) portrait(ctx, this.misha, x + dx, y + dy, r);
       else bear(ctx, x + dx, y + dy, r);
     }
@@ -660,28 +687,28 @@ export class MapView {
   token(h, r, lit) {
     const { ctx } = this;
     const c = TEAM[h.player.team];
-    circle(ctx, h.sx, h.sy + r * 0.16, r * 1.1);
+    hexagon(ctx, h.sx, h.sy + r * 0.16, r * 1.12);
     ctx.fillStyle = 'rgba(4, 2, 14, 0.55)';
     ctx.fill();
     const hue = heroHue(h.player.heroId ?? h.player.hero);
     const fill = ctx.createLinearGradient(0, h.sy - r, 0, h.sy + r);
     fill.addColorStop(0, `hsl(${hue} 34% 34%)`);
     fill.addColorStop(1, `hsl(${hue} 42% 13%)`);
-    circle(ctx, h.sx, h.sy, r);
+    hexagon(ctx, h.sx, h.sy, r);
     ctx.fillStyle = fill;
     ctx.fill();
     const face = this.faces?.[h.player.index][h.player.bodies.indexOf(h.body)];
     if (face) {
       ctx.save();
       ctx.clip();
-      cover(ctx, face, h.sx, h.sy, r);
+      cover(ctx, face, h.sx, h.sy, r * 1.05);
       ctx.restore();
-      circle(ctx, h.sx, h.sy, r);
+      hexagon(ctx, h.sx, h.sy, r);
     }
     ctx.lineWidth = Math.max(2.5, r * 0.18);
     ctx.strokeStyle = c;
     ctx.stroke();
-    circle(ctx, h.sx, h.sy, r * 1.1);
+    hexagon(ctx, h.sx, h.sy, r * 1.12);
     ctx.lineWidth = lit ? 2.5 : 1;
     ctx.strokeStyle = lit ? '#fff' : 'rgba(6, 4, 18, 0.9)';
     ctx.stroke();
@@ -717,7 +744,7 @@ export class MapView {
   fallen(h, r) {
     const { ctx } = this;
     ctx.globalAlpha = (1 - h.gone) ** 0.8 * h.clear;
-    circle(ctx, h.sx, h.sy, r);
+    hexagon(ctx, h.sx, h.sy, r);
     ctx.fillStyle = '#171327';
     ctx.fill();
     ctx.lineWidth = 2.5;
@@ -790,7 +817,6 @@ export class MapView {
   }
 }
 
-/** A round picture in a ring. */
 /** A round picture with a rim, or what `instead` draws where there is none. */
 function badge(ctx, image, x, y, r, colour, instead) {
   ctx.save();
@@ -830,6 +856,9 @@ function polygon(ctx, x, y, r, sides, turn) {
   ctx.closePath();
 }
 
+/** The outline of a hero: point up, and a little over `r` to its corners, as a circle that wide would cover more. */
+const hexagon = (ctx, x, y, r) => polygon(ctx, x, y, r * 1.1, 6, 0);
+
 /** How far to move something `r` wide at a spot for the markers of the living to leave it in sight. */
 function clearOfAll(heroes, x, y, r) {
   let [u, v] = [x, y];
@@ -846,18 +875,18 @@ function clearOfAll(heroes, x, y, r) {
   return [u - x, v - y];
 }
 
-/** A face in a ring of the colour now set to fill with. */
+/** A face in a hexagon of the colour now set to fill with. */
 function portrait(ctx, face, x, y, r) {
-  circle(ctx, x, y, r * 1.1);
+  hexagon(ctx, x, y, r * 1.1);
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fill();
   ctx.save();
-  circle(ctx, x, y, r * 0.9);
+  hexagon(ctx, x, y, r * 0.9);
   ctx.fillStyle = '#140f26';
   ctx.fill();
   ctx.clip();
-  cover(ctx, face, x, y, r * 0.9);
+  cover(ctx, face, x, y, r);
   ctx.restore();
 }
 
@@ -936,6 +965,7 @@ const EDGES = {
   keep: (ctx, x, y, r) => battlement(ctx, x, y, r, 4),
   core: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, Math.PI / 6),
   titan: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, 0),
+  hero: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, 0),
   pickup: (ctx, x, y, r) => polygon(ctx, x, y, r, 4, 0),
   skull: (ctx, x, y, r) => {
     // All white, over a dark body: what the shape leaves open stays to be seen.

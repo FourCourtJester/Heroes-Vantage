@@ -58,6 +58,8 @@ export function watchPointer(canvas) {
       if (!click) return;
       if (second(e) && first) return player.follow(first);
       first = hero?.body;
+      const owner = thing?.player === undefined ? null : player.state.model.players[thing.player]; // of what a hero summoned
+      if (owner) return player.goToHero(owner);
       if (player.state.about?.pinned || thing) player.ask(thing);
       else if (!hero) player.unpick();
       if (hero) player.goTo(hero.body);

@@ -6,7 +6,7 @@ import { aboutAt } from '../model/about.js';
 import { LOOPS_PER_SECOND } from '../model/constants.js';
 import { clockText } from '../model/moment.js';
 import { player as viewer } from '../player.js';
-import { t } from '../text.js';
+import { heroName, t } from '../text.js';
 import { placeCard } from '../view/cards.js';
 import { sideName } from '../view/names.js';
 import Told, { CARD, PALE, TITLE } from './Told.jsx';
@@ -59,7 +59,7 @@ function Card({ model, thing }) {
   });
 
   if (!about) return null;
-  const { title, team, health, lines, texts, used } = about;
+  const { title, owner, team, health, lines, texts, used } = about;
   return (
     <div
       ref={node}
@@ -71,7 +71,7 @@ function Card({ model, thing }) {
         <Told player={model.players[used.player]} ability={used.ability} level={used.level} />
       ) : (
         <div className={`dotted ${TITLE}`}>
-          <span>{t(title)}</span>
+          <span>{title ? t(title) : heroName(model.players[owner])}</span>
           {team !== null && <Whose team={team} />}
         </div>
       )}

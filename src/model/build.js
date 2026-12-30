@@ -22,7 +22,7 @@ import { readTotals, settleKills } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
 import { announce, campName } from './story.js';
-import { MISHA, VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
+import { MISHA, VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind, summonSize } from './units.js';
 import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
 import { nearestOpen, readWalls } from './walls.js';
 import { findDrinks } from './wells.js';
@@ -187,7 +187,7 @@ function unitBorn(ctx, e, teamOf) {
   ctx.alive.set(e.m_unitTagIndex, unit);
   // Units nobody will draw are kept only so that a reused index is not misread.
   const telling = TELLING.test(type);
-  if (hero || structure || drawn || telling || isVehicle(type) || (player && type === MISHA)) ctx.units.set(tagOf(e), unit);
+  if (hero || structure || drawn || telling || isVehicle(type) || (player && (type === MISHA || summonSize(type)))) ctx.units.set(tagOf(e), unit);
   if (telling) ctx.telling.push(unit);
   if (hero) player.heroes.push(unit);
   if (player && type.startsWith('Hero')) player.heroId ??= heroId(type);
@@ -455,6 +455,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
   const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
   const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
+  units.push(...summons(all, ctx.players));
   units.push(...mishas(all, { players: ctx.players, playersOut, input, walls, loops }));
   units.sort((a, b) => a.born - b.born);
   const heroics = ctx.players.map((p, i) => {
@@ -525,6 +526,18 @@ function told(c, player, chase) {
   return { does: ['aim', 'cast'].includes(c.kind) ? null : 'leave' };
 }
 
+/** What heroes called to their side, as units to draw. */
+function summons(all, players) {
+  return all.flatMap((u) => {
+    const size = u.player && u.type !== MISHA && summonSize(u.type);
+    if (!size) return [];
+    return [{
+      kind: 'summon', label: '', size, player: players.indexOf(u.player), team: u.team, born: u.born, died: u.died, owners: [],
+      reach: size > 1 ? reachOf(u.type) : 0, plain: false, path: u.points, ridden: [],
+    }];
+  });
+}
+
 /** Every life of Rexxar's bear, as units to draw. */
 function mishas(all, { players, playersOut, input, walls, loops }) {
   const tracks = new Map(players.flatMap((p, i) => bodiesOf(p).flatMap((body, n) =>
@@ -549,7 +562,7 @@ function mishas(all, { players, playersOut, input, walls, loops }) {
       open: walls ? (x, y) => nearestOpen(walls, x, y, 6) ?? { x, y } : undefined,
     });
     return [{
-      kind: 'misha', label: '', team: u.team, born: u.born, died: u.died, owners: [],
+      kind: 'misha', label: '', player: i, team: u.team, born: u.born, died: u.died, owners: [],
       reach: reachOf(u.type), plain: false, path, ridden: [],
     }];
   });
