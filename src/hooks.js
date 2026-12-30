@@ -11,6 +11,15 @@ export const usePlayer = (select) => useSyncExternalStore(player.watchState, () 
  */
 export const useMoment = (select) => useSyncExternalStore(player.onFrame, () => select(player.time, player.state));
 
+/** Whether the scoreboard shows the end of the match. It never does while spoilers are hidden. */
+export const useFinal = () => usePlayer((s) => s.final && s.spoilers);
+
+/** Like useMoment, for the moment the scoreboard is about: the one on screen, or the end. */
+export function useShown(model, read) {
+  const final = useFinal();
+  return useMoment((loop) => read(final ? Math.max(loop, model.over) : loop));
+}
+
 /**
  * Runs `draw` with every frame, for what moves smoothly and so is set on elements directly.
  * It also runs whenever the component is drawn, so that nothing appears a frame late.

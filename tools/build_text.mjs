@@ -30,6 +30,9 @@ const lane = (name) => `heroesbrawlmods/brawlmapmods/onelane/${name}.stormmod`;
 // Our name for a text: the game's name for it, by the file that has it.
 const FROM_GAME = {
   [CORE]: {
+    abilities: 'UI/HeroSelectPanel/Abilities',
+    quests: 'UI/ScreenHero/QuestsButton',
+    hide: 'UI/Hide',
     play: 'UI/ReplayPlay',
     pause: 'UI/ReplayPause',
     slower: 'UI/ReplayDecSpeed',
@@ -46,6 +49,9 @@ const FROM_GAME = {
     fog: 'UI/HelpGameMechanic_FogofWar_Name',
   },
   [GAME]: {
+    hearth: 'Button/Name/Hearthstone',
+    globe: 'Unit/Name/RegenGlobe',
+    'quest.done': 'Param/Value/lib_UIUI_607B6246',
     close: 'UI/Wheel/Close',
     'team.0': 'UI/HeroLeaderPanel/BlueTeam',
     'team.1': 'UI/HeroLeaderPanel/RedTeam',
@@ -338,8 +344,18 @@ function abilityButtons(catalog) {
   return buttons;
 }
 
+/** What each hero has that is never cast and so is no ability above, as buttons: {hero: [button]}. */
+function passives(catalog) {
+  const { heroes } = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8'));
+  return Object.fromEntries(Object.entries(heroes).map(([hero, abilities]) => [
+    hero, catalog.all('CHero', hero, 'HeroAbilArray').filter(({ Abil, Button }) => Button && !Abil && !abilities[Button]).map(({ Button }) => Button),
+  ]));
+}
+
 const nameEntry = (catalog, button) => catalog.value('CButton', button, 'Name') ?? `Button/Name/${button}`;
 const tipEntry = (catalog, button) => catalog.value('CButton', button, 'Tooltip') ?? `Button/Tooltip/${button}`;
+
+const questLine = (text = '') => text.split('\n').findIndex((line) => /^\[ ?(Repeatable )?Quest: ?\]/.test(line));
 
 const KEYS = { Ability1: 'Q', Ability2: 'W', Ability3: 'E', Heroic: 'R', Trait: 'D' };
 
@@ -439,7 +455,10 @@ async function build(root) {
 
   const titles = {};
   const missing = [];
-  for (const locale of Object.keys(LOCALES)) {
+  const quests = {}; // a talent or an ability -> the line of its description that the quest starts on
+  const traits = {}; // hero -> what they always have with a quest to it, if it is nothing they cast
+  // English first, which is where the quests are looked up.
+  for (const locale of new Set(['enUS', ...Object.keys(LOCALES)])) {
     const words = {};
     const put = (key, value) => {
       // What a column counts has the column's name in the line above, which is on the card already.
@@ -499,6 +518,18 @@ async function build(root) {
       if (value) abilities[id] = plain(value);
       tips.abilities[id] = told(button, id);
     }
+    if (locale === 'enUS') {
+      for (const [hero, buttons] of Object.entries(passives(catalog))) {
+        const own = buttons.filter((button) => questLine(told(button, button, false)) >= 0);
+        if (own.length) traits[hero] = own;
+      }
+    }
+    for (const id of Object.values(traits).flat()) {
+      const value = said(nameEntry(catalog, id));
+      if (value) abilities[id] = plain(value);
+      else missing.push(`${locale} trait ${id}`);
+      tips.abilities[id] = told(id, id);
+    }
     const same = new Map(Object.entries(tips.abilities).map(([id, text]) => [text, id]));
     for (const [talent, button] of Object.entries(heroicOnes)) {
       const value = said(nameEntry(catalog, button));
@@ -516,6 +547,12 @@ async function build(root) {
       if (text) talents.tips[id] = text;
       if (current && !text) missing.push(`${locale} ${value ? 'what' : 'talent'} ${id}`);
     }
+    if (locale === 'enUS') {
+      for (const [id, text] of [...Object.entries(tips.abilities), ...Object.entries(talents.tips)]) {
+        const line = questLine(text);
+        if (line >= 0) quests[id] = line;
+      }
+    }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
@@ -530,7 +567,7 @@ async function build(root) {
       `${JSON.stringify({ names: sorted(talents.names), tips: sorted(talents.tips) }, null, 1)}\n`
     );
   }
-  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys }, null, 1)}\n`);
+  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys, traits, quests: Object.fromEntries(Object.entries(quests).sort()) }, null, 1)}\n`);
   return missing;
 }
 

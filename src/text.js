@@ -8,6 +8,8 @@ const FALLBACK = 'enUS';
 let table = { words: {}, maps: {}, goals: {}, heroes: {}, heroics: {}, abilities: {} };
 let titles = {};
 let keys = {}; // ability -> the key it is on
+let traits = {}; // hero -> what they have besides their abilities that comes with a quest
+let quests = {}; // the talents and abilities that come with a quest -> the line of their text it starts on
 let tips = null; // what abilities do, once that is loaded
 let talents = null; // what talents are called and do, once that is
 export let locales = {};
@@ -40,7 +42,7 @@ export function closest(wanted, codes) {
 
 /** Loads the languages there are, then the one this viewer last chose or their browser prefers. */
 export async function startText() {
-  ({ locales, titles, keys } = await load('index'));
+  ({ locales, titles, keys, traits, quests } = await load('index'));
   const stored = recall('language');
   await chooseLocale(stored in locales ? stored : closest(navigator.languages, Object.keys(locales)), false);
 }
@@ -92,6 +94,14 @@ export function describe(which, level) {
 export const talentName = (id) => talents?.names[id];
 /** What it does at a level, like `describe`. */
 export const describeTalent = (id, level) => (talents?.tips[id] ? spelled(talents.tips[id], level, language()) : []);
+/** What a hero always has with a quest to it, besides what they cast. */
+export const traitsOf = (hero) => traits[hero] ?? [];
+/** The quest that an ability or a talent comes with, and what it is worth, like `describe`; or nothing. */
+export function questOf({ ability, talent }, level) {
+  const from = quests[ability ?? talent];
+  if (from === undefined) return [];
+  return (talent ? describeTalent(talent, level) : describe({ ability }, level)).slice(from);
+}
 export const mapName = ({ id, title }) => table.maps[id] ?? table.maps[titles[title.toLowerCase()]] ?? title;
 
 /** What a battleground is about: [title, text] for each of the game's lines, or none. */

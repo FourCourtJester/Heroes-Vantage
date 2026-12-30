@@ -2,10 +2,10 @@
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
-import { abilityOf, believed, heroicNumber, namesFor } from './abilities.js';
+import { believed, heroicNumber, namesFor } from './abilities.js';
 import { guardsOf } from './about.js';
 import { findFights } from './fights.js';
-import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
+import { findHeroic, findKit, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
 import { dist } from './maths.js';
 import { buildTrack, paceOf } from './movement.js';
@@ -26,6 +26,8 @@ import { MISHA, VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind, sum
 import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
 import { nearestOpen, readWalls } from './walls.js';
 import { findDrinks } from './wells.js';
+
+const QUESTS = { WitchDoctorPlagueofToadsPandemicTalentCompletion: 'WitchDoctorPandemic' };
 
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 
@@ -88,6 +90,7 @@ function readTracker(replay) {
           heroes: [],
           deaths: [],
           talents: [],
+          quests: [],
           globes: [],
         };
         ctx.players.push(player);
@@ -133,6 +136,12 @@ function readTracker(replay) {
       }
       case 'SStatGameEvent':
         gameStat(ctx, e);
+        break;
+      case 'SUpgradeEvent':
+        // Of all quests the game notes only this one as done.
+        if (String(e.m_upgradeTypeName) in QUESTS) {
+          ctx.byId.get(e.m_playerId)?.quests.push({ loop: e.loop, name: QUESTS[e.m_upgradeTypeName] });
+        }
         break;
       case 'SScoreResultEvent':
         ctx.score = e;
@@ -284,8 +293,8 @@ export function carryGall(players) {
   for (const gall of players.filter((p) => p.heroId === 'Gall')) {
     const cho = players.find((p) => p.heroId === 'Cho' && p.team === gall.team);
     if (!cho) continue;
-    const { fixes, track, rides } = cho.bodies[0];
-    Object.assign(gall.bodies[0], { fixes, track, rides });
+    const { fixes, track, rides, homes } = cho.bodies[0];
+    Object.assign(gall.bodies[0], { fixes, track, rides, homes });
   }
 }
 
@@ -345,6 +354,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
       team: p.team,
       ai: p.ai,
       worth: WORTH[p.heroId] ?? 1,
+      quests: p.quests, // the finished ones the game took note of
       talents: p.talents, // in the order they were picked, one for every tier
       deaths: p.deaths,
       globes: counted ? p.globes : null,
@@ -362,6 +372,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
           fixes: Float32Array.from(anchors.flatMap((a) => [a.loop, a.x, a.y])),
           track: new Float32Array(0), // these two are filled in once the ground is known
           rides: [],
+          homes: [],
         };
         heroes.push({ player: index, body: n, parts: body.parts });
         walkers.push({ out, aboard, anchors, commands, deaths, hall: ctx.halls[p.team] });
@@ -438,8 +449,8 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const route = makeRouter(inferTerrain(model), walls);
   const shafts = pairShafts(ctx.ladders);
   for (const { out, aboard, ...hero } of walkers) {
-    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
-    Object.assign(out, { track, rides: without(rides, aboard) });
+    const { track, rides, homes } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
+    Object.assign(out, { track, homes, rides: without(rides, aboard) });
     for (const stint of aboard) stint.track = track;
   }
   carryGall(playersOut);
@@ -470,9 +481,11 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   })));
   Object.assign(model, { casts, threats, abilities: used(casts) });
   for (const [i, { talents }] of ctx.players.entries()) {
+    const own = casts.filter((c) => c.by[0] === i);
+    playersOut[i].kit = findKit(own, talents, abilities.talents);
     const taken = takenHeroic(talents);
     if (!taken) continue;
-    const uses = casts.filter((c) => c.by[0] === i && (c.heroic || c.again));
+    const uses = own.filter((c) => c.heroic || c.again);
     playersOut[i].heroic = { ...taken, spent: heroics[i] === null ? null : spentTimes(taken, talents, uses) };
   }
   const stealth = findStealth(heroes, ctx.players.map((p, i) => ({

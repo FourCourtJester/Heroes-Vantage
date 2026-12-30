@@ -45,7 +45,7 @@ export const SECTIONS = [
 ];
 
 /** What the viewer draws, by the sign that ui/Help.jsx puts beside the words. */
-export const SIGNS = ['card', 'ability', 'heroic', 'lead', 'danger', 'marks', 'gold', 'guess'];
+export const SIGNS = ['card', 'panel', 'ability', 'heroic', 'lead', 'danger', 'marks', 'gold', 'guess'];
 
 const CAPS = { ArrowLeft: '←', ArrowRight: '→', '-': '−', Escape: 'Esc', PageUp: 'Page Up', PageDown: 'Page Down' };
 

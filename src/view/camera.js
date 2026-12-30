@@ -11,6 +11,8 @@ export class Camera {
     Object.assign(this, { x: 0, y: 0, zoom: 4, width: 1, height: 1, minZoom: 1, tween: null, trail: null });
     this.box = { x0: 0, y0: 0, x1: 1, y1: 1 };
     this.inset = { top: 0, bottom: 0, side: 0 };
+    this.aside = { x: 0, y: 0 }; // how far from the middle of the screen whoever is looked at goes
+    this.looked = null; // the place flown to, until the view is moved by hand
   }
 
   /** The view that shows the whole battleground clear of the HUD. */
@@ -47,7 +49,7 @@ export class Camera {
   }
 
   panBy(dx, dy) {
-    this.tween = null;
+    this.tween = this.looked = null;
     this.x -= dx / this.zoom;
     this.y += dy / this.zoom;
     this.clamp();
@@ -55,9 +57,9 @@ export class Camera {
 
   /** Zooms while keeping the map point under (sx, sy) in place, or whoever is being followed. */
   zoomAt(sx, sy, factor) {
-    this.tween = null;
+    this.tween = this.looked = null;
     if (this.trail) {
-      [sx, sy] = [this.width / 2, this.height / 2];
+      [sx, sy] = [this.width / 2 + this.aside.x, this.height / 2 + this.aside.y];
       this.trail.zoom = null;
     }
     const [mx, my] = this.toMap(sx, sy);
@@ -70,12 +72,13 @@ export class Camera {
 
   flyTo(target, now, instant = false) {
     const to = { zoom: this.zoom, ...target };
+    this.looked = null;
     if (instant) Object.assign(this, to);
     else this.tween = { from: { x: this.x, y: this.y, zoom: this.zoom }, to, start: now };
   }
 
   /**
-   * Keeps `at` in the middle of the screen; call it on every frame. The camera glides over
+   * Keeps `at` in the middle of the screen, or beside a panel there; call it on every frame. The camera glides over
    * at first, and again whenever `at` jumps, and otherwise moves exactly as `at` does.
    * Returns whether it is still gliding.
    */
@@ -84,8 +87,7 @@ export class Camera {
     const { trail } = this;
     if (!trail || dist(at, trail) > LEAP) {
       this.trail = {
-        dx: this.x - at.x,
-        dy: this.y - at.y,
+        ...this.#away(at),
         from: this.zoom,
         zoom: trail ? trail.zoom : this.jumpZoom(),
         start: now,
@@ -95,11 +97,30 @@ export class Camera {
     const t = instant ? 1 : Math.min(1, (now - start) / TWEEN_MS);
     const e = easeOut(t);
     Object.assign(this.trail, { x: at.x, y: at.y });
-    this.x = at.x + dx * (1 - e);
-    this.y = at.y + dy * (1 - e);
     if (zoom) this.zoom = from * (zoom / from) ** e;
+    this.x = at.x + dx * (1 - e) - this.aside.x / this.zoom;
+    this.y = at.y + dy * (1 - e) + this.aside.y / this.zoom;
     if (t === 1) Object.assign(this.trail, { dx: 0, dy: 0, zoom: null });
     return t < 1;
+  }
+
+  /** Flies over to a place. */
+  lookAt(at, now, instant, zoom = this.jumpZoom()) {
+    this.flyTo({ x: at.x - this.aside.x / zoom, y: at.y + this.aside.y / zoom, zoom }, now, instant);
+    this.looked = at;
+  }
+
+  /** Sets where on the screen whoever is looked at goes, as a panel comes or leaves, and keeps them in sight. */
+  shift(aside, now, instant) {
+    if (aside.x === this.aside.x && aside.y === this.aside.y) return;
+    this.aside = aside;
+    if (this.trail) Object.assign(this.trail, this.#away(this.trail), { from: this.zoom, start: now });
+    else if (this.looked) this.lookAt(this.looked, now, instant, this.tween?.to.zoom ?? this.zoom);
+  }
+
+  /** How far the view is from having `at` in its place. */
+  #away(at) {
+    return { dx: this.x + this.aside.x / this.zoom - at.x, dy: this.y - this.aside.y / this.zoom - at.y };
   }
 
   /** Stops following and stays where it is. */

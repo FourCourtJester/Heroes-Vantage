@@ -122,7 +122,19 @@ function act(start, from, until, { commands, pace, route, walls }, haste = 1) {
   return { points, rides, walked, x, y, goal, riding, mounting, busy, rested };
 }
 
-/** The loop a hearthstone finished in (a, b), if that is how the hero got home. */
+/**
+ * The loop at which a hearthstone in (a, b) would have finished: one that was started with time to
+ * spare, and that no other order broke off. Whoever is hit instead gives one at once.
+ */
+function hearthBy(a, b, commands) {
+  for (let i = firstFrom(commands, b.loop) - 1; i >= 0 && commands[i].loop > a.loop; i--) {
+    const end = commands[i].loop + HEARTH_LOOPS;
+    if (commands[i].kind === 'hearth' && end < Math.min(b.loop, commands[i + 1]?.loop ?? Infinity)) return end;
+  }
+  return null;
+}
+
+/** The loop a hearthstone finished in (a, b), if the hero was seen at home right after. */
 function hearthLoop(a, b, commands, hall) {
   if (!hall || dist(b, hall) > HALL_RADIUS || dist(a, hall) < HALL_RADIUS * 2) return null;
   for (let i = firstFrom(commands, b.loop) - 1; i >= 0; i--) {
@@ -147,7 +159,8 @@ function hearthLoop(a, b, commands, hall) {
  * @param shafts   from pairShafts, where the battleground has a second floor
  * @param gates    the loop at which the gates open; nobody leaves the hall before it
  * @returns track: Float32Array of x, y pairs, one per STEP loops, NaN before the first
- *   anchor; rides: [[from, to], ...] loops spent mounted
+ *   anchor; rides: [[from, to], ...] loops spent mounted; homes: the loops at which
+ *   a hearthstone got them home
  */
 export function buildTrack(hero, loops) {
   const { deaths = [], hall = null, pace = USUAL, route = null, walls = null, shafts = [], gates = 0 } = hero;
@@ -157,6 +170,7 @@ export function buildTrack(hero, loops) {
   const count = Math.floor(loops / STEP) + 1;
   const track = new Float32Array(count * 2).fill(NaN);
   const rides = [];
+  const homes = [];
   const put = (loop, x, y) => {
     const i = Math.floor(loop / STEP);
     if (i >= 0 && i < count) {
@@ -172,6 +186,18 @@ export function buildTrack(hero, loops) {
   const keep = (run) => {
     for (let k = 0; k < run.points.length; k += 3) put(run.points[k], run.points[k + 1], run.points[k + 2]);
     addRides(rides, run.rides);
+    return run;
+  };
+
+  /** Follows the orders from where the hero is up to `b`, at the pace that ends nearest to it. */
+  const follow = (from, loop, b) => {
+    let run = null;
+    for (const haste of HASTES) {
+      const tried = act(from, loop, b.loop, orders, haste);
+      const error = dist(tried, b);
+      const doubt = error + HASTE_DOUBT * Math.abs(Math.log(haste)) * Math.max(tried.walked, 6);
+      if (!run || doubt < run.doubt) run = Object.assign(tried, { error, doubt });
+    }
     return run;
   };
 
@@ -197,9 +223,14 @@ export function buildTrack(hero, loops) {
 
     let start = a;
     let startLoop = a.loop;
-    const home = hearthLoop(a, b, commands, hall);
+    const seen = hearthLoop(a, b, commands, hall);
+    const maybe = seen === null && hall && dist(a, hall) >= HALL_RADIUS * 2 ? hearthBy(a, b, commands) : null;
+    // Seen out in the field again: it went through if the way on foot is far off and the way from the hall is not.
+    const fits = maybe !== null && follow({ x: hall.x, y: hall.y }, maybe, b).error + ASTRAY < follow(now, a.loop, b).error;
+    const home = fits ? maybe : seen;
     const gap = dist(a, b);
     if (home !== null) {
+      homes.push(Math.round(home));
       if (home > a.loop) keep(act(now, a.loop, home - 1, orders));
       start = hall;
       startLoop = home;
@@ -209,13 +240,7 @@ export function buildTrack(hero, loops) {
       continue;
     }
 
-    let run = null;
-    for (const haste of HASTES) {
-      const tried = act(now, startLoop, b.loop, orders, haste);
-      const error = dist(tried, b);
-      const doubt = error + HASTE_DOUBT * Math.abs(Math.log(haste)) * Math.max(tried.walked, 6);
-      if (!run || doubt < run.doubt) run = Object.assign(tried, { error, doubt });
-    }
+    const run = follow(now, startLoop, b);
     const span = b.loop - startLoop || 1;
     // Commands that lead further away than standing still belong to something else the
     // player controls, or were refused. Ignore them for this stretch.
@@ -237,7 +262,7 @@ export function buildTrack(hero, loops) {
     addRides(rides, run.rides);
     now = believed ? run : { ...run, goal: now.goal };
   }
-  return { track, rides };
+  return { track, rides, homes };
 }
 
 /** Easing the error can take a hero through a wall: takes them round it, or at least out of it. */

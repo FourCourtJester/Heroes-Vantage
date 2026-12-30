@@ -1,7 +1,7 @@
 // Works out which of a player's abilities is their heroic. The replay numbers abilities but
 // does not name them; it does say when each talent was picked, and the fourth is the heroic.
 import { LOOPS_PER_SECOND } from './constants.js';
-import { CHANGES, COOLDOWNS } from './cooldowns.js';
+import { BASICS, CHANGES, COOLDOWNS } from './cooldowns.js';
 
 /** Presses closer together than this are one use: recasts, charges, a second try. */
 export const ONE_USE = 5 * LOOPS_PER_SECOND;
@@ -12,6 +12,7 @@ const SLOW = 60 * LOOPS_PER_SECOND; // a usual wait between uses of a heroic
 const PULSE_BOMB = 'TracerPulseBomb'; // the one heroic that is not a talent
 const PULSE_SECONDS = 30; // it fills up by dealing damage, which takes longer than this
 const HASTY = 0.5; // the least part of a heroic's cooldown that must lie between two uses of it
+const DOUBTFUL = 0.5; // the part of its uses that may come before an ability should be ready
 const STRAY = [40 * LOOPS_PER_SECOND, 400 * LOOPS_PER_SECOND]; // the wait expected of a far number
 
 /** Which talent is the heroic. */
@@ -95,10 +96,11 @@ export function takenHeroic(talents) {
   return talents[pickOf(talents[0]?.name)] ?? null;
 }
 
-/** What the game has this heroic at by `loop`, talents counted. Null if it is always at work. */
+/** What the game has this ability at by `loop`, talents counted. Null if it is always at work. */
 function termsAt({ name }, talents, loop) {
-  if (!COOLDOWNS[name]) return null;
-  let [seconds, holds = 1, first = 1] = COOLDOWNS[name];
+  const terms = COOLDOWNS[name] ?? BASICS[name];
+  if (!terms) return null;
+  let [seconds, holds = 1, first = 1] = terms;
   for (const talent of talents) {
     const change = talent.loop <= loop && CHANGES[talent.name]?.[name];
     if (!change) continue;
@@ -109,11 +111,12 @@ function termsAt({ name }, talents, loop) {
 }
 
 /**
- * When a heroic was used up. The replay does not say when one is ready again, so that goes by
+ * When an ability was used up. The replay does not say when one is ready again, so that goes by
  * the game's own cooldown; but whatever cut it short, the next use proves that it was ready.
- * @param taken from `takenHeroic`
+ * @param taken from `takenHeroic`, or {name, loop} of any other ability
  * @param uses the casts of it, sorted; a use soon after another is marked `again`
- * @returns [{loop, until, sure}], `sure` being false when it may take longer than `until`,
+ * @returns [{loop, until, sure, early?}], `sure` being false when it may take longer than `until`,
+ *   and `early` true where the next use came before its time,
  *   or null for one that is always at work
  */
 export function spentTimes(taken, talents, uses) {
@@ -135,7 +138,7 @@ export function spentTimes(taken, talents, uses) {
       next = ready < holds ? next + wait : Infinity;
     }
     if (!ready) {
-      spent.at(-1).until = loop;
+      Object.assign(spent.at(-1), { until: loop, early: true });
       ready = 1;
       next = Infinity;
     }
@@ -144,4 +147,22 @@ export function spentTimes(taken, talents, uses) {
     if (!ready) spent.push({ loop, until: next, sure: true });
   }
   return spent;
+}
+
+/**
+ * The basic abilities and talents a player used in the match, and when each was used up, as
+ * `spentTimes` has it. Whatever is mostly used again before its cooldown is over has one that
+ * goes by something else, so nothing is said about it.
+ * @param uses their casts, sorted, each with the game's id for the ability where that is known
+ * @param given the talent an ability comes from, by the ability's id
+ * @returns [{id, loop, uses, spent}] in the order first used, `loop` being when they had it
+ */
+export function findKit(uses, talents, given) {
+  const kit = Map.groupBy(uses.filter((u) => u.ability && !u.heroic && !u.again), (u) => u.ability);
+  return [...kit].map(([id, own]) => {
+    const loop = talents.find((t) => t.name === given[id])?.loop ?? 0;
+    const spent = spentTimes({ name: id, loop }, talents, own);
+    const early = spent?.filter((s) => s.early).length;
+    return { id, loop, uses: own.map((u) => ({ loop: u.loop })), spent: early > spent?.length * DOUBTFUL ? null : spent };
+  });
 }

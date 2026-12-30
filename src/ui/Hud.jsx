@@ -10,6 +10,7 @@ import Briefing from './Goals.jsx';
 import Help from './Help.jsx';
 import ReplayBox from './ReplayBox.jsx';
 import Scoreboard from './Scoreboard.jsx';
+import Selected from './Selected.jsx';
 import TopBar from './TopBar.jsx';
 
 /** What the viewer should know about how well this replay could be read. */
@@ -56,6 +57,7 @@ export default function Hud({ model, art }) {
       {scores && <Scoreboard model={model} art={art} />}
       <ReplayBox model={model} />
       <Notice model={model} />
+      {!scores && <Selected model={model} art={art} />}
       {!scores && <About model={model} />}
       {help && <Help map={model.map} />}
     </div>

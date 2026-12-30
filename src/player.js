@@ -21,6 +21,8 @@ export const RATES = [0.5, 1, 2, 4, 8, 16];
 const SKIP = 10 * LOOPS_PER_SECOND;
 const IDLE_MS = 2800;
 const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
+const LEAD = 2 * LOOPS_PER_SECOND;
+const SMALL = '(max-height: 500px), (max-width: 760px)';
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
 
 class Player {
@@ -52,6 +54,8 @@ class Player {
     sort: null, // {key, up}: the column it is sorted by, or null for team by team
     help: false, // the help is up
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
+    paneUp: (recall('pane') ?? (matchMedia(SMALL).matches ? 'down' : 'up')) !== 'down', // the panel on whoever is picked shows more than who it is
+    page: 'overview', // which of its pages is open; 'log' is the other
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
   };
 
@@ -292,6 +296,12 @@ class Player {
     this.redraw();
   }
 
+  /** Shows how something came about: that very moment, or with the match running what led up to it. */
+  relive(loop, body) {
+    this.seek(this.state.playing ? loop - LEAD : loop);
+    if (body) this.goTo(body);
+  }
+
   skip(times) {
     this.seek(this.time + times * SKIP);
   }
@@ -344,6 +354,16 @@ class Player {
     this.redraw();
   };
 
+  togglePane(paneUp = !this.state.paneUp) {
+    remember('pane', paneUp ? 'up' : 'down');
+    this.set({ paneUp });
+  }
+
+  openPage(page) {
+    this.togglePane(true);
+    this.set({ page });
+  }
+
   /** Brings the replay box up, or puts it away until it is wanted again. */
   toggleBox() {
     const boxUp = !this.state.boxUp;
@@ -370,7 +390,8 @@ class Player {
   /** Marks one hero to stand out in a crowd, or none. */
   #pick(picked) {
     this.map.picked = picked;
-    this.set({ picked });
+    const { about } = this.state;
+    this.set({ picked, about: about?.pinned ? null : about });
   }
 
   /** Where a hero body is, or lies, or will first appear. */
@@ -385,7 +406,18 @@ class Player {
     this.#pick(body);
     const at = this.#placeOf(body);
     if (this.state.following) this.camera.release(); // to glide over to someone new
-    else if (at) this.#flyTo({ x: at.x, y: at.y, zoom: this.camera.jumpZoom() });
+    else if (at) this.camera.lookAt(at, performance.now(), this.calm.matches);
+    this.redraw();
+  }
+
+  /** On a phone whoever is picked goes beside the panel, `room` being where that is, or null without one. */
+  cover(room) {
+    const { width, height, inset } = this.camera;
+    const aside = { x: 0, y: 0 };
+    if (room && this.low) aside.x = (room.right - inset.side) / 2;
+    else if (room && room.width > width * 0.8) aside.y = (inset.top + room.top - height) / 2;
+    this.camera.shift(aside, performance.now(), this.calm.matches);
+    this.redraw();
   }
 
   /** Of a hero with several bodies, the first that is alive. */
