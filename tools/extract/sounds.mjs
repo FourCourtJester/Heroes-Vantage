@@ -70,6 +70,13 @@ export async function shrink(data, to, { voice }) {
   }
 }
 
+/** How loud a sound is as a whole, in LUFS, or null. The page evens the music out by it. */
+export async function loudnessOf(path) {
+  const { stderr } = await run(await ffmpeg(), ['-hide_banner', '-nostats', '-i', path, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-']);
+  const loudness = Number(/^\s*I:\s*(-?[\d.]+) LUFS/m.exec(stderr)?.[1] ?? NaN);
+  return Number.isFinite(loudness) ? loudness : null;
+}
+
 /** The program that makes them small: the package's, or else the computer's own. */
 const ffmpeg = () => import('ffmpeg-static').then((it) => it.default, () => 'ffmpeg');
 
@@ -80,12 +87,12 @@ export async function checkFfmpeg() {
 }
 
 /** Takes the sounds out of `source` into the folder `out`, with a manifest.json that says what they are. */
-export async function takeSounds({ source, out, variants = 2, say = () => {}, encode = shrink }) {
+export async function takeSounds({ source, out, variants = 2, say = () => {}, encode = shrink, measure = loudnessOf }) {
   say('Reading the lists');
   const music = await readMusic(source);
   const jobs = new Map(); // the file made -> {paths, voice, uses: what to do with its name}
   const missing = [];
-  const manifest = { version: 1, build: source.build ?? null, music: {}, lines: {} };
+  const manifest = { version: 1, build: source.build ?? null, music: {}, loudness: {}, lines: {} };
 
   const want = (name, paths, voice, use) => {
     if (!paths.length) return missing.push(name);
@@ -114,6 +121,7 @@ export async function takeSounds({ source, out, variants = 2, say = () => {}, en
   say(`Taking ${jobs.size} sounds`);
   const left = [...jobs];
   const made = new Set();
+  const loudness = new Map();
   let bytes = 0;
   const work = async () => {
     for (let job = left.shift(); job; job = left.shift()) {
@@ -125,13 +133,18 @@ export async function takeSounds({ source, out, variants = 2, say = () => {}, en
       }
       await encode(data, join(out, file), { voice });
       bytes += statSync(join(out, file)).size;
+      if (!voice) loudness.set(file, await measure(join(out, file)));
       made.add(file);
       if (made.size % 25 === 0) say(`${made.size} of ${jobs.size}`);
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, work));
   // In the order they were asked for, whichever was done first.
-  for (const [file, { uses }] of jobs) if (made.has(file)) uses.forEach((use) => use(file));
+  for (const [file, { uses }] of jobs) {
+    if (!made.has(file)) continue;
+    uses.forEach((use) => use(file));
+    if (loudness.get(file) != null) manifest.loudness[file] = loudness.get(file);
+  }
   writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
   const count = (folder) => [...made].filter((file) => file.startsWith(folder)).length;
   return { manifest, missing, bytes, music: count('music'), voice: count('voice') };

@@ -96,7 +96,7 @@ node tools/extract_sounds.mjs "C:\Program Files (x86)\Heroes of the Storm"
 
 If you need Docker for the pictures, use the same command for the sounds, with `ffmpeg-static` for `sharp` and `extract_sounds.mjs` for `extract_assets.mjs`.
 
-It fills `public/sounds/`, which goes on the site once you commit it. Music makes up nearly all of its size: by a rough estimate 170 MB, with an intro and up to two tracks for each part of a match. For one track each, and about 100 MB, add `--variants 1`. A viewer only downloads what is about to play.
+It fills `public/sounds/`, which goes on the site once you commit it. Music makes up nearly all of its size: about 110 MB, with an intro and up to two tracks for each part of a match. For one track each, and about 60 MB, add `--variants 1`. The page turns the louder music down, so that it all sounds equally loud. A viewer only downloads what is about to play.
 
 Without that folder the site is silent and shows no controls for sound.
 

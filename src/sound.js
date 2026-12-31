@@ -8,6 +8,7 @@ const VERSION = 1;
 const HOME = new URL(/* @vite-ignore */ '../sounds/', import.meta.url);
 const TALK = 4; // the fastest a match can go for its voices to keep up with it
 const INTRO = 75 * LOOPS_PER_SECOND; // how far into the match the music from before the gates may last
+const EVEN = -18; // LUFS: louder music is turned down to this. Little of the game's is quieter, and a page can't turn it up
 const DUCK = 0.35; // how much of the music is left while somebody speaks
 const FADE = { swap: 2500, stop: 350, over: 4000, duck: 300 }; // ms
 
@@ -190,6 +191,12 @@ export class Sound {
     return piece;
   }
 
+  /** How much of a file's own strength is left once the music is evened out, as some of it is more than twice as loud. */
+  #evened(file) {
+    const loudness = this.#manifest.loudness?.[file];
+    return loudness > EVEN ? 10 ** ((EVEN - loudness) / 20) : 1;
+  }
+
   #next(piece) {
     const files = this.#filesOf(piece);
     if (!files.length) return null;
@@ -223,7 +230,7 @@ export class Sound {
       const on = heard && deck === front && piece;
       const time = on ? FADE.swap : !heard ? FADE.stop : piece ? FADE.swap : FADE.over;
       deck.gain = toward(deck.gain, on ? 1 : 0, elapsed / time);
-      deck.audio.volume = (music.level / 100) ** 2 * deck.gain * this.#duck;
+      deck.audio.volume = (music.level / 100) ** 2 * this.#evened(deck.file) * deck.gain * this.#duck;
       if (deck.file && deck.gain > 0) this.#start(deck);
       else if (!deck.audio.paused) deck.audio.pause();
       // What has faded for another piece is done with, and what the match has ended begins anew.

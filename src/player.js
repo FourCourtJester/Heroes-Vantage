@@ -27,7 +27,7 @@ const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
 const LEAD = 2 * LOOPS_PER_SECOND;
 const TAB = { up: 19, down: 27 }; // how far the box's tab stands out above it, and above the screen's edge
 const ROOM = 48; // between the top bar and the map, which the objective line fits into, and between the map and the tab
-const LOUD = { music: 50, voice: 80 }; // per cent, until the viewer says otherwise
+const LOUD = { music: 65, voice: 80 }; // per cent, until the viewer says otherwise
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
 
 const loudness = (what) => ({

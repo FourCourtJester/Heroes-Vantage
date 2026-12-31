@@ -76,10 +76,10 @@ const MANIFEST = {
   lines: Object.fromEntries(spoken().map((line) => [line, `voice/${line}.mp3`])),
 };
 
-function stage(model = modelOf()) {
+function stage(model = modelOf(), manifest = MANIFEST) {
   const audios = [];
   const sound = new Sound(() => (audios.push(new FakeAudio()), audios.at(-1)));
-  sound.manifest = MANIFEST;
+  sound.manifest = manifest;
   sound.begin(model);
   let time = 760;
   const settings = { rate: 1, side: null, running: true, listening: false, music: { on: true, level: 100 }, voice: { on: true, level: 100 } };
@@ -120,6 +120,15 @@ test('another level changes the music over, and the end fades it out', () => {
   go(9500, {}, 40);
   assert.deepEqual(playing(), ['c.mp3'], 'and back again');
   assert.equal(Math.max(one.volume, two.volume), 1);
+});
+
+test('loud music is turned down to the rest, and quiet music is left alone', () => {
+  const { go, one, two } = stage(modelOf(), { ...MANIFEST, loudness: { 'music/i.mp3': -20, 'music/c.mp3': -8 } });
+  go(761);
+  assert.equal(one.volume, 1);
+  go(9001, { voice: { on: false, level: 0 } }, 40);
+  const now = [one, two].find((a) => !a.paused);
+  assert.equal(now.volume.toFixed(3), (10 ** (-10 / 20)).toFixed(3));
 });
 
 test('a battleground without music of its own gets the common one', () => {
@@ -228,12 +237,14 @@ test('the sounds are taken once each, and what is missing is told', async () => 
   const out = mkdtempSync(join(tmpdir(), 'sounds-'));
   try {
     const encode = async (data, to) => writeFileSync(to, data);
-    const { missing, music, voice, bytes } = await takeSounds({ source: game(), out, encode });
+    const measure = async (path) => (path.endsWith('two.mp3') ? null : -12.5);
+    const { missing, music, voice, bytes } = await takeSounds({ source: game(), out, encode, measure });
     const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
     assert.deepEqual(manifest.music, {
       AlteracPass: { one: ['music/one.mp3', 'music/two.mp3'] },
       CursedHollow: { intro: ['music/intro.mp3'], one: ['music/one.mp3', 'music/two.mp3'] },
     });
+    assert.deepEqual(manifest.loudness, { 'music/intro.mp3': -12.5, 'music/one.mp3': -12.5 }, 'of the music alone');
     assert.deepEqual(manifest.lines, { Default_GameStart00: 'voice/default_gamestart00.mp3' });
     assert.equal(readFileSync(join(out, 'voice/default_gamestart00.mp3'), 'utf8'), 'los', 'in the language that is installed');
     assert.deepEqual([music, voice, bytes], [3, 1, 14]);
