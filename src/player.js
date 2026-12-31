@@ -404,6 +404,13 @@ class Player {
     return this.showPane(true);
   }
 
+  /** The same for the hero picked out or under the pointer. */
+  toggleInspect() {
+    const body = this.state.picked ?? this.map.heroAt(this.map.hover)?.body;
+    const player = body && this.state.model.players.find((p) => p.bodies.includes(body));
+    if (player) this.inspect(player);
+  }
+
   showPane(paneUp) {
     this.set({ paneUp });
   }

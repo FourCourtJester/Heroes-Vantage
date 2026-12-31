@@ -23,6 +23,7 @@ export const KEYS = {
   Backspace: () => player.unpick(),
   c: () => player.toggleFollow(),
   l: () => player.toggleFollow(),
+  i: () => player.toggleInspect(),
   z: () => player.stepBack(),
   Home: () => player.goHome(),
   PageUp: () => player.zoomBy(1 / 1.25),

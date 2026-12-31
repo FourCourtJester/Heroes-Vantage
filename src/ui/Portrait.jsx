@@ -143,6 +143,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
       {up === 'player' && <PlayerCard {...card} hotkey={seat > 10 ? null : seat % 10} missing={missing} hint={t(followed ? 'follow.stop' : 'follow.start')} />}
       <IconButton
         label="inspect"
+        hotkey={picked ? 'I' : null}
         aria-pressed={open}
         className={`inspect absolute -top-[3px] -left-[2px] z-2 grid size-6 cursor-pointer place-items-center rounded-full border border-edge ${open ? 'bg-white text-ink' : 'bg-solid text-text hover:bg-white hover:text-ink'} ${picked ? '' : 'invisible group-focus-within:visible group-hover:visible'}`}
         onClick={() => viewer.inspect(player)}

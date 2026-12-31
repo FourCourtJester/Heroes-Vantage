@@ -16,7 +16,7 @@ export const SECTIONS = [
     title: 'help.heroes',
     rows: [
       { say: ['help.pick'], how: 'help.click' },
-      { say: ['inspect'], icons: ['glass'] },
+      { say: ['inspect'], icons: ['glass'], keys: ['i'] },
       { say: ['help.follow'], how: 'help.twice', keys: ['l', 'c'] },
       { say: ['help.watch'], keys: ['1', '…', '9', '0'] },
       { say: ['help.all'], keys: ['e'] },
