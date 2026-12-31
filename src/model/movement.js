@@ -20,6 +20,7 @@ const TELEPORT = 8 / LOOPS_PER_SECOND; // faster than any mount
 const TELEPORT_MIN = 15;
 const HEARTH_LOOPS = 104;
 const HALL_RADIUS = 22;
+const HOMEWARD = 16; // how far off the way from the hall may end for a hearthstone nobody broke off
 const ASTRAY = 12; // someone told to go inside a wall goes to the open spot nearest it
 const HASTY = (10 / LOOPS_PER_SECOND) * STEP; // the most a hero is hurried round a wall in one sample
 const NUDGE = 4; // how far a hero found inside a wall is moved out of it
@@ -124,11 +125,12 @@ function act(start, from, until, { commands, pace, route, walls }, haste = 1) {
 
 /**
  * The loop at which a hearthstone in (a, b) would have finished: one that was started with time to
- * spare, and that no other order broke off. Whoever is hit instead gives one at once.
+ * spare, and that neither a hit nor another order broke off. Whoever is hit unseen gives an order at once.
  */
 function hearthBy(a, b, commands) {
-  for (let i = firstFrom(commands, b.loop) - 1; i >= 0 && commands[i].loop > a.loop; i--) {
+  for (let i = firstFrom(commands, b.loop) - 1; i >= 0; i--) {
     const end = commands[i].loop + HEARTH_LOOPS;
+    if (end <= a.loop || (a.struck && commands[i].loop < a.loop)) return null;
     if (commands[i].kind === 'hearth' && end < Math.min(b.loop, commands[i + 1]?.loop ?? Infinity)) return end;
   }
   return null;
@@ -160,7 +162,7 @@ function hearthLoop(a, b, commands, hall) {
  * @param gates    the loop at which the gates open; nobody leaves the hall before it
  * @returns track: Float32Array of x, y pairs, one per STEP loops, NaN before the first
  *   anchor; rides: [[from, to], ...] loops spent mounted; homes: the loops at which
- *   a hearthstone got them home
+ *   a hearthstone got them home; hearths: [[from, to], ...] loops spent calling on it
  */
 export function buildTrack(hero, loops) {
   const { deaths = [], hall = null, pace = USUAL, route = null, walls = null, shafts = [], gates = 0 } = hero;
@@ -225,8 +227,10 @@ export function buildTrack(hero, loops) {
     let startLoop = a.loop;
     const seen = hearthLoop(a, b, commands, hall);
     const maybe = seen === null && hall && dist(a, hall) >= HALL_RADIUS * 2 ? hearthBy(a, b, commands) : null;
-    // Seen out in the field again: it went through if the way on foot is far off and the way from the hall is not.
-    const fits = maybe !== null && follow({ x: hall.x, y: hall.y }, maybe, b).error + ASTRAY < follow(now, a.loop, b).error;
+    // Seen out in the field again: it went through if the orders since lead there from the hall, or
+    // at least much nearer than on foot.
+    const fits = maybe !== null
+      && follow({ x: hall.x, y: hall.y }, maybe, b).error <= Math.max(HOMEWARD, follow(now, a.loop, b).error - ASTRAY);
     const home = fits ? maybe : seen;
     const gap = dist(a, b);
     if (home !== null) {
@@ -262,7 +266,7 @@ export function buildTrack(hero, loops) {
     addRides(rides, run.rides);
     now = believed ? run : { ...run, goal: now.goal };
   }
-  return { track, rides, homes };
+  return { track, rides, homes, hearths: hearthsOf({ anchors, commands, homes, deaths, hall, track }) };
 }
 
 /** Easing the error can take a hero through a wall: takes them round it, or at least out of it. */
@@ -298,6 +302,30 @@ function stroll(a, b, route) {
     return { x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f };
   };
   return { at, length: until.at(-1) };
+}
+
+/**
+ * The spans [[from, to], ...] a hero spends calling on their hearthstone: until it takes them home,
+ * or until an order, a hit or their death breaks it off. Whoever is home already has no use for it.
+ */
+function hearthsOf({ anchors, commands, homes, deaths, hall, track }) {
+  const spans = [];
+  commands.forEach(({ loop, kind }, i) => {
+    if (kind !== 'hearth' || deaths.some((d) => d.loop <= loop && loop < d.until)) return;
+    const k = Math.floor(loop / STEP) * 2;
+    if (hall && dist({ x: track[k], y: track[k + 1] }, hall) < HALL_RADIUS) return;
+    let to = homes.find((home) => home > loop && Math.abs(loop + HEARTH_LOOPS - home) <= STEP);
+    if (to === undefined) {
+      const order = commands.slice(i + 1).find((c) => c.kind !== 'hearth' && !c.pet);
+      const hit = anchors.find((a) => a.struck && a.loop > loop);
+      const death = deaths.find((d) => d.loop > loop);
+      to = Math.min(loop + HEARTH_LOOPS, ...[order, hit, death].map((end) => end?.loop ?? Infinity));
+    }
+    const last = spans.at(-1);
+    if (last && loop <= last[1]) last[1] = Math.max(last[1], to);
+    else if (to > loop) spans.push([loop, to]);
+  });
+  return spans;
 }
 
 function addRides(rides, loops) {

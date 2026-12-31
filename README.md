@@ -98,7 +98,7 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | Go to a hero and see only what their team sees | | 1 to 9, and 0 for the tenth |
 | See everything, with nobody picked out | | E |
 | Go to a hero and pick them out | Click their marker, their portrait or their line on the scoreboard | |
-| Open a hero's panel, or close it | Magnifying glass on their portrait | |
+| Open a hero's panel, or close it | Magnifying glass on their portrait. While it is open, it moves along to the next hero you click | |
 | Follow a hero | Double-click their marker, their portrait or their line on the scoreboard | L or C |
 | Stop following | Drag the map | L or C again |
 | Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
@@ -142,6 +142,10 @@ On a phone, hold it sideways for the largest map: the teams then stand on either
 
 While a replay opens, you see the name of its battleground, over the game's own loading-screen painting if you have [its pictures](#use-the-games-own-pictures).
 
+The same painting, dimmed and blurred, lies behind the map during the match.
+
+When a core falls, the winners are announced across the screen. A few seconds later, the scoreboard opens with how the match ended. Close it to look at the map, or go back in the match and it goes away by itself.
+
 The viewer starts in your browser's language if the game has it, and remembers the one you choose.
 
 Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the keyboard. From there Tab moves between them as usual. Esc also closes the scoreboard.
@@ -153,6 +157,7 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Haunted Mines.** Heroes change floors at the nearest ladders, and orders given for the other floor are left out. The shafts light up while the mines are open, white dots are the undead inside, and each skull lies on the map until it is taken. The replay doesn't say which team took it, only what each had in the end, so the skull score appears once the mines have closed.
 - **Misha.** Rexxar's bear is recorded as seldom as he is. In between, the viewer moves her by the game's own rules: she keeps to his heels and joins in on what he attacks, and when he sends her somewhere she waits or fights there until he calls her back or gets too far away. She can't be selected.
 - **Mounts.** A horseshoe badge marks a mounted hero. Mounting up is recorded, but getting off is not. The viewer ends a ride when the hero attacks, uses an ability, is targeted by an enemy, dies or stands still for five seconds.
+- **Hearthstones.** A house badge takes the horseshoe's place while a hero calls the hearthstone. The button press is recorded, but not whether the call went through. The sign stays until the hero is home, or until an order, a death or an attack that shows in the replay breaks it off.
 - **Abilities.** When a player uses an ability, a ring leaves their hero and a streak runs towards where they pointed. Replays record the button press and the aim, not whether it hit. Above 4× speed these are left out, except for heroics.
 - **Which ability it was.** The icon of the ability shows on the hero's marker for a moment, and a heroic's icon is larger, with a violet rim. Rest the pointer on an icon to read what the ability is called and what it does. Without the game's pictures, a badge shows the ability's key instead, a star for a heroic, or a diamond for an ability without a key. Replays give only a number for each ability, and the numbers change with every patch, so `abilities.json` lists what they mean in each version of the game. In the test replays about nineteen uses in twenty get a name. The rest are mostly parts of an ability the game doesn't show either, and an ability the viewer isn't sure of stays unnamed.
 - **What abilities do.** The descriptions are the game's own, in all 12 languages, with the numbers for the hero's level at that moment. They are the current patch's figures for the ability itself: talents that change it aren't counted, and an old replay may have been played with others.

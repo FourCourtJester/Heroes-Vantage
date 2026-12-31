@@ -24,6 +24,20 @@
   --font-tight: 'Saira Condensed', sans-serif; /* where there is no room for Metronic */
   --animate-appear: appear 0.4s;
   @keyframes appear { from { opacity: 0; } }
+  /* The victory: the crest lands, a band runs out from it and the words come up on that. */
+  --animate-land: land 0.5s cubic-bezier(0.3, 0, 0.5, 1) both;
+  @keyframes land { from { opacity: 0; transform: scale(3.4); } 70% { opacity: 1; transform: scale(0.9); } }
+  --animate-burst: burst 0.8s ease-out 0.35s;
+  @keyframes burst { from { opacity: 1; } to { opacity: 0; transform: scale(5); } }
+  --animate-dawn: dawn 1.6s ease-out 0.35s both;
+  @keyframes dawn { from { opacity: 0; } 15% { opacity: 1; background-color: rgb(255 255 255 / 0.3); } }
+  --animate-unroll: unroll 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both;
+  @keyframes unroll { from { opacity: 0; transform: scaleX(0); } }
+  --animate-spread: spread 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s both;
+  @keyframes spread { from { opacity: 0; letter-spacing: 0.5em; transform: scale(1.12); } }
+  --animate-late: appear 0.6s 1.3s both;
+  --animate-rays: appear 1s 0.45s both, turn 40s linear infinite;
+  @keyframes turn { to { transform: rotate(1turn); } }
 }
 
 /* Whose it is: `blue`, `red` or `neutral` on an element colours all within it. */
@@ -58,6 +72,8 @@
 @utility hexagon-rim { clip-path: polygon(evenodd, 50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%, 50% 0, 50% 6%, 6% 28%, 6% 72%, 50% 94%, 94% 72%, 94% 28%, 50% 6%); }
 /* Both lower corners cut, by --cut. */
 @utility cut-below { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+/* Light around the winners' crest. */
+@utility rays { background: repeating-conic-gradient(color-mix(in srgb, var(--team) 70%, #fff) 0 7deg, transparent 13deg 22deg, color-mix(in srgb, var(--team) 70%, #fff) 30deg); mask: radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent); }
 @utility point-right { clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 50%, calc(100% - 15px) 100%, 0 100%); }
 @utility point-left { clip-path: polygon(15px 0, 100% 0, 100% 100%, 15px 100%, 0 50%); }
 @utility long-hexagon { clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); }

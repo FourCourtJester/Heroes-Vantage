@@ -1,7 +1,7 @@
 // The scoreboard, set out like the one in the game: a line for each player and a column for each
 // count. A click on a column's head sorts by it. A second page has the talents each player picked.
 // Both follow the match, or with `final` show how it ended. Talents still to come are dim.
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useFinal, usePlayer, useShown } from '../hooks.js';
 import { BLUE, RED, SIDES } from '../model/constants.js';
 import { clockText, deathAt, killsAt, levelAt, picksAt, scoreAt, TALENTS } from '../model/moment.js';
@@ -9,7 +9,7 @@ import { COLUMNS, LATE } from '../model/score.js';
 import { player as viewer } from '../player.js';
 import { heroName, t } from '../text.js';
 import { monograms } from '../view/monogram.js';
-import { seated } from '../view/names.js';
+import { headline, seated } from '../view/names.js';
 import { bests, nextSort, ranked } from '../view/tally.js';
 import { Emblem, Icon } from './icons.jsx';
 import { hues, painted } from './likeness.js';
@@ -284,6 +284,18 @@ function Overview() {
   );
 }
 
+/** Who won, over the lines, once that is known. */
+function Winner({ model }) {
+  const last = useMemo(() => model.events.find((e) => e.type === 'core') ?? null, [model]);
+  const over = useShown(model, (loop) => loop >= model.over);
+  if (!last || !over) return null;
+  return (
+    <strong className={`winner ${SIDES[last.team]} absolute top-0 left-1/2 z-3 flex h-7 -translate-x-1/2 items-center text-[17px] font-bold whitespace-nowrap uppercase ${PALE} [text-shadow:0_0_12px_var(--team)] upright:hidden sideways:h-5 sideways:text-[13px]`}>
+      {headline(last, model.players)}
+    </strong>
+  );
+}
+
 /** The pages of the scoreboard, across its lower edge. */
 function Tabs({ sheets, sheet }) {
   return (
@@ -322,6 +334,7 @@ export default function Scoreboard({ model, art }) {
         <Talents {...page} open={sheet === 'talents'} />
       </div>
       <Foot model={model} />
+      <Winner model={model} />
       {spoilers && <Overview />}
       <Tabs sheets={sheets} sheet={sheet} />
       <button

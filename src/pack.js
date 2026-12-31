@@ -133,13 +133,14 @@ export async function artFor(pack, model) {
   if (!pack) return null;
   const { minimap, misha, players } = wanted(pack.manifest, model);
   const named = async (files) => Object.fromEntries(await Promise.all(Object.entries(files).map(async ([id, file]) => [id, await load(file)])));
-  const [ground, bear, ...faces] = await Promise.all([
+  const [ground, painting, bear, ...faces] = await Promise.all([
     load(minimap?.file),
+    paintingFor(pack, model.map),
     load(misha),
     ...players.map(async ({ face, bodies, heroic, abilities, talents }) => ({
       face: await load(face), bodies: await Promise.all(bodies.map(load)), heroic: await load(heroic),
       abilities: await named(abilities), talents: await named(talents),
     })),
   ]);
-  return { ground: ground && { image: ground, ...minimap }, misha: bear, players: faces };
+  return { ground: ground && { image: ground, ...minimap }, painting, misha: bear, players: faces };
 }

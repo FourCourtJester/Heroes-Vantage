@@ -276,7 +276,7 @@
   "help.peek": "Toute la carte, puis retour",
   "help.side": "Voir ce que voit une équipe",
   "help.card": "Placez le pointeur sur un portrait, un bâtiment, un camp ou un objectif pour en savoir plus.",
-  "help.panel": "Cliquez sur un héros ou un élément de la carte pour ouvrir son panneau. Dans le journal d’un héros, cliquez sur une entrée pour aller à ce moment.",
+  "help.panel": "Cliquez sur la loupe d’un portrait pour ouvrir le panneau du héros. Dans le journal, cliquez sur une entrée pour aller à ce moment.",
   "help.ability": "L’icône sur un héros est la capacité qu’il vient d’utiliser. Placez le pointeur dessus pour lire son effet.",
   "help.heroic": "L’insigne d’un portrait est la capacité héroïque : claire si elle est prête, sinon sombre avec les secondes restantes.",
   "help.danger": "Ce qui bat en orange est sur le point de tomber.",

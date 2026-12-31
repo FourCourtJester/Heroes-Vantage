@@ -133,7 +133,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
           <Heroic picture={pictures?.heroic} state={heroic} wait={cooldown} onPointerEnter={ask('heroic')} onPointerLeave={ask('player')} />
         </span>
         <span
-          className={`name mt-1 block truncate px-0.5 font-head text-[clamp(11px,1vw,14px)] leading-[1.1] font-semibold upright:font-tight sideways:m-0 sideways:min-w-0 sideways:p-0 sideways:text-[12px] ${picked ? 'bg-white text-ink' : `text-shadow-[0_1px_3px_#000,0_0_6px_#000] ${dead ? 'text-quiet' : ''}`}`}
+          className={`name mt-1 block truncate px-0.5 font-head text-[clamp(11px,1vw,14px)] leading-[1.1] font-semibold upright:font-tight sideways:m-0 sideways:min-w-0 sideways:p-0 sideways:text-[12px] text-shadow-[0_1px_3px_#000,0_0_6px_#000] ${dead && !picked ? 'text-quiet' : ''}`}
           translate={theirs ? 'no' : undefined}
         >
           {name}

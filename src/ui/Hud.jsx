@@ -4,7 +4,7 @@ import { usePart, usePlayer } from '../hooks.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
 import About from './About.jsx';
-import Alerts from './Alerts.jsx';
+import Alerts, { Victory } from './Alerts.jsx';
 import Feed from './Feed.jsx';
 import Briefing from './Goals.jsx';
 import Help from './Help.jsx';
@@ -55,6 +55,7 @@ export default function Hud({ model, art }) {
       <TopBar model={model} art={art} covered={scores} />
       <Alerts model={model} covered={scores} />
       <Feed model={model} covered={scores} />
+      <Victory model={model} covered={scores} />
       {!scores && <Briefing model={model} />}
       {scores && <Scoreboard model={model} art={art} />}
       <ReplayBox model={model} />

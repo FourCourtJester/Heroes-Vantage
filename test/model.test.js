@@ -333,7 +333,7 @@ test('each Viking follows the orders given while he was selected, or his vehicle
 });
 
 test('Gall goes wherever his own Cho goes', () => {
-  const player = (heroId, team) => ({ heroId, team, bodies: [{ label: heroId, fixes: [heroId, team], track: [team], rides: [], homes: [] }] });
+  const player = (heroId, team) => ({ heroId, team, bodies: [{ label: heroId, fixes: [heroId, team], track: [team], rides: [], homes: [], hearths: [] }] });
   const players = [player('Cho', 1), player('Gall', 0), player('Cho', 0)];
   carryGall(players);
   assert.deepEqual(players[1].bodies[0], { ...players[2].bodies[0], label: 'Gall' });

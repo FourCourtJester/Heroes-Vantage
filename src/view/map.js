@@ -3,11 +3,12 @@ import { aboutAt, coreAt } from '../model/about.js';
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
 import { clamp } from '../model/maths.js';
 import {
-  campUp, doom, heroesAt, nextDeath, pathAt, recent, ridingAt, teamAt, trackAt, warning,
+  campUp, doom, during, heroesAt, nextDeath, pathAt, recent, teamAt, trackAt, warning,
 } from '../model/moment.js';
 import { clarity, eyesAt } from '../model/sight.js';
 import { siegeAt } from '../model/siege.js';
 import { spottedAt, veil } from '../model/stealth.js';
+import { backdropOf } from './backdrop.js';
 import { nudges, placeLabels } from './crowd.js';
 import { PATHS } from './emblems.js';
 import { HEROIC, OMEN, TAU, burst, circle, crosshair, nova, omen, streak } from './effects.js';
@@ -56,6 +57,7 @@ export class MapView {
     this.picked = null;
     const { image, scale, left, top } = art?.ground ?? { image: canvasOf(ground), scale: ground.scale, left: 0, top: model.size.h };
     this.ground = image;
+    this.backdrop = backdropOf(art?.painting, VOID);
     this.scale = scale; // dots to a map cell
     this.corner = [left, top];
     this.faces = art?.players.map((p) => p.bodies) ?? null;
@@ -83,6 +85,7 @@ export class MapView {
     ctx.fillRect(0, 0, camera.width, camera.height);
     ctx.lineJoin = 'round';
     ctx.imageSmoothingQuality = 'high';
+    if (this.backdrop) fill(ctx, this.backdrop, camera.width, camera.height);
     const [left, top] = camera.toScreen(...this.corner);
     const k = camera.zoom / this.scale;
     ctx.drawImage(this.ground, left, top, this.ground.width * k, this.ground.height * k);
@@ -379,7 +382,7 @@ export class MapView {
         }
       } else {
         // Wide enough to show round the marker of the hero riding it.
-        const r = this.size(2.9, 14, 34) * (ridingAt(u.ridden, loop) ? 1.6 : 1);
+        const r = this.size(2.9, 14, 34) * (during(u.ridden, loop) ? 1.6 : 1);
         this.marks.push({ x, y, r, thing: u, edge: EDGES.titan });
         EDGES.titan(ctx, x, y, r);
         ctx.fillStyle = team === null ? '#4a3510' : TEAM_DEEP[team];
@@ -707,11 +710,11 @@ export class MapView {
       ctx.textBaseline = 'middle';
       ctx.fillText(h.body.label ? t(h.body.label).slice(0, 3) : this.names[h.player.index], h.sx, h.sy + r * 0.06, r * 1.7);
     }
-    if (h.riding) this.saddle(h.sx + r * 0.82, h.sy + r * 0.78, Math.max(6.5, r * 0.48), c);
+    if (h.hearthing || h.riding) this.badge(h.hearthing ? 'hearth' : 'mount', h.sx + r * 0.82, h.sy + r * 0.78, Math.max(6.5, r * 0.48), c);
   }
 
-  /** A horseshoe badge: this hero is mounted. */
-  saddle(x, y, r, c) {
+  /** A badge on a hero: a horseshoe while mounted, a house while their hearthstone takes them home. */
+  badge(kind, x, y, r, c) {
     const { ctx } = this;
     circle(ctx, x, y, r);
     ctx.fillStyle = '#120d24';
@@ -719,6 +722,12 @@ export class MapView {
     ctx.lineWidth = Math.max(1.2, r * 0.16);
     ctx.strokeStyle = c;
     ctx.stroke();
+    if (kind === 'hearth') {
+      ctx.fillStyle = ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 0.2;
+      emblem(ctx, 'hearth', x, y - r * 0.04, r * 0.66);
+      return;
+    }
     ctx.beginPath();
     ctx.moveTo(x - r * 0.34, y + r * 0.5);
     ctx.bezierCurveTo(x - r * 0.85, y - r * 0.75, x + r * 0.85, y - r * 0.75, x + r * 0.34, y + r * 0.5);
@@ -819,6 +828,12 @@ function badge(ctx, image, x, y, r, colour, instead) {
   ctx.lineWidth = Math.max(1.5, r * 0.16);
   ctx.strokeStyle = colour;
   ctx.stroke();
+}
+
+/** A picture over the whole screen, whatever its shape. */
+function fill(ctx, image, width, height) {
+  const k = Math.max(width / image.width, height / image.height);
+  ctx.drawImage(image, (width - image.width * k) / 2, (height - image.height * k) / 2, image.width * k, image.height * k);
 }
 
 const shapes = {};

@@ -276,7 +276,7 @@
   "help.peek": "Ganze Karte, dann wieder zurück",
   "help.side": "Sehen, was ein Team sieht",
   "help.card": "Zeige auf ein Porträt, ein Gebäude, ein Lager oder ein Ziel, um mehr zu erfahren.",
-  "help.panel": "Klicke auf einen Helden oder etwas auf der Karte, um sein Fenster zu öffnen. Ein Klick auf einen Eintrag im Verlauf eines Helden springt zu diesem Moment.",
+  "help.panel": "Klicke auf die Lupe an einem Porträt, um das Fenster des Helden zu öffnen. Ein Klick auf einen Eintrag im Verlauf springt zu diesem Moment.",
   "help.ability": "Das Symbol an einem Helden ist die Fähigkeit, die er gerade eingesetzt hat. Zeige darauf, um zu lesen, was sie bewirkt.",
   "help.heroic": "Das Abzeichen an einem Porträt ist die heroische Fähigkeit: hell, wenn sie bereit ist, sonst dunkel mit den verbleibenden Sekunden.",
   "help.danger": "Was orange pulsiert, fällt in den nächsten Sekunden.",

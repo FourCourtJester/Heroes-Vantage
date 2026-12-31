@@ -13,6 +13,7 @@ import { linkIn, readLink } from './link.js';
 import { artFor, frontFor, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText, wantTalents, wantTips } from './text.js';
+import { ending } from './ending.js';
 import { twice } from './twice.js';
 import { Camera } from './view/camera.js';
 import { MapView } from './view/map.js';
@@ -25,7 +26,6 @@ const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
 const LEAD = 2 * LOOPS_PER_SECOND;
 const TAB = { up: 19, down: 27 }; // how far the box's tab stands out above it, and above the screen's edge
 const ROOM = 48; // between the top bar and the map, which the objective line fits into, and between the map and the tab
-const SMALL = '(max-height: 500px), (max-width: 760px)';
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
 
 class Player {
@@ -54,11 +54,12 @@ class Player {
     pinned: false, // or until it is put away
     sheet: 'stats', // which of its pages is open; 'talents' is the other
     final: false, // it shows how the match ended, whatever the time
+    ended: false, // the match is over, and so is the victory
     sort: null, // {key, up}: the column it is sorted by, or null for team by team
     help: false, // the help is up
     menu: null, // the page of the menu that is up: 'main' or 'objectives'
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
-    paneUp: (recall('pane') ?? (matchMedia(SMALL).matches ? 'down' : 'up')) !== 'down', // whoever is picked has their panel open
+    paneUp: false, // whoever is picked has their panel open
     page: 'overview', // which of its pages is open; 'log' is the other
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
   };
@@ -75,6 +76,8 @@ class Player {
   #lastFrame = 0;
   #lastMove = 0;
   #second = twice();
+  #ending = ending();
+  #sheet = null; // what the scoreboard was like before the match ended on it
   #gliding = false; // the camera is still on its way to whoever it follows
   #waiting = false; // for the help or the menu to close, and the match to go on
   #before = null; // the view to go back to from the whole map
@@ -210,12 +213,13 @@ class Player {
     camera.release();
     camera.box = bounds;
     this.#before = null;
+    this.#ending.reset();
     this.time = this.seen = this.#opening(model);
     // Its panels have to be there before the map can be fitted between them.
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, following: false, side: null, about: null, held: false, pinned: false, final: false, help: false, menu: null,
+        picked: null, paneUp: false, following: false, side: null, about: null, held: false, pinned: false, final: false, ended: false, help: false, menu: null,
       })
     );
     this.#lastMove = performance.now();
@@ -267,6 +271,7 @@ class Player {
         this.setPlaying(false);
       }
     }
+    this.#end(elapsed);
     if (camera.tween) {
       camera.update(now);
       this.#dirty = true;
@@ -304,6 +309,17 @@ class Player {
   stir = () => {
     this.#lastMove = performance.now();
   };
+
+  /** The match ends on the scoreboard, once the victory has been seen. Going back puts things as they were. */
+  #end(elapsed) {
+    const { model, playing, help, menu, pinned, final, sheet } = this.state;
+    const running = (playing || this.time >= model.loops) && !help && !menu;
+    const what = this.#ending.tick(this.time >= model.over, running ? elapsed : 0);
+    if (what === 'end') {
+      this.#sheet = { pinned, final, sheet };
+      this.set({ pinned: true, final: true, sheet: 'stats', ended: true });
+    } else if (what === 'back') this.set({ ...this.#sheet, ended: false });
+  }
 
   seek(loop) {
     this.time = clamp(loop, 0, this.state.model.loops);
@@ -385,7 +401,6 @@ class Player {
   }
 
   showPane(paneUp) {
-    remember('pane', paneUp ? 'up' : 'down');
     this.set({ paneUp });
   }
 
@@ -417,10 +432,11 @@ class Player {
   }
 
   /** Marks one hero to stand out in a crowd, or none. */
+  /** Picks a hero out, or nobody. An open panel moves along to the next hero, but never opens by itself. */
   #pick(picked) {
     this.map.picked = picked;
-    const { about } = this.state;
-    this.set({ picked, about: about?.pinned ? null : about });
+    const { about, paneUp } = this.state;
+    this.set({ picked, paneUp: paneUp && picked !== null, about: about?.pinned ? null : about });
   }
 
   /** Where a hero body is, or lies, or will first appear. */

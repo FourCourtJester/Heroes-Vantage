@@ -1,7 +1,7 @@
 // What just happened and what is going on: each side's banners, which run from its own edge
-// toward the objective in the middle, and the victory at the end.
+// toward the objective in the middle. And the victory at the end.
 import { memo, useMemo, useRef } from 'react';
-import { useFrame, useMoment } from '../hooks.js';
+import { useFrame, useMoment, usePlayer } from '../hooks.js';
 import { BLUE, LOOPS_PER_SECOND, RED, SIDES } from '../model/constants.js';
 import { clockText } from '../model/moment.js';
 import { player as viewer } from '../player.js';
@@ -171,16 +171,28 @@ function Objectives({ model }) {
   );
 }
 
-function Victory({ model }) {
+/** Who won, across the whole screen until the scoreboard takes over. */
+export function Victory({ model, covered }) {
   const last = useMemo(() => model.events.find((e) => e.type === 'core') ?? null, [model]);
   const won = useMoment((time) => !!last && time >= last.loop);
-  if (!won) return null;
+  const ended = usePlayer((s) => s.ended);
+  if (!won || ended) return null;
   return (
-    <div id="won" className="col-span-full w-[min(var(--column,960px),100%)] justify-self-center">
-      <div className={`victory ${SIDES[last.team]} grid justify-items-center bg-[linear-gradient(90deg,transparent,var(--team-deep)_24%,var(--team-deep)_76%,transparent)] px-6 pt-2.5 pb-4 sideways:px-5 sideways:pt-1 sideways:pb-2`}>
-        <Crest name={last.emblem} className="h-16 w-[58px] bg-linear-to-b from-team to-team-deep sideways:h-11 sideways:w-10" icon="size-[38px] fill-white sideways:size-[26px]" />
-        <strong className="mt-1.5 text-center font-head text-[clamp(28px,4vw,48px)] leading-none font-bold text-balance uppercase">{headline(last, model.players)}</strong>
-        <Details parts={last.sub} className="text-[17px]/[1.2] sideways:text-[14px]" />
+    <div id="won" className={`victory ${SIDES[last.team]} absolute inset-0 grid place-items-center overflow-hidden ${covered ? 'invisible' : ''}`}>
+      <i className="absolute inset-0 animate-dawn bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--team)_38%,transparent),transparent_70%)]" />
+      <div className="relative grid w-full justify-items-center py-6 sideways:py-3">
+        <i className="absolute inset-0 animate-unroll bg-[linear-gradient(90deg,transparent,var(--team-deep)_26%,var(--team-deep)_74%,transparent)] opacity-90" />
+        <i className="absolute inset-x-0 top-0 h-[3px] animate-unroll bg-[linear-gradient(90deg,transparent,var(--team)_30%,#fff_50%,var(--team)_70%,transparent)]" />
+        <i className="absolute inset-x-0 bottom-0 h-[3px] animate-unroll bg-[linear-gradient(90deg,transparent,var(--team)_30%,#fff_50%,var(--team)_70%,transparent)]" />
+        <div className="relative -mt-[78px] grid place-items-center sideways:-mt-[46px]">
+          <i className="rays absolute size-[420px] animate-rays rounded-full sideways:size-[240px]" />
+          <i className="absolute size-[130px] animate-burst hexagon-rim bg-white opacity-0" />
+          <Crest name={last.emblem} className="relative h-[124px] w-[110px] animate-land bg-linear-to-b from-team to-team-deep sideways:h-[72px] sideways:w-16" icon="size-[74px] fill-white sideways:size-[42px]" />
+        </div>
+        <strong className="relative mt-3 animate-spread px-6 text-center font-head text-[clamp(38px,6.4vw,104px)] leading-none font-bold text-balance text-white uppercase [text-shadow:0_0_34px_var(--team),0_3px_10px_#000] sideways:mt-1 sideways:text-[34px]">
+          {headline(last, model.players)}
+        </strong>
+        <Details parts={last.sub} className="relative mt-2 animate-late text-[clamp(17px,1.7vw,26px)]/[1.2] sideways:mt-0.5 sideways:text-[14px]" />
       </div>
     </div>
   );
@@ -193,7 +205,6 @@ export default function Alerts({ model, covered }) {
       <News team={BLUE} model={model} plans={plans} />
       <Objectives model={model} />
       <News team={RED} model={model} plans={plans} />
-      <Victory model={model} />
     </div>
   );
 }

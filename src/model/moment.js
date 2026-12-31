@@ -61,9 +61,9 @@ export function trackAt(track, step, loop) {
 }
 
 /** Whether `loop` falls in one of the spans [[from, to], ...], sorted by time. */
-export function ridingAt(rides, loop) {
-  const begun = countWhile(rides.length, (i) => rides[i][0] <= loop);
-  return begun > 0 && loop < rides[begun - 1][1];
+export function during(spans, loop) {
+  const begun = countWhile(spans.length, (i) => spans[i][0] <= loop);
+  return begun > 0 && loop < spans[begun - 1][1];
 }
 
 export function pathAt(path, loop) {
@@ -89,7 +89,9 @@ export function heroesAt(model, loop) {
       const gone = death ? (loop - death.loop) / FADE : 0;
       if (gone >= 1) continue;
       const at = death ?? trackAt(body.track, model.step, loop);
-      if (at) out.push({ player, body, x: at.x, y: at.y, gone, riding: !death && ridingAt(body.rides, loop) });
+      if (!at) continue;
+      const doing = (spans) => !death && during(spans ?? [], loop);
+      out.push({ player, body, x: at.x, y: at.y, gone, riding: doing(body.rides), hearthing: doing(body.hearths) });
     }
   }
   return out;

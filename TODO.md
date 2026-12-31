@@ -8,4 +8,3 @@
 # To explore
 
 - **Sound effects and music.**
-- **Something behind the map.** It floats in the dark now. It could lie on a dimmed, see-through picture of its battleground.

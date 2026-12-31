@@ -295,8 +295,8 @@ export function carryGall(players) {
   for (const gall of players.filter((p) => p.heroId === 'Gall')) {
     const cho = players.find((p) => p.heroId === 'Cho' && p.team === gall.team);
     if (!cho) continue;
-    const { fixes, track, rides, homes } = cho.bodies[0];
-    Object.assign(gall.bodies[0], { fixes, track, rides, homes });
+    const { fixes, track, rides, homes, hearths } = cho.bodies[0];
+    Object.assign(gall.bodies[0], { fixes, track, rides, homes, hearths });
   }
 }
 
@@ -375,6 +375,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
           track: new Float32Array(0), // these two are filled in once the ground is known
           rides: [],
           homes: [],
+          hearths: [],
         };
         heroes.push({ player: index, body: n, parts: body.parts });
         walkers.push({ out, aboard, anchors, commands, deaths, hall: ctx.halls[p.team] });
@@ -451,8 +452,8 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const route = makeRouter(inferTerrain(model), walls);
   const shafts = pairShafts(ctx.ladders);
   for (const { out, aboard, ...hero } of walkers) {
-    const { track, rides, homes } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
-    Object.assign(out, { track, homes, rides: without(rides, aboard) });
+    const { track, rides, homes, hearths } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
+    Object.assign(out, { track, homes, hearths, rides: without(rides, aboard) });
     for (const stint of aboard) stint.track = track;
   }
   carryGall(playersOut);

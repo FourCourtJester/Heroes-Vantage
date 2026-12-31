@@ -276,7 +276,7 @@
   "help.peek": "Mapa completo y de regreso",
   "help.side": "Ver lo que ve un equipo",
   "help.card": "Pon el puntero sobre un retrato, edificio, campamento u objetivo para saber más.",
-  "help.panel": "Haz clic en un héroe o en algo del mapa para abrir su panel. En el registro de un héroe, haz clic en una entrada para ir a ese momento.",
+  "help.panel": "Haz clic en la lupa de un retrato para abrir el panel de ese héroe. En el registro, haz clic en una entrada para ir a ese momento.",
   "help.ability": "El ícono sobre un héroe es la habilidad que acaba de usar. Pon el puntero encima para leer qué hace.",
   "help.heroic": "La insignia de un retrato es la habilidad heroica: brillante si está lista, oscura y con los segundos que faltan si no.",
   "help.danger": "Lo que late en naranja está a punto de caer.",

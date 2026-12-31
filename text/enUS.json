@@ -276,7 +276,7 @@
   "help.peek": "Whole map, then back again",
   "help.side": "See what one team sees",
   "help.card": "Rest the pointer on a portrait, building, camp or objective to learn about it.",
-  "help.panel": "Click a hero or something on the map to open its panel. In a hero’s action log, click an entry to go to that moment.",
+  "help.panel": "Click the magnifying glass on a portrait to open that hero’s panel. In the action log, click an entry to go to that moment.",
   "help.ability": "The icon on a hero is the ability they just used. Rest the pointer on it to read what it does.",
   "help.heroic": "The badge on a portrait is the hero’s heroic ability: bright when it is ready, dark with the seconds left when it isn’t.",
   "help.danger": "Whatever beats orange is about to fall.",
