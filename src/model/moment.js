@@ -28,6 +28,12 @@ export const deathAt = (deaths, loop) => {
   return d && d.until > loop ? d : null;
 };
 
+/** The same, but null for one who goes on as a ghost meanwhile instead of lying there. */
+export const lyingAt = (deaths, loop) => {
+  const d = deathAt(deaths, loop);
+  return d?.ghost ? null : d;
+};
+
 /** The loops left on a death's countdown, or null when it has none, or none any more. */
 export function countdown({ until, due = until, lost = Infinity }, loop) {
   return Number.isFinite(due) && loop < Math.min(due, lost) ? due - loop : null;
@@ -83,20 +89,23 @@ export function pathAt(path, loop) {
 }
 
 /** Where a hero body is, or where it lies until it returns, or null before it first appears. */
-export const whereIs = (body, step, loop) => deathAt(body.deaths, loop) ?? trackAt(body.track, step, loop);
+export const whereIs = (body, step, loop) => lyingAt(body.deaths, loop) ?? trackAt(body.track, step, loop);
 
-/** Every hero body on the map: alive ones, and the dead for as long as they fade. */
+/** Every hero body on the map: alive ones, ghosts, and the dead for as long as they fade. */
 export function heroesAt(model, loop) {
   const out = [];
   for (const player of model.players) {
     for (const body of player.bodies) {
       const death = deathAt(body.deaths, loop);
-      const gone = death ? (loop - death.loop) / FADE : 0;
+      const ghost = !!death?.ghost;
+      const faded = death ? (loop - death.loop) / FADE : 0;
+      const gone = ghost ? 0 : faded;
       if (gone >= 1) continue;
-      const at = death ?? trackAt(body.track, model.step, loop);
+      const at = whereIs(body, model.step, loop);
       if (!at) continue;
-      const doing = (spans) => !death && during(spans ?? [], loop);
-      out.push({ player, body, x: at.x, y: at.y, gone, riding: doing(body.rides), hearthing: doing(body.hearths) });
+      const doing = (spans) => (!death || ghost) && during(spans ?? [], loop);
+      out.push({ player, body, x: at.x, y: at.y, gone, ghost, riding: doing(body.rides), hearthing: doing(body.hearths) });
+      if (ghost && faded < 1) out.at(-1).fell = { x: death.x, y: death.y, gone: faded };
     }
   }
   return out;

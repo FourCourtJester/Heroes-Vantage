@@ -20,7 +20,7 @@ import { readOrders } from './orders.js';
 import { quickenings } from './quicken.js';
 import { makeRouter } from './router.js';
 import { pairShafts, shaftEnd } from './shafts.js';
-import { addTimers } from './respawn.js';
+import { addTimers, raiseGhosts } from './respawn.js';
 import { readTotals, settleKills } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
@@ -321,14 +321,15 @@ function anchorsOf(body, deaths, extra = []) {
     }
     for (const s of unit.sightings || []) if (s.loop >= from && s.loop < to) anchors.push({ ...s });
   });
-  for (const d of deaths) anchors.push({ loop: d.loop, x: d.x, y: d.y });
+  for (const d of deaths) anchors.push({ loop: d.loop, x: d.x, y: d.y, ...(d.ghost && { fell: true }) });
   anchors.sort((a, b) => a.loop - b.loop || !!a.spawn - !!b.spawn);
   // One position per loop; and nothing seen between a death and the revival counts.
   const kept = [];
+  const lying = deaths.filter((d) => !d.ghost);
   let d = 0;
   for (const a of anchors) {
-    while (d < deaths.length && deaths[d].until <= a.loop) d++;
-    if (deaths[d] && a.loop > deaths[d].loop) continue;
+    while (d < lying.length && lying[d].until <= a.loop) d++;
+    if (lying[d] && a.loop > lying[d].loop) continue;
     if (kept.at(-1)?.loop === a.loop) kept[kept.length - 1] = { ...a, spawn: a.spawn || kept.at(-1).spawn };
     else kept.push(a);
   }
@@ -344,18 +345,27 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const totals = readTotals(ctx.score, ctx.players.length);
   // Old replays count neither globes nor experience, which is not the same as having none.
   const counted = ctx.breakdown || ctx.players.some((p) => p.globes.length);
-  const playersOut = ctx.players.map((p, index) => {
-    const bodies = bodiesOf(p);
+  const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
+  const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
+  for (const p of ctx.players) {
     // A death ends when any of the player's heroes revives or a new one is born.
     const returns = p.heroes.flatMap((u) => [u.born, ...u.revivals]).sort((a, b) => a - b);
     for (const d of p.deaths) {
       d.until = returns.find((l) => l > d.loop) ?? Infinity;
       Object.assign(d, lastBlow(ctx, p, d));
     }
+  }
+  for (const [i, p] of ctx.players.entries()) {
+    if (p.heroId !== 'Leoric') continue;
+    const teams = [BLUE, RED].map((t) => ({ levels: ctx.levels[t] }));
+    raiseGhosts(p, { players: ctx.players, teams, commands: input.get(p), names: names[i], build: replay.build, loops });
+  }
+  const playersOut = ctx.players.map((p, index) => {
+    const bodies = bodiesOf(p);
     const lives = bodies.map((body) => (bodies.length === 1 ? p.deaths : vikingDeaths(body, ctx)));
-    const known = bodies.map((body, n) => ({ anchors: anchorsOf(body, lives[n]), deaths: lives[n] }));
+    const seen = bodies.map((body, n) => ({ anchors: anchorsOf(body, lives[n]), deaths: lives[n] }));
     const rider = new Map(stints.filter((s) => s.player === p)
-      .map((s) => [s, bodies.length === 1 ? 0 : whoClimbed(known, s)]));
+      .map((s) => [s, bodies.length === 1 ? 0 : whoClimbed(seen, s)]));
     return {
       index,
       name: p.name,
@@ -386,7 +396,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
           hearths: [],
         };
         heroes.push({ player: index, body: n, parts: body.parts });
-        walkers.push({ out, aboard, anchors, commands, deaths, hall: ctx.halls[p.team] });
+        walkers.push({ out, aboard, anchors, commands, deaths: deaths.filter((d) => !d.ghost), hall: ctx.halls[p.team] });
         return out;
       }),
     };
@@ -475,8 +485,6 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
     if (bodies.length === 1 && commands.length) playersOut[i].drinks = findDrinks(commands, p, bodies[0].track, STEP);
   }
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
-  const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
-  const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
   units.push(...summons(all, ctx.players));
   units.push(...mishas(all, { players: ctx.players, playersOut, input, walls, loops }));
   units.sort((a, b) => a.born - b.born);

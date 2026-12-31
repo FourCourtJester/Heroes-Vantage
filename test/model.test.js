@@ -74,6 +74,11 @@ test('a hero lies where they fell and comes back where they were next seen', () 
   assert.ok(deathAt(deaths, 299));
   assert.equal(deathAt(deaths, 300), null);
   near(heroesAt(model, 304)[0], 5, 5);
+  // A ghost leaves a body behind and is still there himself.
+  deaths[0].ghost = true;
+  const [ghost] = heroesAt(model, 110);
+  assert.deepEqual([ghost.ghost, ghost.gone, ghost.fell.x], [true, 0, deaths[0].x]);
+  assert.equal(heroesAt(model, 200)[0].fell, undefined);
 });
 
 test('a mounted hero covers more ground, until an ability throws them off', () => {

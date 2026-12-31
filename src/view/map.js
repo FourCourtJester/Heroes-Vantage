@@ -620,17 +620,22 @@ export class MapView {
     if (this.rate <= FIGHT_RATE) {
       for (const t of recent(model.threats, loop, span)) aimedAt.set(model.players[t.on[0]].bodies[t.on[1]], t);
     }
-    for (const h of this.heroes) if (!h.gone) this.tether(h);
+    for (const h of this.heroes) {
+      if (!h.gone) this.tether(h);
+      if (!h.fell) continue; // the body a ghost leaves behind
+      const [sx, sy] = this.camera.toScreen(h.fell.x, h.fell.y);
+      this.fallen({ ...h, sx, sy, gone: h.fell.gone }, h.r);
+    }
     for (const h of this.heroes) {
       if (h.gone) this.fallen(h, h.r);
       else {
-        ctx.globalAlpha = h.clear;
+        ctx.globalAlpha = h.clear * (h.ghost ? 0.6 : 1);
         this.token(h, h.r, h === this.over || h.body === this.picked);
         ctx.globalAlpha = 1;
       }
     }
     for (const h of this.heroes) {
-      if (h.gone || h.clear < 0.5) continue;
+      if (h.gone || h.ghost || h.clear < 0.5) continue;
       this.dying(nextDeath(h.body.deaths, loop), loop, HERO_WARNING, h.sx, h.sy, h.r);
       const threat = aimedAt.get(h.body);
       if (threat) crosshair(ctx, h.sx, h.sy, h.r, (loop - threat.loop) / span, TEAM[threat.team], this.calm);
@@ -696,9 +701,15 @@ export class MapView {
       ctx.restore();
       hexagon(ctx, h.sx, h.sy, r);
     }
+    if (h.ghost) {
+      ctx.fillStyle = 'rgba(120, 205, 235, 0.42)';
+      ctx.fill();
+      ctx.setLineDash([r * 0.32, r * 0.2]);
+    }
     ctx.lineWidth = Math.max(2.5, r * 0.18);
     ctx.strokeStyle = c;
     ctx.stroke();
+    ctx.setLineDash([]);
     hexagon(ctx, h.sx, h.sy, r * 1.12);
     ctx.lineWidth = lit ? 2.5 : 1;
     ctx.strokeStyle = lit ? '#fff' : 'rgba(6, 4, 18, 0.9)';

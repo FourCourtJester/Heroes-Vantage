@@ -2,7 +2,7 @@
 // enemies taking aim at a hero. Whether anything hit is not recorded.
 import { abilityOf } from './abilities.js';
 import { ONE_USE } from './heroics.js';
-import { deathAt } from './moment.js';
+import { lyingAt } from './moment.js';
 
 const REPEAT = 12; // loops within which pressing the same key again is the same attempt
 const GENERIC = 100; // abilities numbered below this are shared ones: taunts, item use, dances
@@ -37,7 +37,7 @@ export function findFights(heroes, players) {
       if (c.loop - (pressed.get(key) ?? -Infinity) < REPEAT) continue;
       // Someone with several heroes uses it with those selected.
       const used = bodies.length === 1 ? [0] : c.to.map((unit) => owner.get(unit)).flatMap((o) => (o?.[0] === index ? [o[1]] : []));
-      const by = [...new Set(used)].filter((body) => !deathAt(bodies[body].deaths, c.loop));
+      const by = [...new Set(used)].filter((body) => !lyingAt(bodies[body].deaths, c.loop));
       if (!by.length) continue;
       pressed.set(key, c.loop);
       const cast = { loop: c.loop, by: [index, ...by] };

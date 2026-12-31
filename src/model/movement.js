@@ -151,7 +151,7 @@ function hearthLoop(a, b, commands, hall) {
 /**
  * @param anchors  recorded positions [{loop, x, y, spawn?, struck?}] sorted by loop; `spawn`
  *   marks a position the hero did not walk to (birth, revival), `struck` one known
- *   because an enemy aimed at the hero there.
+ *   because an enemy aimed at the hero there, `fell` one where he dropped dead to go on as a ghost.
  * @param commands what the player asked for, from readOrders
  * @param hall     {x, y} of the team's hall of storms, if known
  * @param deaths   [{loop, until}] during which the hero does not move
@@ -211,7 +211,7 @@ export function buildTrack(hero, loops) {
     const end = b ? b.loop : loops + 1;
     while (d < deaths.length && deaths[d].until <= a.loop) d++;
     const dead = d < deaths.length && deaths[d].loop <= a.loop;
-    if (dead || a.spawn || a.shaft) now = {}; // orders given up there lead nowhere down here
+    if (dead || a.spawn || a.shaft || a.fell) now = {}; // orders given up there lead nowhere down here
     if (dead || b?.spawn) {
       hold(a.loop, end, a);
       continue;
@@ -317,7 +317,7 @@ function hearthsOf({ anchors, commands, homes, deaths, hall, track }) {
     let to = homes.find((home) => home > loop && Math.abs(loop + HEARTH_LOOPS - home) <= STEP);
     if (to === undefined) {
       const order = commands.slice(i + 1).find((c) => c.kind !== 'hearth' && !c.pet);
-      const hit = anchors.find((a) => a.struck && a.loop > loop);
+      const hit = anchors.find((a) => (a.struck || a.fell) && a.loop > loop);
       const death = deaths.find((d) => d.loop > loop);
       to = Math.min(loop + HEARTH_LOOPS, ...[order, hit, death].map((end) => end?.loop ?? Infinity));
     }
@@ -357,7 +357,7 @@ export function paceOf({ anchors, commands, deaths = [] }) {
           now = {};
           continue;
         }
-        now = act({ ...(a.spawn ? {} : now), x: a.x, y: a.y }, a.loop, b.loop, { commands, pace });
+        now = act({ ...(a.spawn || a.fell ? {} : now), x: a.x, y: a.y }, a.loop, b.loop, { commands, pace });
         error += Math.min(12, dist(now, b)); // capped, so that teleports do not decide it
       }
       if (!best || error < best.error) best = { error, pace };

@@ -3,7 +3,7 @@
 // (src/pack.js); the ground worked out from a replay is too coarse for them. Abilities that
 // reveal are left out, as the replay does not name them, but see src/model/stealth.js.
 import { FINE } from './walls.js';
-import { deathAt, latest, pathAt, teamAt, trackAt } from './moment.js';
+import { latest, lyingAt, pathAt, teamAt, trackAt } from './moment.js';
 
 // How far things see, in map units, from the game's own data (build 98858).
 const HERO = 12;
@@ -49,11 +49,11 @@ export function eyesAt(model, team, loop) {
     if (player.team !== team) continue;
     for (const { label, deaths, track } of player.bodies) {
       const reach = label === 'erik' ? reachOf('HeroErik') : HERO;
-      const dead = deathAt(deaths, loop);
+      const dead = lyingAt(deaths, loop);
       const at = dead ?? trackAt(track, model.step, loop);
       if (!at) continue;
       const last = latest(deaths, loop);
-      add(at, reach, dead ? closing(dead.loop, loop) : last ? opening(last.until, loop) : 1);
+      add(at, reach, dead ? closing(dead.loop, loop) : last && !last.ghost ? opening(last.until, loop) : 1);
     }
   }
   for (const s of model.structures) {

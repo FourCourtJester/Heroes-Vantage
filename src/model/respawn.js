@@ -15,6 +15,11 @@ const NEWER_FROM = 98348; // the first build it was seen on
 const NEAR = 0.6; // seconds
 const OWN_WAY = ['Murky', 'LostVikings']; // an egg, and a time for each of the three
 
+// Leoric goes on as a ghost where he fell and rises on the spot, of which the replay says nothing.
+// He takes as long as anyone, less what he drains from others meanwhile. These take a living body.
+const LIVING = /^Leoric(SkeletalSwing|DrainHope|WraithWalk|Entomb|MarchoftheBlackKing)/;
+const LAG = 3 * LOOPS_PER_SECOND; // an order this soon after the death was given before it
+
 const waitAt = (times, level) => times[Math.min(level, times.length) - 1];
 
 /** The times that fit those who did come back in this match, or null when none do. */
@@ -25,6 +30,25 @@ export function timesOf(returns, build) {
   return best && best * 2 >= returns.length ? all[fits.indexOf(best)] : null;
 }
 
+const waits = (players, teams) => players.filter((p) => !p.deaths.some((d) => d.ghost) && !OWN_WAY.includes(p.heroId))
+  .flatMap((p) => p.deaths.filter((d) => Number.isFinite(d.until))
+    .map((d) => ({ level: levelAt(teams[p.team], d.loop), wait: (d.until - d.loop) / LOOPS_PER_SECOND })));
+
+/**
+ * Marks the deaths of a hero who stays on as a `ghost`, and finds when each is over.
+ * @param commands what the player ordered, `names` the abilities by number
+ */
+export function raiseGhosts(ghost, { players, teams, commands, names, build, loops }) {
+  for (const d of ghost.deaths) d.ghost = true;
+  const times = timesOf(waits(players, teams), build) ?? (build >= NEWER_FROM ? NEWER : LONG);
+  const signs = commands.filter((c) => c.kind === 'mount' || LIVING.test(names.get(c.link)?.id)).map((c) => c.loop);
+  ghost.deaths.forEach((d, i) => {
+    const due = Math.round(d.loop + waitAt(times, levelAt(teams[ghost.team], d.loop)) * LOOPS_PER_SECOND);
+    const until = Math.min(due, ghost.deaths[i + 1]?.loop ?? Infinity, signs.find((loop) => loop > d.loop + LAG) ?? Infinity);
+    d.until = until < loops ? until : Infinity;
+  });
+}
+
 /**
  * Gives every death without a return `due`, the loop at which its countdown would be over, and
  * `lost`, the one at which the match was, and with it any return.
@@ -32,9 +56,7 @@ export function timesOf(returns, build) {
 export function addTimers({ players, teams, over }, build) {
   const deaths = players.filter((p) => p.bodies.length === 1 && !OWN_WAY.includes(p.heroId))
     .flatMap((p) => p.deaths.map((death) => ({ death, level: levelAt(teams[p.team], death.loop) })));
-  const returns = deaths.filter(({ death }) => Number.isFinite(death.until))
-    .map(({ death, level }) => ({ level, wait: (death.until - death.loop) / LOOPS_PER_SECOND }));
-  const times = timesOf(returns, build);
+  const times = timesOf(waits(players, teams), build);
   if (!times) return;
   for (const { death, level } of deaths) {
     const due = death.loop + waitAt(times, level) * LOOPS_PER_SECOND;
