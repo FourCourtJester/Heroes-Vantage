@@ -11,7 +11,7 @@ export const USUAL = [
   '/Applications/Heroes of the Storm',
 ];
 
-const WANTED = /\.(dds|tga|png|xml|otf|ogg|s2ma|stormmap|stormlayout)$|\/assets\.txt$/;
+const WANTED = /\.(dds|tga|png|xml|otf|ogg|wav|s2ma|stormmap|stormlayout)$|\/assets\.txt$/;
 const plain = (path) => path.replace(/[\\/:]+/g, '/').toLowerCase();
 
 /** The files of the game by path, whichever way round its slashes go and whatever its capitals. */

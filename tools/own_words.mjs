@@ -160,6 +160,10 @@ export const OWN = {
     'Replay-Steuerung', 'Replay controls', 'Controles de la repetición', 'Controles de la repetición', 'Commandes du replay',
     'Controlli del replay', '리플레이 조작', 'Sterowanie powtórką', 'Controles do replay', 'Управление повтором', '录像控制', '戰鬥錄影控制',
   ],
+  effects: [
+    'Soundeffekte', 'Sound effects', 'Efectos de sonido', 'Efectos de sonido', 'Effets sonores', 'Effetti sonori',
+    '효과음', 'Efekty dźwiękowe', 'Efeitos sonoros', 'Звуковые эффекты', '音效', '音效',
+  ],
   'box.hide': [
     'Steuerung ausblenden', 'Hide controls', 'Ocultar controles', 'Ocultar controles', 'Masquer les commandes', 'Nascondi controlli',
     '조작 숨기기', 'Ukryj sterowanie', 'Ocultar controles', 'Скрыть управление', '隐藏控制栏', '隱藏控制列',

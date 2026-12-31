@@ -27,7 +27,7 @@ const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
 const LEAD = 2 * LOOPS_PER_SECOND;
 const TAB = { up: 19, down: 27 }; // how far the box's tab stands out above it, and above the screen's edge
 const ROOM = 48; // between the top bar and the map, which the objective line fits into, and between the map and the tab
-const LOUD = { music: 65, voice: 80 }; // per cent, until the viewer says otherwise
+const LOUD = { music: 65, voice: 80, effects: 65 }; // per cent, until the viewer says otherwise
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
 
 const loudness = (what) => ({
@@ -73,6 +73,7 @@ class Player {
     sounds: null, // the game's own sounds, if there are any
     music: loudness('music'), // {on, level}, the level in per cent
     voice: loudness('voice'), // the same for the announcer and everybody else who speaks
+    effects: loudness('effects'), // and for what nobody speaks, such as a fort that falls
   };
 
   time = 0; // game loops; the only clock there is
@@ -348,27 +349,27 @@ class Player {
   }
 
   #listen(from, elapsed) {
-    const { model, playing, help, menu, rate, side, music, voice } = this.state;
+    const { model, playing, help, menu, rate, side, music, voice, effects } = this.state;
     const running = (playing || this.time >= model.loops) && !help && !menu;
-    this.#sound.tick({ from, time: this.time, rate, side, running, listening: !!menu, music, voice, elapsed });
+    this.#sound.tick({ from, time: this.time, rate, side, running, listening: !!menu, music, voice, effects, elapsed });
   }
 
-  /** Turns the music or the voices on or off. `what` is 'music' or 'voice'. */
+  /** Turns the music, the voices or the effects on or off. `what` is 'music', 'voice' or 'effects'. */
   toggleSound(what) {
     if (!this.state.sounds) return;
     const { level, on } = this.state[what];
     // Turned on, it is to be heard.
     this.#setSound(what, { on: !on, level: on || level ? level : LOUD[what] });
-    if (what === 'voice' && !on) this.#sound.sample();
+    if (what !== 'music' && !on) this.#sound.sample(what);
   }
 
   setLoudness(what, level) {
     this.#setSound(what, { on: true, level });
   }
 
-  /** The voices speak only now and then, so the viewer gets to hear one. */
-  trySound() {
-    this.#sound.sample();
+  /** The voices and the effects are heard only now and then, so the viewer gets to hear one. */
+  trySound(what) {
+    this.#sound.sample(what);
   }
 
   #setSound(what, { on, level }) {

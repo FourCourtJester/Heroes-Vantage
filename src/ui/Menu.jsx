@@ -26,7 +26,7 @@ const Item = ({ say, id, act = () => {}, stay = false }) => (
   </button>
 );
 
-/** How loud the music or the voices are. The switch keeps the level for when they come back. */
+/** How loud the music, the voices or the effects are. The switch keeps the level for when they come back. */
 const Loudness = ({ what, say, hotkey, onDone }) => {
   const { on, level } = usePlayer((state) => state[what]);
   return (
@@ -34,7 +34,7 @@ const Loudness = ({ what, say, hotkey, onDone }) => {
       <label className="flex flex-none cursor-pointer items-center gap-3 text-left">
         <input id={`${what}-on`} type="checkbox" className="size-[18px] flex-none cursor-pointer accent-accent" checked={on} onChange={() => viewer.toggleSound(what)} />
         {t(say)}
-        <Key>{hotkey}</Key>
+        {hotkey && <Key>{hotkey}</Key>}
       </label>
       <input
         id={`${what}-level`}
@@ -61,7 +61,8 @@ const List = ({ map, sounds }) => (
     {sounds && (
       <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
         <Loudness what="music" say="music" hotkey="Ctrl+M" />
-        <Loudness what="voice" say="announcers" hotkey="Ctrl+S" onDone={() => viewer.trySound()} />
+        <Loudness what="voice" say="announcers" hotkey="Ctrl+S" onDone={() => viewer.trySound('voice')} />
+        {sounds.effects?.fall && <Loudness what="effects" say="effects" onDone={() => viewer.trySound('effects')} />}
       </div>
     )}
     <label className={`${ITEM} mt-3 justify-between! gap-4`}>

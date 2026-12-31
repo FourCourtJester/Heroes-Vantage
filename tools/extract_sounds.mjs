@@ -1,4 +1,4 @@
-// Takes the announcer, the voices of the battlegrounds and their music from an installed game.
+// Takes the announcer, the voices of the battlegrounds, their music and the fall of a fort from an installed game.
 //
 //   node tools/extract_sounds.mjs [the game's folder] [--variants 2]
 //
@@ -31,8 +31,8 @@ async function main() {
   const source = await openSource(folder);
   try {
     console.log(`Using ${source.about}: ${folder}`);
-    const { music, voice, bytes, missing } = await takeSounds({ source, out: SITE, variants, say: (text) => console.log(`${text}…`) });
-    console.log(`\nDone: ${music} pieces of music and ${voice} spoken lines, ${Math.round(bytes / 1e6)} MB, in ${resolve(SITE)}`);
+    const { music, voice, effects, bytes, missing } = await takeSounds({ source, out: SITE, variants, say: (text) => console.log(`${text}…`) });
+    console.log(`\nDone: ${music} pieces of music, ${voice} spoken lines and ${effects} effects, ${Math.round(bytes / 1e6)} MB, in ${resolve(SITE)}`);
     if (missing.length) console.log(`These could not be had:\n  ${missing.join('\n  ')}`);
   } finally {
     source.close?.();

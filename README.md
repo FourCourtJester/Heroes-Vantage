@@ -82,9 +82,9 @@ The full folder looks like this:
 
 To take other pictures into `pack/` as well, add part of their name, such as `--also homescreenbackground`.
 
-### Music and voices
+### Music, voices and effects
 
-The viewer can also play each battleground's own music and say what the game says as the match begins, as objectives come up and are won, and as a core falls. Another script takes these sounds from the game. It needs a package that makes sounds small in place of the one for pictures.
+The viewer can also play each battleground's own music and say what the game says as the match begins, as objectives come up and are won, as forts and keeps fall, and as a core does. Another script takes these sounds from the game. It needs a package that makes sounds small in place of the one for pictures.
 
 ```bash
 npm install --no-save @jamiephan/casclib ffmpeg-static
@@ -112,7 +112,7 @@ To publish without the pictures, delete `public/pack/`, or only `public/pack/fon
 | Play or pause | Play button | P or Space |
 | Skip back or forward 10 seconds | Click the timeline | B F or ← → |
 | Back to the start | Start of the timeline | Ctrl+E |
-| Turn the music on or off, or set how loud it and the announcers are | In the menu, if the site has sounds | Ctrl+M for the music, Ctrl+S for the announcers |
+| Turn the music on or off, or set how loud it, the announcers and the sound effects are | In the menu, if the site has sounds | Ctrl+M for the music, Ctrl+S for the announcers |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
 | Hide or bring back the replay box | Tab on its upper edge | T |
 | Hide spoilers, or show them | Question mark beside the timeline | S |
@@ -213,7 +213,7 @@ Replays from a newer game version than the viewer has been checked with still op
 | `src/model/` | Turns events into a timeline that can be read at any moment |
 | `src/view/` | The camera, and everything drawn on a canvas |
 | `src/pack.js` | Finds the game's pictures and walls for a match |
-| `src/sound.js` | Plays the music and the voices. What is said when is in `src/model/cues.js` |
+| `src/sound.js` | Plays the music, the voices and the effects. What is said when is in `src/model/cues.js` |
 | `src/text.js` | The words on screen, in the chosen language |
 | `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`) and talents (`text/talents/`), for each language, as JSON |
 | `abilities.json` | What the numbers for abilities in replays stand for, in each game version |

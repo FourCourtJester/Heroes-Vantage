@@ -11,12 +11,13 @@ import { options } from '../tools/extract_sounds.mjs';
 
 const GATES = 1000;
 const modelOf = (rest = {}) => ({
-  gates: GATES, loops: 20000, over: 19000, map: { id: 'CursedHollow' }, spans: [],
+  gates: GATES, loops: 20000, over: 19000, map: { id: 'CursedHollow' }, spans: [], structures: [],
   events: [{ loop: 19000, type: 'core', team: 1 }],
   teams: [{ levels: [{ loop: 0, level: 1 }, { loop: 9000, level: 10 }] }, { levels: [{ loop: 0, level: 1 }, { loop: 15000, level: 20 }] }],
   ...rest,
 });
 const span = (from, key, team = null) => ({ from, to: from + 100, key, team });
+const building = (kind, team, died = null) => ({ kind, team, died });
 const objective = (loop, key, team) => ({ loop, type: 'objective', key, team });
 
 // What is said, and when
@@ -48,6 +49,14 @@ test('a line can be about a team, or for one', () => {
   assert.ok(said[2].say[0].includes('RavenKing') && said[2].say[1].includes('Necromancer'));
 });
 
+test('a fort or a keep goes to the team that brought it down', () => {
+  const structures = [building('keep', 0, 6000), building('fort', 1, 3000), building('fort', 0), building('tower', 0, 2000), building('core', 0, 19000), building('keep', 1, 19000)];
+  assert.deepEqual(cuesOf(modelOf({ structures })).slice(1, -1), [
+    { loop: 3000, say: ['Default_OutpostDestroy_Blue00', 'Default_OutpostDestroy_Blue00'] },
+    { loop: 6000, say: ['Default_KeepDestroy_Red00', 'Default_KeepDestroy_Red00'] },
+  ]);
+});
+
 test('the music goes by the highest level of either team', () => {
   assert.deepEqual([0, 999, 1000, 8999, 9000, 15000].map((loop) => pieceAt(modelOf(), loop)), ['intro', 'intro', 'one', 'one', 'ten', 'twenty']);
 });
@@ -59,21 +68,28 @@ class FakeAudio {
   volume = 1;
   heard = {};
   plays = [];
+  #src = '';
+  get src() { return this.#src; }
+  set src(src) { this.#src = src; this.ended = false; }
+  set currentTime(time) { this.ended = false; }
   addEventListener(type, act) { this.heard[type] = act; }
   play() {
     if (FakeAudio.refuses) return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
-    this.paused = false;
+    this.paused = this.ended = false;
     this.plays.push(this.src.split('/').at(-1));
     return Promise.resolve();
   }
   pause() { this.paused = true; }
   load() {}
-  finish() { this.paused = true; this.heard.ended(); }
+  /** Browsers tell of the end a moment after it. */
+  end() { this.paused = this.ended = true; }
+  finish() { this.end(); this.heard.ended(); }
 }
 
 const MANIFEST = {
   music: { CursedHollow: { intro: ['music/i.mp3'], one: ['music/a.mp3', 'music/b.mp3'], ten: ['music/c.mp3'], twenty: ['music/d.mp3'] } },
   lines: Object.fromEntries(spoken().map((line) => [line, `voice/${line}.mp3`])),
+  effects: { fall: ['effects/1.mp3', 'effects/2.mp3'] },
 };
 
 function stage(model = modelOf(), manifest = MANIFEST) {
@@ -82,14 +98,14 @@ function stage(model = modelOf(), manifest = MANIFEST) {
   sound.manifest = manifest;
   sound.begin(model);
   let time = 760;
-  const settings = { rate: 1, side: null, running: true, listening: false, music: { on: true, level: 100 }, voice: { on: true, level: 100 } };
+  const settings = { rate: 1, side: null, running: true, listening: false, music: { on: true, level: 100 }, voice: { on: true, level: 100 }, effects: { on: true, level: 100 } };
   const go = (to, patch = {}, frames = 1, from = time) => {
     for (let n = 0; n < frames; n++) sound.tick({ ...settings, ...patch, from: n ? to : from, time: to, elapsed: 100 });
     time = to;
   };
-  const [one, two, voice] = audios;
+  const [one, two, voice, effect] = audios;
   const playing = () => [one, two].filter((a) => !a.paused).map((a) => a.src.split('/').at(-1));
-  return { sound, go, one, two, voice, playing };
+  return { sound, go, one, two, voice, effect, playing };
 }
 
 test('the music opens with the intro and then goes round', () => {
@@ -168,6 +184,64 @@ test('voices speak as the match gets there, and the music makes room', () => {
   assert.equal(voice.plays.length, 2, 'a jump past a line leaves it out');
 });
 
+test('a line waits for the one before it, but not for long', () => {
+  const structures = [building('fort', 0, 2000), building('fort', 1, 2010), building('keep', 0, 3000), building('keep', 1, 3010)];
+  const { go, voice } = stage(modelOf({ structures }));
+  go(1999, {}, 1, 1999);
+  go(2001);
+  go(2011);
+  assert.deepEqual(voice.plays, ['Default_OutpostDestroy_Red00.mp3']);
+  voice.finish();
+  go(2030);
+  assert.deepEqual(voice.plays.slice(1), ['Default_OutpostDestroy_Blue00.mp3']);
+  voice.finish();
+  go(2999);
+  go(3001);
+  go(3011);
+  go(3200);
+  voice.finish();
+  go(3201);
+  assert.deepEqual(voice.plays.slice(2), ['Default_KeepDestroy_Red00.mp3']);
+});
+
+test('nothing begins again between its end and the word of it', () => {
+  const { go, one, voice, effect } = stage(modelOf({ structures: [building('fort', 0, 2000)] }));
+  go(1999, {}, 1, 1999);
+  go(2001);
+  const players = [one, voice, effect];
+  const before = players.map((player) => player.plays.length);
+  for (const player of players) player.end();
+  go(2002);
+  assert.deepEqual(players.map((player) => player.plays.length), before);
+});
+
+test('forts and keeps crumble, as loud as the effects are', () => {
+  const structures = [building('fort', 0, 2000), building('keep', 0, 3000), building('keep', 1, 4000)];
+  const { sound, go, effect } = stage(modelOf({ structures }));
+  go(1999);
+  go(2001, { voice: { on: false, level: 80 }, effects: { on: true, level: 50 } });
+  assert.deepEqual([effect.plays, effect.volume], [['1.mp3'], 0.25]);
+  go(2001, { running: false });
+  assert.ok(effect.paused, 'it waits while the match does');
+  go(2002);
+  effect.finish();
+  go(3001);
+  assert.equal(effect.plays.at(-1), '2.mp3');
+  sound.hush();
+  assert.ok(effect.paused);
+  const before = effect.plays.length;
+  go(4001, { effects: { on: false, level: 100 } });
+  assert.equal(effect.plays.length, before);
+});
+
+test('sounds from before there were effects still play', () => {
+  const { effects, ...older } = MANIFEST;
+  const { sound, go, voice, effect } = stage(modelOf({ structures: [building('fort', 0, 2000)] }), older);
+  go(2001);
+  sound.sample('effects');
+  assert.ok(effects && voice.plays.length === 1 && effect.plays.length === 0);
+});
+
 test('a fast match keeps quiet, but for its end', () => {
   const spans = [span(2000, 'tribute.up')];
   const { go, voice } = stage(modelOf({ spans }));
@@ -219,6 +293,7 @@ const GAME = {
   'mods/heroes.stormmod/base.stormassets/assets/music/two.ogg': 'two',
   'mods/heroesdata.stormmod/enus.stormdata/localizeddata/sounds/vo/default_gamestart00.ogg': null,
   'mods/heroesdata.stormmod/dede.stormdata/localizeddata/sounds/vo/default_gamestart00.ogg': 'los',
+  'mods/heroes.stormmod/base.stormassets/assets/sounds/ui/ui_game_fort_death02.wav': 'crumble',
 };
 const game = () => new Source(Object.keys(GAME), async (path) => {
   if (GAME[path] === null) throw new Error('not installed');
@@ -238,7 +313,7 @@ test('the sounds are taken once each, and what is missing is told', async () => 
   try {
     const encode = async (data, to) => writeFileSync(to, data);
     const measure = async (path) => (path.endsWith('two.mp3') ? null : -12.5);
-    const { missing, music, voice, bytes } = await takeSounds({ source: game(), out, encode, measure });
+    const { missing, music, voice, effects, bytes } = await takeSounds({ source: game(), out, encode, measure });
     const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
     assert.deepEqual(manifest.music, {
       AlteracPass: { one: ['music/one.mp3', 'music/two.mp3'] },
@@ -247,7 +322,8 @@ test('the sounds are taken once each, and what is missing is told', async () => 
     assert.deepEqual(manifest.loudness, { 'music/intro.mp3': -12.5, 'music/one.mp3': -12.5 }, 'of the music alone');
     assert.deepEqual(manifest.lines, { Default_GameStart00: 'voice/default_gamestart00.mp3' });
     assert.equal(readFileSync(join(out, 'voice/default_gamestart00.mp3'), 'utf8'), 'los', 'in the language that is installed');
-    assert.deepEqual([music, voice, bytes], [3, 1, 14]);
+    assert.deepEqual(manifest.effects, { fall: ['effects/ui_game_fort_death02.mp3'] });
+    assert.deepEqual([music, voice, effects, bytes], [3, 1, 1, 21]);
     assert.ok(missing.includes('CursedHollow, ten') && missing.includes('Default_Ending_Red00'));
   } finally {
     rmSync(out, { recursive: true });

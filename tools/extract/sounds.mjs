@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
-import { MUSIC, PIECES, spoken } from '../../src/model/cues.js';
+import { EFFECTS, MUSIC, PIECES, spoken } from '../../src/model/cues.js';
 import { attributes } from './catalog.mjs';
 
 const run = promisify(execFile);
@@ -41,9 +41,9 @@ export function piecesOf(music, name, variants) {
   }));
 }
 
-/** Where a line may be: English first, then whatever languages the game has here. */
-function voices(source, line) {
-  const found = source.byName.get(`${line.toLowerCase()}.ogg`) ?? [];
+/** Where a sound may be by its name: of the lines in English first, then in whatever languages the game has here. */
+function placesOf(source, name) {
+  const found = ['ogg', 'wav'].flatMap((type) => source.byName.get(`${name.toLowerCase()}.${type}`) ?? []);
   return [...found].sort((a, b) => b.includes('enus.') - a.includes('enus.'));
 }
 
@@ -90,14 +90,14 @@ export async function checkFfmpeg() {
 export async function takeSounds({ source, out, variants = 2, say = () => {}, encode = shrink, measure = loudnessOf }) {
   say('Reading the lists');
   const music = await readMusic(source);
-  const jobs = new Map(); // the file made -> {paths, voice, uses: what to do with its name}
+  const jobs = new Map(); // the file made -> {paths, folder, uses: what to do with its name}
   const missing = [];
-  const manifest = { version: 1, build: source.build ?? null, music: {}, loudness: {}, lines: {} };
+  const manifest = { version: 1, build: source.build ?? null, music: {}, loudness: {}, lines: {}, effects: {} };
 
-  const want = (name, paths, voice, use) => {
+  const want = (name, paths, folder, use) => {
     if (!paths.length) return missing.push(name);
-    const file = `${voice ? 'voice' : 'music'}/${basename(name).replace(/\.\w+$/, '').toLowerCase()}.mp3`;
-    if (!jobs.has(file)) jobs.set(file, { name, paths, voice, uses: [] });
+    const file = `${folder}/${basename(name).replace(/\.\w+$/, '').toLowerCase()}.mp3`;
+    if (!jobs.has(file)) jobs.set(file, { name, paths, folder, uses: [] });
     jobs.get(file).uses.push(use);
   };
   for (const [map, name] of Object.entries(MUSIC)) {
@@ -107,13 +107,16 @@ export async function takeSounds({ source, out, variants = 2, say = () => {}, en
       for (const reference of files) {
         const file = reference.replace(/\\/g, '/');
         const path = source.picture(file);
-        want(file, path ? [path] : [], false, (made) => ((manifest.music[map] ??= {})[piece] ??= []).push(made));
+        want(file, path ? [path] : [], 'music', (made) => ((manifest.music[map] ??= {})[piece] ??= []).push(made));
       }
     }
   }
-  for (const line of spoken()) want(line, voices(source, line), true, (made) => (manifest.lines[line] = made));
+  for (const line of spoken()) want(line, placesOf(source, line), 'voice', (made) => (manifest.lines[line] = made));
+  for (const [what, names] of Object.entries(EFFECTS)) {
+    for (const name of names) want(name, placesOf(source, name), 'effects', (made) => (manifest.effects[what] ??= []).push(made));
+  }
 
-  for (const folder of ['music', 'voice']) {
+  for (const folder of ['music', 'voice', 'effects']) {
     rmSync(join(out, folder), { recursive: true, force: true });
     mkdirSync(join(out, folder), { recursive: true });
   }
@@ -125,15 +128,15 @@ export async function takeSounds({ source, out, variants = 2, say = () => {}, en
   let bytes = 0;
   const work = async () => {
     for (let job = left.shift(); job; job = left.shift()) {
-      const [file, { name, paths, voice }] = job;
+      const [file, { name, paths, folder }] = job;
       const data = await firstOf(source, paths);
       if (!data) {
         missing.push(name);
         continue;
       }
-      await encode(data, join(out, file), { voice });
+      await encode(data, join(out, file), { voice: folder === 'voice' });
       bytes += statSync(join(out, file)).size;
-      if (!voice) loudness.set(file, await measure(join(out, file)));
+      if (folder === 'music') loudness.set(file, await measure(join(out, file)));
       made.add(file);
       if (made.size % 25 === 0) say(`${made.size} of ${jobs.size}`);
     }
@@ -147,5 +150,5 @@ export async function takeSounds({ source, out, variants = 2, say = () => {}, en
   }
   writeFileSync(join(out, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
   const count = (folder) => [...made].filter((file) => file.startsWith(folder)).length;
-  return { manifest, missing, bytes, music: count('music'), voice: count('voice') };
+  return { manifest, missing, bytes, music: count('music'), voice: count('voice'), effects: count('effects') };
 }

@@ -1,5 +1,6 @@
 // What is to be heard of a match, and when: the game's announcer as the gates open and when a core
-// falls, the voice of the battleground at its objectives, and the music by the level of the teams.
+// falls, and in between for forts and keeps, the voice of the battleground at its objectives, and the
+// music by the level of the teams.
 import { LOOPS_PER_SECOND } from './constants.js';
 import { levelAt } from './moment.js';
 
@@ -30,6 +31,13 @@ export const PIECES = ['intro', 'one', 'ten', 'twenty'];
 
 const START = ['Default_GameStart00'];
 const END = [['Default_Ending_Blue00'], ['Default_Ending_Red00']];
+/** By the team that brought it down. */
+const FALLEN = {
+  fort: ['Default_OutpostDestroy_Blue00', 'Default_OutpostDestroy_Red00'],
+  keep: ['Default_KeepDestroy_Blue00', 'Default_KeepDestroy_Red00'],
+};
+/** Sounds that nobody speaks, by what they are for: a fort or a keep that crumbles. */
+export const EFFECTS = { fall: ['UI_Game_Fort_Death01', 'UI_Game_Fort_Death02', 'UI_Game_Fort_Death03'] };
 
 const lines = (speaker, ...numbers) => numbers.map((n) => `${speaker}_${String(n).padStart(3, '0')}`);
 const raven = (...n) => lines('CreepVO_RavenKing', ...n);
@@ -104,10 +112,14 @@ export const LINES = {
 
 /** Every line there is a use for, for the script that takes them out of the game. */
 export const spoken = () => [
-  ...new Set([START, ...END, ...Object.values(LINES).flatMap((of) => (Array.isArray(of) ? [of] : Object.values(of)))].flat()),
+  ...new Set([START, ...END, ...Object.values(FALLEN), ...Object.values(LINES).flatMap((of) => (Array.isArray(of) ? [of] : Object.values(of)))].flat()),
 ];
 
 const APART = 5 * LOOPS_PER_SECOND; // two of the same within this are one, such as temples waking together
+
+/** The forts and keeps that fall in a match, in order. */
+export const fallsOf = ({ structures, over }) =>
+  structures.filter((s) => FALLEN[s.kind] && s.died !== null && s.died < over).sort((a, b) => a.died - b.died);
 
 /** The lines of a match in order, as {loop, say}, where `say` has one for the left and one for the right. */
 export function cuesOf(model) {
@@ -131,6 +143,11 @@ export function cuesOf(model) {
     const [one, other = one] = both.map((of) => of[count % of.length]);
     cues.push({ loop, say: [one, other] });
   }
+  for (const { kind, team, died } of fallsOf(model)) {
+    const line = FALLEN[kind][1 - team];
+    cues.push({ loop: died, say: [line, line] });
+  }
+  cues.sort((a, b) => a.loop - b.loop);
   const end = model.events.find((e) => e.type === 'core');
   if (end) cues.push({ loop: end.loop, say: [END[end.team][0], END[end.team][0]], last: true });
   return cues;

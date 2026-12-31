@@ -226,6 +226,7 @@
   "source": "Source and credits",
   "wholeMap": "Show the whole map",
   "controls": "Replay controls",
+  "effects": "Sound effects",
   "box.hide": "Hide controls",
   "box.show": "Show controls",
   "follow.start": "Double-click or L to follow",
