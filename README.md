@@ -110,7 +110,7 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
 | See the objectives again | Objectives, in the menu | |
-| Show the whole map | In the menu | Home |
+| Show the whole map | | Home |
 | Show the whole map, then go back | | Z |
 | Full screen | Full-screen button | Alt+Enter |
 | Open another replay, change language, or quit | In the menu | |

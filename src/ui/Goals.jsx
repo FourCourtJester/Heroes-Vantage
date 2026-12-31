@@ -15,7 +15,7 @@ export function Goals({ map, className }) {
     <ol className={`grid ${className}`}>
       {goalsOf(map).map(([title, text], i) => (
         <li key={i} className={pictures.some(Boolean) ? 'text-center' : ''}>
-          {pictures[i] && <img src={pictures[i]} alt="" className="mx-auto mb-2 h-[clamp(72px,14vh,150px)] object-contain upright:h-[72px] sideways:hidden" />}
+          {pictures[i] && <img src={pictures[i]} alt="" className="mx-auto mb-3 h-[clamp(64px,11vh,120px)] object-contain object-bottom upright:h-[72px] sideways:hidden" />}
           {title && <strong className="block font-head text-[1.15em]/[1.2] font-bold text-balance text-gold">{title}</strong>}
           <span className="mt-1 block text-balance">{text}</span>
         </li>

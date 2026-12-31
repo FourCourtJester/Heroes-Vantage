@@ -6,6 +6,7 @@ import { useful } from '../../src/pack.js';
 
 const PAINTING_WIDTH = 1600; // the game's are far larger than a screen needs
 const AT_ONCE = 8;
+const FAINT = 16; // of 255: a glow any weaker than this isn't seen
 
 /** The package that writes WebP, or an error that says how to get it. */
 export async function readSharp() {
@@ -15,6 +16,27 @@ export async function readSharp() {
     if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
     throw new Error('The pictures for the site need one more package. Run this first:\n\n  npm install --no-save @jamiephan/casclib sharp');
   }
+}
+
+/** Where the drawing is in a picture with nothing around it, from how solid each point is. Null without any. */
+export function drawingIn(alpha, width, height) {
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let i = 0; i < width * height; i += 1) {
+    if (alpha[i] <= FAINT) continue;
+    const [x, y] = [i % width, Math.floor(i / width)];
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = y;
+  }
+  return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1 };
+}
+
+/** Takes the empty edges off a picture. The game's have a lot of them, and no two the same. */
+export async function trim(sharp, from) {
+  const { data, info } = await sharp(from).ensureAlpha().extractChannel(3).raw().toBuffer({ resolveWithObject: true });
+  const drawing = drawingIn(data, info.width, info.height);
+  return drawing ? sharp(from).extract(drawing) : sharp(from);
 }
 
 /** A copy of a manifest that names only the files in `names`, by their new names there. */
@@ -39,6 +61,7 @@ export async function publish({ pack, out, sharp }) {
   const files = useful(manifest).filter((file) => existsSync(join(pack, file)));
   const paintings = new Set(Object.values(manifest.maps).map((place) => place.loading));
   const minimaps = new Set(Object.values(manifest.maps).map((place) => place.minimap?.file));
+  const goals = new Set(Object.values(manifest.maps).flatMap((place) => place.goals ?? []));
   const names = new Map();
   let bytes = 0;
   const save = (file, data) => {
@@ -58,7 +81,7 @@ export async function publish({ pack, out, sharp }) {
         names.set(file, file);
         continue;
       }
-      const image = sharp(from);
+      const image = goals.has(file) ? await trim(sharp, from) : sharp(from);
       if (paintings.has(file)) image.resize({ width: PAINTING_WIDTH, withoutEnlargement: true }).webp({ quality: 80 });
       else image.webp(minimaps.has(file) ? { lossless: true } : { quality: 88 });
       const name = file.replace(/png$/, 'webp');

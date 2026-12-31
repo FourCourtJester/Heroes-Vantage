@@ -29,7 +29,6 @@ const List = ({ map }) => (
     <Item id="menu-back" say="menu.back" />
     {goalsOf(map).length > 0 && <Item id="menu-goals" say="objectives" stay act={() => viewer.showMenu('objectives')} />}
     <Item id="menu-scores" say="scoreboard" act={() => viewer.showScores(false, true)} />
-    <Item id="menu-home" say="wholeMap" act={() => viewer.goHome()} />
     <label className={`${ITEM} mt-3 justify-between! gap-4`}>
       {t('language')}
       <LanguagePicker className="min-w-0 border border-edge bg-solid px-1.5 py-1 text-[16px] font-normal" />

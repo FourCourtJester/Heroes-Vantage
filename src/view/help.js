@@ -27,7 +27,7 @@ export const SECTIONS = [
     rows: [
       { say: ['help.zoom'], how: 'help.wheel', keys: ['PageDown', 'PageUp'] },
       { say: ['help.move'], how: 'help.drag' },
-      { say: ['wholeMap'], icons: ['menu'], keys: ['Home'] },
+      { say: ['wholeMap'], keys: ['Home'] },
       { say: ['help.peek'], keys: ['z'] },
       { say: ['help.side'], icons: ['eye'], keys: ['v'] },
     ],

@@ -23,6 +23,9 @@ const SKIP = 10 * LOOPS_PER_SECOND;
 const IDLE_MS = 2800;
 const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
 const LEAD = 2 * LOOPS_PER_SECOND;
+const BELOW = 14; // what is free below the replay box, `--gap` in ui/Hud.jsx
+const TAB = { up: 19, down: 27 }; // how far the box's tab stands out above it, and above the screen's edge
+const ROOM = 48; // between the top bar and the map, which the objective line fits into, and between the map and the tab
 const SMALL = '(max-height: 500px), (max-width: 760px)';
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
 
@@ -358,12 +361,13 @@ class Player {
     map.canvas.height = Math.round(height * ratio);
     // Only the box's tab is left of it when it is put away.
     const [top, bottom] = [parts.top.offsetHeight, this.state.boxUp ? parts.box.offsetHeight : 0];
+    const tab = this.state.boxUp ? BELOW + bottom + TAB.up : TAB.down; // the tab's upper edge
     parts.hud.style.setProperty('--under', `${top + 10}px`);
     parts.hud.style.setProperty('--box', `${bottom}px`);
     parts.hud.style.setProperty('--column', `${parts.top.offsetWidth}px`); // everything in the middle is as wide as the top bar
     // On a phone on its side the teams stand beside the map, and the objective beside the clock.
     if (this.low) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
-    else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
+    else camera.resize(width, height, { top: top + ROOM, bottom: tab + ROOM, side: width * 0.02 });
     this.redraw();
   };
 

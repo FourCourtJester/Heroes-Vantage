@@ -209,8 +209,16 @@ test('the site gets the part of a pack it shows, under names that fit', async ()
   const pack = mkdtempSync(join(tmpdir(), 'pack-'));
   const out = join(pack, 'site');
   const asked = {};
+  const cut = {};
+  const alpha = [0, 0, 0, 0, 9, 200, 0, 90, 0]; // three by three, with a faint middle
   const sharp = (from) => {
-    const image = { resize: (how) => ((asked[from] = how.width), image), webp: () => image, toBuffer: async () => Buffer.from(`small ${from}`) };
+    const image = {
+      ensureAlpha: () => image,
+      extractChannel: () => image,
+      raw: () => ({ toBuffer: async () => ({ data: alpha, info: { width: 3, height: 3 } }) }),
+      extract: (where) => ((cut[from] = where), image),
+      resize: (how) => ((asked[from] = how.width), image), webp: () => image, toBuffer: async () => Buffer.from(`small ${from}`),
+    };
     return image;
   };
   const put = (file, text) => {
@@ -241,6 +249,7 @@ test('the site gets the part of a pack it shows, under names that fit', async ()
       mapFiles: { abc: 'one' }, titles: { one: 'one' }, fonts: { text: 'fonts/m.otf' }, logo: 'art/logo.webp',
     });
     assert.deepEqual(asked, { one: 1600 }); // only the painting
+    assert.deepEqual(Object.values(cut), [{ left: 1, top: 1, width: 2, height: 2 }]); // only what goes beside a text
     assert.equal(readFileSync(join(out, 'art/one.webp'), 'utf8'), 'small one');
     assert.equal(readFileSync(join(out, 'maps/one/ground.bin'), 'utf8'), 'walls');
     assert.deepEqual(readdirSync(join(out, 'art')).sort(), ['1.webp', 'a.webp', 'logo.webp', 'one.webp', 't.webp']);
