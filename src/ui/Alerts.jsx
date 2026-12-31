@@ -176,7 +176,7 @@ function Victory({ model }) {
   const won = useMoment((time) => !!last && time >= last.loop);
   if (!won) return null;
   return (
-    <div id="won" className="col-span-full w-[min(960px,100%)] justify-self-center">
+    <div id="won" className="col-span-full w-[min(var(--column,960px),100%)] justify-self-center">
       <div className={`victory ${SIDES[last.team]} grid justify-items-center bg-[linear-gradient(90deg,transparent,var(--team-deep)_24%,var(--team-deep)_76%,transparent)] px-6 pt-2.5 pb-4 sideways:px-5 sideways:pt-1 sideways:pb-2`}>
         <Crest name={last.emblem} className="h-16 w-[58px] bg-linear-to-b from-team to-team-deep sideways:h-11 sideways:w-10" icon="size-[38px] fill-white sideways:size-[26px]" />
         <strong className="mt-1.5 text-center font-head text-[clamp(28px,4vw,48px)] leading-none font-bold text-balance uppercase">{headline(last, model.players)}</strong>

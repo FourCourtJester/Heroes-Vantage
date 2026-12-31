@@ -54,6 +54,7 @@ class Player {
     final: false, // it shows how the match ended, whatever the time
     sort: null, // {key, up}: the column it is sorted by, or null for team by team
     help: false, // the help is up
+    menu: null, // the page of the menu that is up: 'main' or 'objectives'
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
     paneUp: (recall('pane') ?? (matchMedia(SMALL).matches ? 'down' : 'up')) !== 'down', // the panel on whoever is picked shows more than who it is
     page: 'overview', // which of its pages is open; 'log' is the other
@@ -73,7 +74,7 @@ class Player {
   #lastMove = 0;
   #second = twice();
   #gliding = false; // the camera is still on its way to whoever it follows
-  #waiting = false; // for the help to close, and the match to go on
+  #waiting = false; // for the help or the menu to close, and the match to go on
   #before = null; // the view to go back to from the whole map
   #worker = null;
   #coverTurn = 0; // tells a painting that comes late that it is no longer wanted
@@ -165,7 +166,7 @@ class Player {
   #read(bytes) {
     this.#worker?.terminate();
     this.#dropCover();
-    this.set({ playing: false, landing: true, busy: true, problem: null, progress: { stage: 0 } });
+    this.set({ playing: false, landing: true, busy: true, help: false, menu: null, problem: null, progress: { stage: 0 } });
     this.#loadTips();
     const job = (this.#worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
     const fail = (problem) => {
@@ -212,7 +213,7 @@ class Player {
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, following: false, side: null, about: null, held: false, pinned: false, final: false, help: false,
+        picked: null, following: false, side: null, about: null, held: false, pinned: false, final: false, help: false, menu: null,
       })
     );
     this.#lastMove = performance.now();
@@ -359,6 +360,7 @@ class Player {
     const [top, bottom] = [parts.top.offsetHeight, this.state.boxUp ? parts.box.offsetHeight : 0];
     parts.hud.style.setProperty('--under', `${top + 10}px`);
     parts.hud.style.setProperty('--box', `${bottom}px`);
+    parts.hud.style.setProperty('--column', `${parts.top.offsetWidth}px`); // everything in the middle is as wide as the top bar
     // On a phone on its side the teams stand beside the map, and the objective beside the clock.
     if (this.low) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
     else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
@@ -534,20 +536,41 @@ class Player {
     this.set({ held, pinned });
   }
 
-  /** Puts away whatever is in front of the map, or else lets go of the hero picked out. */
-  /** The help covers the match, so that waits for as long as it is up. */
-  toggleHelp(help = !this.state.help) {
-    if (help === this.state.help) return;
-    this.set({ help });
-    if (help) this.#waiting = this.state.playing;
-    if (this.#waiting) this.setPlaying(!help);
+  /** The help and the menu cover the match, so that waits for as long as either is up. */
+  #cover(patch) {
+    const covered = () => this.state.help || !!this.state.menu;
+    const before = covered();
+    this.set(patch);
+    if (covered() === before) return;
+    if (!before) this.#waiting = this.state.playing;
+    if (this.#waiting) this.setPlaying(before);
   }
 
+  toggleHelp(help = !this.state.help) {
+    this.#cover({ help, menu: null });
+  }
+
+  /** Opens a page of the menu, or closes it when `menu` is null. */
+  showMenu(menu) {
+    this.#cover({ menu, help: false });
+  }
+
+  /** Puts away whatever is in front of the map, or lets go of the hero picked out, or else brings up the menu. */
   escape() {
-    const { held, pinned, about } = this.state;
+    const { held, pinned, about, picked } = this.state;
     if (held || pinned) this.showScores(false, false);
     else if (about?.pinned) this.ask(null);
-    else this.unpick();
+    else if (picked) this.unpick();
+    else this.showMenu('main');
+  }
+
+  /** Back to the first page, with the match put away. */
+  leave() {
+    this.map.picked = null;
+    this.set({
+      model: null, art: null, landing: true, playing: false, picked: null, following: false, side: null,
+      about: null, held: false, pinned: false, help: false, menu: null, problem: null,
+    });
   }
 
   // The game's own pictures

@@ -88,11 +88,12 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 
 | Action | Mouse or touch | Keyboard |
 | --- | --- | --- |
+| Open the menu, which pauses the match | Last button in the replay box | Esc, once nobody is picked out |
 | Play or pause | Play button | P or Space |
 | Skip back or forward 10 seconds | Click the timeline | B F or ← → |
 | Back to the start | Start of the timeline | Ctrl+E |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
-| Hide or bring back the replay box | Last button in the box, or the tab on its upper edge | T |
+| Hide or bring back the replay box | Tab on its upper edge | T |
 | Hide spoilers, or show them | Question mark beside the timeline | S |
 | Go to a hero and see only what their team sees | | 1 to 9, and 0 for the tenth |
 | See everything, with nobody picked out | | E |
@@ -102,16 +103,17 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
 | Learn about a building, camp or objective | Rest the pointer on it, or click it to keep its card up | Esc closes the card |
 | Learn what an ability does | Rest the pointer on its icon on the map, or click it to keep its card up. For a heroic, also rest on its badge in the top bar, or press and hold the badge on a touch screen | Move to a portrait to see its heroic |
-| See the scoreboard | List button | Hold Tab |
+| See the scoreboard | Scoreboard, in the menu | Hold Tab |
 | Sort the scoreboard | Click a column's icon: the most first, then the fewest, then team by team again | |
 | See the talents | Talents, on the scoreboard's lower edge | |
 | See how the match ended | Tick Overview on the scoreboard, unless spoilers are hidden | |
 | See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
-| Show the whole map | Map button | Home |
+| See the objectives again | Objectives, in the menu | |
+| Show the whole map | In the menu | Home |
 | Show the whole map, then go back | | Z |
 | Full screen | Full-screen button | Alt+Enter |
-| Change language | Globe button | |
+| Open another replay, change language, or quit | In the menu | |
 | See all of this in the viewer | Help button | H, ? or F1 |
 
 These are the game's own default keys for watching a replay, wherever a browser allows it. The differences are:

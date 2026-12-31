@@ -1,5 +1,6 @@
 // The seek bar, with what happened marked on it. With spoilers hidden it carries no marks and
-// reaches only as far as the match has been watched, so it does not tell how long that lasts.
+// reaches only as far as the match has been watched, so it does not tell how long that lasts. Its
+// handle would then sit at the end and mean nothing, so it is not shown.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useFrame, usePlayer } from '../hooks.js';
 import { clamp } from '../model/maths.js';
@@ -63,7 +64,7 @@ export default function Timeline({ model }) {
         type="range"
         min="0"
         step="1"
-        className="seeker absolute inset-0 m-0 size-full"
+        className={`seeker absolute inset-0 m-0 size-full ${spoilers ? '' : '[--handle:transparent]'}`}
         aria-label={t('time')}
         title={t('time')}
         onInput={(e) => viewer.seek(Number(e.currentTarget.value))}

@@ -47,6 +47,10 @@ const FROM_GAME = {
     gameTime: 'UI/ScreenScore/GameTime',
     defeated: 'UI/PlayerMessage/WasDefeated',
     fog: 'UI/HelpGameMechanic_FogofWar_Name',
+    menu: 'UI/GameMenu',
+    'menu.back': 'UI/GameMenuReturn_Control',
+    'menu.leave': 'UI/GameMenuQuitReplay_Control',
+    objectives: 'UI/Objectives',
   },
   [GAME]: {
     hearth: 'Button/Name/Hearthstone',
@@ -288,6 +292,7 @@ const GOALS = {
 /** The game's own markup: styles, line breaks and colours, none of which are ours. */
 const plain = (value) =>
   value
+    .replace(/\s*[(（]<h\/>\w[)）]/gi, '') // the letter that picks it in the game's menu
     .replace(/-<[nN]\s*\/?>(?=\p{Ll})/gu, '\u00ad') // a word broken over two lines
     .replace(/([-/])<n\s*\/?>/gi, '$1\u200b')
     .replace(/<n\s*\/?>/gi, ' ')

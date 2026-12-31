@@ -19,7 +19,7 @@ export const SECTIONS = [
       { say: ['help.follow'], how: 'help.twice', keys: ['l', 'c'] },
       { say: ['help.watch'], keys: ['1', '…', '9', '0'] },
       { say: ['help.all'], keys: ['e'] },
-      { say: ['help.unpick'], how: 'help.ground', keys: ['Escape', 'Backspace'] },
+      { say: ['help.unpick'], how: 'help.ground', keys: ['Backspace', 'Escape'] },
     ],
   },
   {
@@ -27,7 +27,7 @@ export const SECTIONS = [
     rows: [
       { say: ['help.zoom'], how: 'help.wheel', keys: ['PageDown', 'PageUp'] },
       { say: ['help.move'], how: 'help.drag' },
-      { say: ['wholeMap'], icons: ['whole'], keys: ['Home'] },
+      { say: ['wholeMap'], icons: ['menu'], keys: ['Home'] },
       { say: ['help.peek'], keys: ['z'] },
       { say: ['help.side'], icons: ['eye'], keys: ['v'] },
     ],
@@ -35,8 +35,9 @@ export const SECTIONS = [
   {
     title: 'help.screen',
     rows: [
-      { say: ['scoreboard'], icons: ['table'], keys: ['Tab'] },
-      { say: ['box.hide'], icons: ['tuck'], keys: ['t'] },
+      { say: ['menu'], icons: ['menu'], keys: ['Escape'] },
+      { say: ['scoreboard'], icons: ['menu'], keys: ['Tab'] },
+      { say: ['box.hide'], icons: ['chevron'], keys: ['t'] },
       { say: ['spoilers'], icons: ['spoilers'], keys: ['s'] },
       { say: ['fullscreen'], icons: ['full'], keys: ['Alt+Enter'] },
       { say: ['help'], icons: ['help'], keys: ['h'] },

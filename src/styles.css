@@ -105,9 +105,9 @@
 @utility seeker {
   appearance: none; background: none; cursor: pointer;
   &::-webkit-slider-runnable-track { height: 34px; background: none; }
-  &::-webkit-slider-thumb { appearance: none; width: 12px; height: 34px; background: linear-gradient(90deg, transparent 4px, #fff 4px, #fff 8px, transparent 8px); }
+  &::-webkit-slider-thumb { appearance: none; width: 12px; height: 34px; background: linear-gradient(90deg, transparent 4px, var(--handle, #fff) 4px, var(--handle, #fff) 8px, transparent 8px); }
   &::-moz-range-track { height: 34px; background: none; }
-  &::-moz-range-thumb { width: 12px; height: 34px; border: 0; border-radius: 0; background: linear-gradient(90deg, transparent 4px, #fff 4px, #fff 8px, transparent 8px); }
+  &::-moz-range-thumb { width: 12px; height: 34px; border: 0; border-radius: 0; background: linear-gradient(90deg, transparent 4px, var(--handle, #fff) 4px, var(--handle, #fff) 8px, transparent 8px); }
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

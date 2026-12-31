@@ -47,7 +47,6 @@ const DRAWN = {
 };
 
 export default function Help({ map }) {
-  const goals = goalsOf(map);
   const node = useRef(null);
   useEffect(() => {
     const dialog = node.current;
@@ -93,10 +92,10 @@ export default function Help({ map }) {
               ))}
             </ul>
           </section>
-          {goals.length > 0 && (
+          {goalsOf(map).length > 0 && (
             <section className="min-[700px]:col-span-2">
               <h3 className={HEADING}>{mapName(map)}</h3>
-              <Goals goals={goals} className="gap-x-8 gap-y-2.5 pt-1 min-[700px]:auto-cols-fr min-[700px]:grid-flow-col" />
+              <Goals map={map} className="gap-x-8 gap-y-2.5 pt-1 min-[700px]:auto-cols-fr min-[700px]:grid-flow-col" />
             </section>
           )}
         </div>

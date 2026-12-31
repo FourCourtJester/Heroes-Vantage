@@ -147,9 +147,11 @@ export function wantedArt(catalog) {
     if (Object.keys(found).length && !/##/.test(name)) units[name] = { ...found, ...units[name] };
   }
   const maps = {};
+  const mapNames = {}; // what the loading screens call them
   for (const id of catalog.ids('CMap')) {
     const path = catalog.value('CMap', id, 'DraftIntroImage');
     if (isPicture(path)) maps[id] = path;
+    mapNames[id] = catalog.value('CMap', id, 'DraftIntroMapName') ?? null;
   }
-  return { heroes, talents, units, maps };
+  return { heroes, talents, units, maps, mapNames };
 }

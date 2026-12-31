@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readCatalog, wantedArt } from './extract/catalog.mjs';
+import { readGoals } from './extract/goals.mjs';
 import { readImage, writePng } from './extract/image.mjs';
 import { idAmong, readMap } from './extract/maps.mjs';
 import { publish, readSharp } from './extract/site.mjs';
@@ -41,6 +42,7 @@ const VERSION = 1;
 const SITE = fileURLToPath(new URL('../public/pack', import.meta.url));
 // Metronic, as the game's fontstyles.stormstyle names it: for running text, and for headings.
 const FONTS = { text: 'UI/Fonts/MetronicforBlizzard.otf', head: 'UI/Fonts/MetronicforBlizzard-Bold.otf' };
+const LOGO = 'storm_heroeslogo.dds'; // the game's own, for the first page
 
 export async function extract({ source, out, also = null, say = () => {} }) {
   const missing = new Map(); // what could not be had, and why
@@ -115,6 +117,10 @@ export async function extract({ source, out, also = null, say = () => {} }) {
     }
   }
 
+  const logo = await take(LOGO);
+  if (logo) manifest.logo = logo;
+
+  const goalsOf = await readGoals(source);
   const files = source.list(/\.(s2ma|stormmap)$/);
   say(`Looking for battlegrounds in ${files.length} files`);
   for (const path of files) {
@@ -148,6 +154,9 @@ export async function extract({ source, out, also = null, say = () => {} }) {
     const own = loading && !source.picture(loading) && map.own(loading);
     const screen = own ? save(`maps/${key}/loading.png`, writePng(own)) : loading && (await take(loading));
     if (screen) entry.loading = screen;
+    const goals = [];
+    for (const picture of goalsOf(art.mapNames[id], id, title) ?? []) goals.push(picture && (await take(picture)));
+    if (goals.some(Boolean)) entry.goals = goals;
     for (const problem of map.problems) missing.set(path, problem);
     manifest.maps[key] = entry;
     manifest.mapFiles[hash] = key;

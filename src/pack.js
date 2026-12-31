@@ -43,7 +43,8 @@ export function useful(manifest) {
     ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
     mishaOf(units),
-    ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading]),
+    ...Object.values(maps).flatMap((place) => [place.minimap?.file, place.ground, place.loading, ...(place.goals ?? [])]),
+    manifest.logo,
     ...Object.values(fonts),
   ];
   return [...new Set(files.filter(Boolean))];
@@ -113,6 +114,12 @@ async function load(file) {
 
 /** The painting the game shows while a battleground loads, or null. */
 export const paintingFor = async (pack, map) => load(pack && placeOf(pack.manifest, map)?.loading);
+
+/** The pictures that go with what the game tells of a battleground, or an empty list. */
+export const goalPictures = (pack, map) => ((pack && placeOf(pack.manifest, map)?.goals) ?? []).map((file) => file && urlOf(file));
+
+/** The game's own logo, or null. */
+export const logoOf = (pack) => (pack?.manifest.logo ? urlOf(pack.manifest.logo) : null);
 
 // Those of the game's paintings that suit a first page: a scene, with no writing in it.
 const FRONT = ['alterac-pass', 'braxis-holdout', 'volskaya-foundry', 'warhead-junction'];

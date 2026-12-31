@@ -8,6 +8,7 @@ import Alerts from './Alerts.jsx';
 import Feed from './Feed.jsx';
 import Briefing from './Goals.jsx';
 import Help from './Help.jsx';
+import Menu from './Menu.jsx';
 import ReplayBox from './ReplayBox.jsx';
 import Scoreboard from './Scoreboard.jsx';
 import Selected from './Selected.jsx';
@@ -34,6 +35,7 @@ const ROOM = '[--over:calc(var(--gap)+var(--box,88px)+26px)] sideways:[--row:cla
 export default function Hud({ model, art }) {
   const boxUp = usePlayer((s) => s.boxUp);
   const help = usePlayer((s) => s.help);
+  const menu = usePlayer((s) => s.menu);
   const scores = usePlayer((s) => s.held || s.pinned);
 
   useLayoutEffect(() => {
@@ -60,6 +62,7 @@ export default function Hud({ model, art }) {
       {!scores && <Selected model={model} art={art} />}
       {!scores && <About model={model} />}
       {help && <Help map={model.map} />}
+      {menu && <Menu page={menu} map={model.map} />}
     </div>
   );
 }
