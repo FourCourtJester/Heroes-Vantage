@@ -10,3 +10,7 @@
 
 - **More sound.** Music, the lines for the start, the objectives, forts, keeps and the end, and the crumbling of forts and keeps are in. Kills and levels say nothing yet, there is only the default announcer, and all of it is in English. In Garden of Terror only the terrors are announced, as the viewer doesn't know when night falls.
 - **Stripes in the hero panel.** Very faint ones on every other row, probably of the action log, might break up the monotony. Not certain to be better, so try it and look.
+- **Graphs in the scoreboard.** A view that compares the two teams, experience first. What a replay records decides what kind each one can be:
+  - *Over time:* experience, which is recorded for each team once a minute and split into minions, mercenaries, structures, heroes and the trickle. Levels, takedowns, deaths, camps, forts and keeps, and objectives are known to the moment.
+  - *Only as final numbers:* siege and hero damage, healing and damage taken, for each player. They are recorded once, as the match ends, so they can be bars that compare players or teams, but not lines.
+  - A graph over time should stop at the moment being watched, and the final numbers wait for the end, as they do in the table, so that neither spoils the match.
