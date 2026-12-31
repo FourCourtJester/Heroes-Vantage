@@ -197,7 +197,6 @@ function Bodies({ bodies, picked }) {
 const PAGES = [['overview', Overview], ['log', Log]];
 
 function Hero({ model, player, body, pictures }) {
-  const paneUp = usePlayer((s) => s.paneUp);
   const page = usePlayer((s) => s.page);
   const locale = usePlayer((s) => s.locale);
   const level = useMoment((loop) => levelAt(model.teams[player.team], loop));
@@ -226,33 +225,26 @@ function Hero({ model, player, body, pictures }) {
             {wait > 0 ? <span className="truncate font-semibold text-gold">{t('respawns', { A: clockText(wait * LOOPS_PER_SECOND) })}</span> : <span className="flex flex-none gap-2.5 sideways:hidden"><Tally model={model} player={player} /></span>}
           </div>
         </div>
-        <IconButton label="overview" aria-expanded={paneUp} className={TOOL} onClick={() => viewer.togglePane()}>
-          <Icon name="chevron" className={`size-4 fill-current ${paneUp ? 'rotate-180' : ''}`} />
-        </IconButton>
-        <Close onClick={() => viewer.unpick()} />
+        <Close onClick={() => viewer.showPane(false)} />
       </header>
       {several && <Bodies bodies={player.bodies} picked={body} />}
-      {paneUp && (
-        <>
-          <div role="tablist" className="grid grid-cols-2 border-y border-edge">
-            {PAGES.map(([name]) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                aria-selected={name === page}
-                className="cursor-pointer border-b-2 border-transparent py-1 font-head text-[15px] font-bold text-quiet hover:text-white aria-selected:border-gold aria-selected:bg-white/[0.07] aria-selected:text-white"
-                onClick={() => viewer.openPage(name)}
-              >
-                {t(name)}
-              </button>
-            ))}
-          </div>
-          <div role="tabpanel" className={`flex min-h-0 flex-col ${page === 'log' ? 'h-[520px]' : ''}`}>
-            <Page key={player.index} model={model} player={player} pictures={pictures} />
-          </div>
-        </>
-      )}
+      <div role="tablist" className="grid grid-cols-2 border-y border-edge">
+        {PAGES.map(([name]) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={name === page}
+            className="cursor-pointer border-b-2 border-transparent py-1 font-head text-[15px] font-bold text-quiet hover:text-white aria-selected:border-gold aria-selected:bg-white/[0.07] aria-selected:text-white"
+            onClick={() => viewer.openPage(name)}
+          >
+            {t(name)}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" className={`flex min-h-0 flex-col ${page === 'log' ? 'h-[520px]' : ''}`}>
+        <Page key={player.index} model={model} player={player} pictures={pictures} />
+      </div>
     </section>
   );
 }
@@ -267,6 +259,7 @@ function useCover(node) {
 }
 
 export default function Selected({ model, art }) {
+  const paneUp = usePlayer((s) => s.paneUp);
   const picked = usePlayer((s) => s.picked);
   const thing = usePlayer((s) => (s.about?.pinned ? s.about.thing : null));
   if (thing) {
@@ -277,6 +270,6 @@ export default function Selected({ model, art }) {
       </section>
     );
   }
-  const player = picked && model.players.find((p) => p.bodies.includes(picked));
+  const player = paneUp && picked && model.players.find((p) => p.bodies.includes(picked));
   return player ? <Hero model={model} player={player} body={picked} pictures={art?.players[player.index]} /> : null;
 }

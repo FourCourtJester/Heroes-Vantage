@@ -652,24 +652,12 @@ export class MapView {
     ctx.globalAlpha = 1;
   }
 
+  /** The names of the great creatures. Heroes carry none: their faces tell who they are. */
   captions() {
-    const { ctx, camera } = this;
-    const names = [];
-    // In roster order, so that names do not change places as heroes cross.
-    const alive = this.heroes.filter((h) => !h.gone).sort((a, b) => a.player.index - b.player.index);
-    for (const h of alive) {
-      const always = h === this.over || h.body === this.picked;
-      if (!always && camera.zoom <= 8) continue;
-      const spots = [h.sy + h.r + 12, h.sy - h.r - 11];
-      const label = this.label(h.body.label ? t(h.body.label) : heroName(h.player), h.sx, spots, '#fff', 13);
-      Object.assign(label, { owner: h, always });
-      names.push(label);
-    }
-    const first = names.filter((n) => n.always);
-    const rest = names.filter((n) => !n.always);
-    const r = alive[0]?.r ?? 0;
-    for (const { label, y, alpha } of placeLabels([...first, ...this.labels, ...rest], alive, r)) {
-      ctx.globalAlpha = alpha * (label.owner?.clear ?? 1);
+    const { ctx } = this;
+    const alive = this.heroes.filter((h) => !h.gone);
+    for (const { label, y, alpha } of placeLabels(this.labels, alive, alive[0]?.r ?? 0)) {
+      ctx.globalAlpha = alpha;
       this.caption(label.text, label.x, y, label.fill, label.px);
     }
     ctx.globalAlpha = 1;

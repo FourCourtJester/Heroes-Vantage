@@ -29,7 +29,7 @@ function Notice({ model }) {
   );
 }
 
-// --gap is what lies below the replay box, --over what the box and its tab take up.
+// --gap is what lies below the replay box on a phone on its side, --over what the box and its tab take up.
 const ROOM = '[--over:calc(var(--gap)+var(--box,88px)+26px)] sideways:[--row:clamp(42px,calc((100vh-104px)/5),58px)] sideways:[--wing:calc(var(--row)+clamp(56px,8vw,76px))]';
 
 export default function Hud({ model, art }) {
@@ -50,7 +50,7 @@ export default function Hud({ model, art }) {
     <div
       ref={usePart('hud')}
       id="hud"
-      className={`pointer-events-none fixed inset-0 [&_button]:pointer-events-auto [&_input]:pointer-events-auto ${ROOM} ${boxUp ? '[--gap:14px] sideways:[--gap:4px]' : '[--gap:0px]'}`}
+      className={`pointer-events-none fixed inset-0 [&_button]:pointer-events-auto [&_input]:pointer-events-auto ${ROOM} ${boxUp ? '[--gap:0px] sideways:[--gap:4px]' : '[--gap:0px]'}`}
     >
       <TopBar model={model} art={art} covered={scores} />
       <Alerts model={model} covered={scores} />

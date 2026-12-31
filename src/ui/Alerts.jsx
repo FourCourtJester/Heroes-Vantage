@@ -56,18 +56,18 @@ const NEWS = {
 };
 const SIZE = {
   full: {
-    banner: 'h-[58px] upright:h-[50px]',
+    banner: 'min-h-[58px] upright:min-h-[50px]',
     crest: 'h-[58px] w-[52px] upright:h-[38px] upright:w-[34px]',
     icon: 'size-8 upright:size-[21px]',
-    words: 'h-[50px]',
+    words: 'min-h-[50px]',
     title: 'text-[19px] upright:text-[15px]',
     sub: 'text-[14px]/[1.2] upright:text-[12px]',
   },
   minor: {
-    banner: 'h-11',
+    banner: 'min-h-11',
     crest: 'h-[42px] w-[38px]',
     icon: 'size-[22px]',
-    words: 'h-9',
+    words: 'min-h-9',
     title: 'text-[16px] upright:text-[14px]',
     sub: 'text-[13px]/[1.1]',
   },
@@ -77,13 +77,13 @@ const Banner = memo(function Banner({ event, players, ref }) {
   const side = NEWS[SIDES[event.team]];
   const size = SIZE[bannerKind(event)];
   return (
-    <div ref={ref} className={`banner ${side.banner} ${size.banner} col-start-1 flex w-[min(312px,100%)] items-center self-start drop-shadow-[0_2px_5px_rgb(6_4_18/0.7)] sideways:h-10 sideways:w-[min(210px,100%)]`}>
+    <div ref={ref} className={`banner ${side.banner} ${size.banner} col-start-1 flex w-max max-w-[min(440px,100%)] min-w-[min(312px,100%)] items-center self-start upright:w-[min(312px,100%)] upright:min-w-0 drop-shadow-[0_2px_5px_rgb(6_4_18/0.7)] sideways:min-h-10 sideways:w-[min(210px,100%)] sideways:min-w-0`}>
       <Crest
         name={event.emblem}
         className={`${size.crest} relative z-1 bg-linear-to-b from-team to-team-deep sideways:h-[34px] sideways:w-[30px]`}
         icon={`${size.icon} fill-white sideways:size-[19px]`}
       />
-      <div className={`${side.words} ${size.words} flex min-w-0 flex-1 flex-col justify-center from-team-deep to-[rgb(18_13_40/0.94)] sideways:h-[34px]`}>
+      <div className={`${side.words} ${size.words} flex min-w-0 flex-1 flex-col justify-center py-1 from-team-deep to-[rgb(18_13_40/0.94)] sideways:min-h-[34px]`}>
         <strong className={`${size.title} font-head leading-[1.02] font-bold text-balance wrap-anywhere uppercase sideways:text-[14px]`}>{headline(event, players)}</strong>
         <Details parts={event.sub} className={`${size.sub} sideways:text-[11px]/[1.1]`} />
       </div>
@@ -109,7 +109,7 @@ function News({ team, model, plans }) {
     }
   });
   return (
-    <div id={`news-${SIDES[team]}`} className={`${SIDES[team]} ${NEWS[SIDES[team]].list} grid auto-rows-[62px] gap-y-1 upright:auto-rows-[54px] sideways:auto-rows-[42px]`}>
+    <div id={`news-${SIDES[team]}`} className={`${SIDES[team]} ${NEWS[SIDES[team]].list} grid auto-rows-[minmax(62px,auto)] gap-y-1 upright:auto-rows-[minmax(54px,auto)] sideways:auto-rows-[minmax(42px,auto)]`}>
       {key && key.split(',').map((index) => {
         const event = model.events[index];
         const keep = (node) => {

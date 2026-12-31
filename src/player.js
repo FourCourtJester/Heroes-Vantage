@@ -23,7 +23,6 @@ const SKIP = 10 * LOOPS_PER_SECOND;
 const IDLE_MS = 2800;
 const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
 const LEAD = 2 * LOOPS_PER_SECOND;
-const BELOW = 14; // what is free below the replay box, `--gap` in ui/Hud.jsx
 const TAB = { up: 19, down: 27 }; // how far the box's tab stands out above it, and above the screen's edge
 const ROOM = 48; // between the top bar and the map, which the objective line fits into, and between the map and the tab
 const SMALL = '(max-height: 500px), (max-width: 760px)';
@@ -59,7 +58,7 @@ class Player {
     help: false, // the help is up
     menu: null, // the page of the menu that is up: 'main' or 'objectives'
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
-    paneUp: (recall('pane') ?? (matchMedia(SMALL).matches ? 'down' : 'up')) !== 'down', // the panel on whoever is picked shows more than who it is
+    paneUp: (recall('pane') ?? (matchMedia(SMALL).matches ? 'down' : 'up')) !== 'down', // whoever is picked has their panel open
     page: 'overview', // which of its pages is open; 'log' is the other
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
   };
@@ -361,7 +360,7 @@ class Player {
     map.canvas.height = Math.round(height * ratio);
     // Only the box's tab is left of it when it is put away.
     const [top, bottom] = [parts.top.offsetHeight, this.state.boxUp ? parts.box.offsetHeight : 0];
-    const tab = this.state.boxUp ? BELOW + bottom + TAB.up : TAB.down; // the tab's upper edge
+    const tab = this.state.boxUp ? bottom + TAB.up : TAB.down; // the tab's upper edge
     parts.hud.style.setProperty('--under', `${top + 10}px`);
     parts.hud.style.setProperty('--box', `${bottom}px`);
     parts.hud.style.setProperty('--column', `${parts.top.offsetWidth}px`); // everything in the middle is as wide as the top bar
@@ -371,13 +370,26 @@ class Player {
     this.redraw();
   };
 
-  togglePane(paneUp = !this.state.paneUp) {
+  /**
+   * Opens the panel on a player's hero, or puts it away when it is open on them. The view stays
+   * where it is, unless it follows someone.
+   */
+  inspect(player) {
+    const { picked, following, paneUp, about } = this.state;
+    const theirs = player.bodies.includes(picked);
+    if (theirs && paneUp && !about?.pinned) return this.showPane(false);
+    if (!theirs && following) this.goToHero(player);
+    else this.#pick(theirs ? picked : this.#bodyOf(player));
+    this.redraw();
+    return this.showPane(true);
+  }
+
+  showPane(paneUp) {
     remember('pane', paneUp ? 'up' : 'down');
     this.set({ paneUp });
   }
 
   openPage(page) {
-    this.togglePane(true);
     this.set({ page });
   }
 

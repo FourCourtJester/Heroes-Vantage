@@ -488,6 +488,11 @@ export const OWN = {
     'Klicken', 'Click', 'Clic', 'Clic', 'Clic', 'Clic',
     '클릭', 'Kliknięcie', 'Clique', 'Щелчок', '单击', '點擊',
   ],
+  // The magnifying glass on a portrait, which opens the panel on that hero and puts it away.
+  inspect: [
+    'Heldendetails', 'Hero details', 'Detalles del héroe', 'Detalles del héroe', 'Détails du héros', 'Dettagli dell’eroe',
+    '영웅 세부 정보', 'Szczegóły bohatera', 'Detalhes do herói', 'Сведения о герое', '英雄详情', '英雄詳細資訊',
+  ],
   'help.twice': [
     'Doppelklicken', 'Double-click', 'Doble clic', 'Doble clic', 'Double-clic', 'Doppio clic',
     '두 번 클릭', 'Dwukrotne kliknięcie', 'Clique duplo', 'Двойной щелчок', '双击', '點擊兩下',

@@ -91,8 +91,8 @@ export default function TopBar({ model, art, covered }) {
       id="top"
       className={`absolute top-0 left-1/2 grid w-max max-w-full -translate-x-1/2 grid-cols-[1fr_auto_1fr] items-start gap-[clamp(5px,0.75vw,14px)] px-[clamp(8px,1.2vw,22px)] pt-1 pb-1.5 upright:flex upright:w-full upright:flex-wrap upright:gap-1 upright:px-1 upright:pt-0 sideways:flex sideways:w-full sideways:justify-center sideways:p-0 ${covered ? 'sideways:invisible' : ''}`}
     >
-      {/* One sheet of glass behind it all, cut like the score. */}
-      <div className="absolute inset-0 -z-1 cut-below [background:linear-gradient(var(--color-edge),var(--color-edge))_bottom/100%_1px_no-repeat,linear-gradient(rgb(20_15_46/0.78),rgb(20_15_46/0.56))] backdrop-blur-[5px] [--cut:18px] upright:[clip-path:none] sideways:hidden" />
+      {/* One sheet of glass behind it all, from one side of the screen to the other. */}
+      <div className="absolute inset-y-0 left-1/2 -z-1 w-screen -translate-x-1/2 [background:linear-gradient(var(--color-edge),var(--color-edge))_bottom/100%_1px_no-repeat,linear-gradient(rgb(20_15_46/0.78),rgb(20_15_46/0.56))] backdrop-blur-[5px] sideways:hidden" />
       <Roster team={BLUE} model={model} heroes={heroes} art={art} part={usePart('roster')} />
       <Score model={model} />
       <Roster team={RED} model={model} heroes={heroes} art={art} />

@@ -8,6 +8,7 @@ import { t } from '../text.js';
 import { caption, heroicState, inFull } from '../view/names.js';
 import { portraitAt } from '../view/portrait.js';
 import { Emblem, Icon } from './icons.jsx';
+import IconButton from './IconButton.jsx';
 import { hues, painted } from './likeness.js';
 import { HeroicCard, PlayerCard } from './PortraitCard.jsx';
 
@@ -70,6 +71,7 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
   const set = useRef({});
   const picked = usePlayer((s) => player.bodies.includes(s.picked));
   const followed = usePlayer((s) => s.following && player.bodies.includes(s.picked));
+  const open = usePlayer((s) => s.paneUp && !s.about?.pinned && player.bodies.includes(s.picked));
   const now = () => portraitAt(hero, viewer.time, viewer.state.rate, viewer.calm.matches);
 
   useFrame(() => {
@@ -98,18 +100,18 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
   const missing = fallen.map((f) => `${t(player.bodies[f.body].label)}, ${t('dead')}${f.wait === null ? '' : ` ${clockText(f.wait * LOOPS_PER_SECOND)}`}`);
   const label = [inFull(player) + state, ...missing, heroic && heroicState(player.heroic, { ready: heroic === 'ready', wait: cooldown })];
 
-  const open = asked && (asked.card === 'heroic' && heroic ? 'heroic' : 'player');
+  const up = asked && (asked.card === 'heroic' && heroic ? 'heroic' : 'player');
   const card = { id: `card-${player.index}`, player, portrait: place, late: asked?.by === 'touch' };
   const ask = (card) => (e) => setAsked({ card, by: e.pointerType });
 
   return (
-    <li ref={place} className="relative w-[clamp(40px,5.2vw,76px)] upright:min-w-0 upright:flex-[0_1_38px] sideways:h-[calc(var(--row)-2px)] sideways:w-full">
+    <li ref={place} className="group relative w-[clamp(40px,5.2vw,76px)] upright:min-w-0 upright:flex-[0_1_38px] sideways:h-[calc(var(--row)-2px)] sideways:w-full">
       <button
         type="button"
         className={`hero block w-full text-center focus-visible:outline-offset-0 sideways:flex sideways:h-full sideways:items-center sideways:gap-1 ${player.team ? 'sideways:flex-row-reverse sideways:text-right' : 'sideways:text-left'} ${picked ? 'picked relative z-1' : ''} ${dead ? 'dead' : ''}`}
         aria-label={label.filter(Boolean).join('. ')}
         aria-pressed={picked}
-        aria-describedby={open === 'heroic' ? card.id : undefined}
+        aria-describedby={up === 'heroic' ? card.id : undefined}
         onFocus={(e) => e.target.matches(':focus-visible') && setAsked({ card: 'heroic', by: 'key' })}
         onBlur={() => setAsked(null)}
         onPointerEnter={ask('player')}
@@ -137,8 +139,16 @@ export default memo(function Portrait({ player, seat, hero, initials, pictures }
           {name}
         </span>
       </button>
-      {open === 'heroic' && <HeroicCard {...card} />}
-      {open === 'player' && <PlayerCard {...card} hotkey={seat > 10 ? null : seat % 10} missing={missing} hint={t(followed ? 'follow.stop' : 'follow.start')} />}
+      {up === 'heroic' && <HeroicCard {...card} />}
+      {up === 'player' && <PlayerCard {...card} hotkey={seat > 10 ? null : seat % 10} missing={missing} hint={t(followed ? 'follow.stop' : 'follow.start')} />}
+      <IconButton
+        label="inspect"
+        aria-pressed={open}
+        className={`inspect absolute -top-[3px] -left-[2px] z-2 grid size-6 cursor-pointer place-items-center rounded-full border border-edge ${open ? 'bg-white text-ink' : 'bg-solid text-text hover:bg-white hover:text-ink'} ${picked ? '' : 'invisible group-focus-within:visible group-hover:visible'}`}
+        onClick={() => viewer.inspect(player)}
+      >
+        <Icon name="glass" className="size-[15px] fill-current" />
+      </IconButton>
       {followed && (
         <span className="followed pointer-events-none absolute -top-[3px] -right-[2px] z-2 grid size-6 place-items-center rounded-full bg-white text-ink upright:-top-2 upright:-right-1 upright:size-5">
           <Icon name="follow" className="size-[18px] fill-current upright:size-[15px]" />

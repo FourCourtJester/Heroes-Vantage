@@ -73,7 +73,7 @@ export function nudges(tokensAt, loop, step, r) {
 const SOFT = 7; // pixels over which a name fades as something closes in on it
 
 /**
- * Places names beside their owners. Each label is {x, spots: [y, y], w, h, owner?, always?};
+ * Places names clear of the heroes. Each label is {x, spots: [y, y], w, h};
  * it goes in the first spot and fades over to the second as the first gets covered.
  * Returns [{label, y, alpha}] for those that can be seen.
  */
@@ -83,7 +83,6 @@ export function placeLabels(labels, tokens, r) {
     const room = (y) => {
       let free = 1;
       for (const t of tokens) {
-        if (t === label.owner) continue;
         const dx = Math.max(0, Math.abs(t.sx - label.x) - label.w / 2);
         const dy = Math.max(0, Math.abs(t.sy - y) - label.h / 2);
         free = Math.min(free, (Math.hypot(dx, dy) - r) / SOFT);
@@ -99,14 +98,8 @@ export function placeLabels(labels, tokens, r) {
     const [first, second] = label.spots;
     const a = room(first);
     const b = Math.min(1 - a, room(second));
-    const here = [];
-    if (label.always) {
-      here.push(b > a ? { label, y: second, alpha: 1 } : { label, y: first, alpha: 1 });
-    } else {
-      if (a > 0.02) here.push({ label, y: first, alpha: a });
-      if (b > 0.02) here.push({ label, y: second, alpha: b });
-    }
-    placed.push(...here);
+    if (a > 0.02) placed.push({ label, y: first, alpha: a });
+    if (b > 0.02) placed.push({ label, y: second, alpha: b });
   }
   return placed;
 }

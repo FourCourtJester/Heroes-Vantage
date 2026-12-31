@@ -117,7 +117,7 @@ export default function ReplayBox({ model }) {
       <section
         ref={usePart('box')}
         id="replay-box"
-        className={`pointer-events-auto absolute bottom-(--gap) left-1/2 w-[min(var(--column,880px),calc(100%-24px))] -translate-x-1/2 border border-edge bg-panel px-4 py-2 transition-[translate,visibility] upright:px-2 upright:py-1.5 sideways:flex sideways:w-[calc(100%-8px)] sideways:items-center sideways:gap-2.5 sideways:px-1.5 sideways:py-0 ${SLIDE} ${boxUp ? '' : 'invisible translate-y-[calc(100%+var(--gap))]'}`}
+        className={`pointer-events-auto absolute inset-x-0 bottom-0 border-t border-edge bg-panel px-3 pt-2 pb-2.5 transition-[translate,visibility] upright:px-2 upright:py-1.5 sideways:flex sideways:inset-x-1 sideways:bottom-(--gap) sideways:border sideways:items-center sideways:gap-2.5 sideways:px-1.5 sideways:py-0 ${SLIDE} ${boxUp ? '' : 'invisible translate-y-[calc(100%+var(--gap))]'}`}
         aria-label={t('controls')}
         inert={!boxUp}
       >

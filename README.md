@@ -98,6 +98,7 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | Go to a hero and see only what their team sees | | 1 to 9, and 0 for the tenth |
 | See everything, with nobody picked out | | E |
 | Go to a hero and pick them out | Click their marker, their portrait or their line on the scoreboard | |
+| Open a hero's panel, or close it | Magnifying glass on their portrait | |
 | Follow a hero | Double-click their marker, their portrait or their line on the scoreboard | L or C |
 | Stop following | Drag the map | L or C again |
 | Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
