@@ -53,7 +53,6 @@ const FROM_GAME = {
     'menu.leave': 'UI/GameMenuQuitReplay_Control',
     objectives: 'UI/Objectives',
     music: 'UI/Music',
-    'music.key': 'UI/Hotkey/Name/15/Music',
     announcers: 'UI/ScreenStore/AnnouncerPackButton',
   },
   [GAME]: {

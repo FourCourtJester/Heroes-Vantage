@@ -1,4 +1,16 @@
-/** A key as it looks on a keyboard. Not where there is likely none, unless `always`. */
+import { Fragment } from 'react';
+
+/** A key as it looks on a keyboard, or the keys to press together. Not where there is likely no keyboard, unless `always`. */
 export default function Key({ children, always }) {
-  return <kbd className={`flex-none border border-edge px-1.5 py-[3px] text-center font-head text-[14px]/none font-bold whitespace-nowrap ${always ? 'min-w-[25px]' : 'pointer-coarse:hidden'}`}>{children}</kbd>;
+  return (
+    <kbd className={`flex flex-none items-center gap-[3px] font-head text-[14px]/none font-bold whitespace-nowrap ${always ? '' : 'pointer-coarse:hidden'}`}>
+      {/* The key + is not a sign between two. */}
+      {children.toString().split(/(?<=.)\+/).map((cap, i) => (
+        <Fragment key={cap}>
+          {i > 0 && '+'}
+          <kbd className="keycap">{cap}</kbd>
+        </Fragment>
+      ))}
+    </kbd>
+  );
 }

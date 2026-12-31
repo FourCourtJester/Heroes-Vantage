@@ -355,6 +355,7 @@ class Player {
 
   /** Turns the music or the voices on or off. `what` is 'music' or 'voice'. */
   toggleSound(what) {
+    if (!this.state.sounds) return;
     const { level, on } = this.state[what];
     // Turned on, it is to be heard.
     this.#setSound(what, { on: !on, level: on || level ? level : LOUD[what] });

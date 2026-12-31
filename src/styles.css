@@ -50,6 +50,20 @@
 @utility red { --team: #ff4d5e; --team-deep: #6d1626; }
 @utility neutral { --team: var(--color-gold); --team-deep: #4a3510; }
 
+/* A key of the keyboard, wherever one is named: lit from above, with its side showing below. */
+@utility keycap {
+  min-width: 24px;
+  padding: 4px 6px;
+  border: 1px solid #7d6cc9;
+  border-bottom-color: #41347f;
+  border-radius: 5px;
+  background: linear-gradient(#4a3c90, #32276b);
+  box-shadow: 0 2px 0 #160f36, inset 0 1px 0 rgb(255 255 255 / 0.16);
+  color: #fff;
+  font: inherit;
+  text-align: center;
+}
+
 /* Low windows, a phone held upright, and a phone on its side: there the teams stand down the
    edges and the map has the height between. player.js asks for `sideways` as well. */
 @custom-variant low (@media (max-height: 800px));

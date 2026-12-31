@@ -19,6 +19,7 @@ export const KEYS = {
   t: () => player.toggleBox(),
   s: () => player.toggleSpoilers(),
   'Ctrl+m': () => player.toggleSound('music'),
+  'Ctrl+s': () => player.toggleSound('voice'),
   e: () => player.watchAll(),
   v: () => player.nextSide(),
   Backspace: () => player.unpick(),
@@ -40,7 +41,8 @@ for (let seat = 0; seat < 10; seat++) KEYS[(seat + 1) % 10] = () => player.watch
 // The rest act once, however long they are held.
 const REPEATS = ['b', 'f', 'ArrowLeft', 'ArrowRight', '-', '=', '+', 'PageUp', 'PageDown'];
 
-const HELP = ['h', '?', 'F1'];
+// These work under the help and the menu too.
+const ANYWHERE = ['h', '?', 'F1', 'Ctrl+m', 'Ctrl+s'];
 
 /** @returns what stops watching again */
 export function watchKeys() {
@@ -52,9 +54,9 @@ export function watchKeys() {
     const { model, landing, pinned, help, menu } = player.state;
     if (!model || landing || e.target.closest?.('select')) return;
     const key = keyName(e);
-    // The help and the menu lie over everything and have the keyboard to themselves. The browser
+    // The help and the menu lie over everything and have the keyboard to themselves, but for a few. The browser
     // closes them with Esc, but not with the same press that brought the menu up.
-    if ((help || menu) && !HELP.includes(key)) {
+    if ((help || menu) && !ANYWHERE.includes(key)) {
       if (e.repeat && key === 'Escape') e.preventDefault();
       return;
     }

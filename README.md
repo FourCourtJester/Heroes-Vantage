@@ -112,7 +112,7 @@ To publish without the pictures, delete `public/pack/`, or only `public/pack/fon
 | Play or pause | Play button | P or Space |
 | Skip back or forward 10 seconds | Click the timeline | B F or ← → |
 | Back to the start | Start of the timeline | Ctrl+E |
-| Turn the music on or off, or set how loud it and the announcers are | In the menu, if the site has sounds | Ctrl+M for the music |
+| Turn the music on or off, or set how loud it and the announcers are | In the menu, if the site has sounds | Ctrl+M for the music, Ctrl+S for the announcers |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
 | Hide or bring back the replay box | Tab on its upper edge | T |
 | Hide spoilers, or show them | Question mark beside the timeline | S |

@@ -5,6 +5,7 @@ import { usePlayer } from '../hooks.js';
 import { player as viewer } from '../player.js';
 import { goalsOf, mapName, t } from '../text.js';
 import { Goals } from './Goals.jsx';
+import Key from './Key.jsx';
 import LanguagePicker from './LanguagePicker.jsx';
 
 const ITEM = 'flex min-h-[46px] w-full items-center justify-center border border-edge bg-hover px-4 py-2 text-center font-head text-[18px]/[1.2] font-semibold';
@@ -26,13 +27,14 @@ const Item = ({ say, id, act = () => {}, stay = false }) => (
 );
 
 /** How loud the music or the voices are. The switch keeps the level for when they come back. */
-const Loudness = ({ what, say, onDone }) => {
+const Loudness = ({ what, say, hotkey, onDone }) => {
   const { on, level } = usePlayer((state) => state[what]);
   return (
     <div className={`${ITEM} justify-between! gap-4`}>
-      <label className="flex min-w-0 cursor-pointer items-center gap-3 text-left">
+      <label className="flex flex-none cursor-pointer items-center gap-3 text-left">
         <input id={`${what}-on`} type="checkbox" className="size-[18px] flex-none cursor-pointer accent-accent" checked={on} onChange={() => viewer.toggleSound(what)} />
         {t(say)}
+        <Key>{hotkey}</Key>
       </label>
       <input
         id={`${what}-level`}
@@ -40,7 +42,7 @@ const Loudness = ({ what, say, onDone }) => {
         min="0"
         max="100"
         step="5"
-        className={`w-[130px] flex-none cursor-pointer accent-accent ${on ? '' : 'opacity-40'}`}
+        className={`w-[120px] min-w-[70px] cursor-pointer accent-accent ${on ? '' : 'opacity-40'}`}
         aria-label={t(say)}
         value={level}
         onChange={(e) => viewer.setLoudness(what, Number(e.target.value))}
@@ -52,14 +54,14 @@ const Loudness = ({ what, say, onDone }) => {
 };
 
 const List = ({ map, sounds }) => (
-  <div className="grid gap-2">
+  <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
     <Item id="menu-back" say="menu.back" />
     {goalsOf(map).length > 0 && <Item id="menu-goals" say="objectives" stay act={() => viewer.showMenu('objectives')} />}
     <Item id="menu-scores" say="scoreboard" act={() => viewer.showScores(false, true)} />
     {sounds && (
-      <div className="mt-3 grid gap-2">
-        <Loudness what="music" say="music" />
-        <Loudness what="voice" say="announcers" onDone={() => viewer.trySound()} />
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
+        <Loudness what="music" say="music" hotkey="Ctrl+M" />
+        <Loudness what="voice" say="announcers" hotkey="Ctrl+S" onDone={() => viewer.trySound()} />
       </div>
     )}
     <label className={`${ITEM} mt-3 justify-between! gap-4`}>
@@ -87,7 +89,7 @@ export default function Menu({ page, map }) {
       id="menu"
       tabIndex={-1}
       aria-labelledby="menu-title"
-      className={`pointer-events-auto m-auto max-h-[calc(100dvh-24px)] max-w-none overflow-y-auto overscroll-contain border border-edge bg-solid px-7 pt-4 pb-6 text-[17px]/[1.35] text-text outline-none backdrop:bg-void/60 upright:px-4 ${goals ? 'w-[min(var(--column,840px),calc(100vw-24px))]' : 'w-[min(400px,calc(100vw-24px))]'}`}
+      className={`pointer-events-auto m-auto max-h-[calc(100dvh-24px)] max-w-none overflow-y-auto overscroll-contain border border-edge bg-solid px-7 pt-4 pb-6 text-[17px]/[1.35] text-text outline-none backdrop:bg-void/60 upright:px-4 ${goals ? 'w-[min(var(--column,840px),calc(100vw-24px))]' : 'w-[min(440px,calc(100vw-24px))]'}`}
       onCancel={(e) => {
         e.preventDefault();
         viewer.showMenu(null);

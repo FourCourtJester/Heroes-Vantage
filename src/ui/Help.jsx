@@ -32,6 +32,7 @@ function Row({ say, icons = [], how, keys = [] }) {
 // As the map, the portraits and the timeline draw them.
 const DRAWN = {
   card: <span className="grid h-[18px] w-[24px] content-center gap-[3px] border border-edge px-1"><i className="h-[2px] bg-white" /><i className="h-[2px] w-2/3 bg-quiet" /></span>,
+  panel: <Icon name="glass" className="size-[20px] fill-white" />,
   ability: <span className="relative size-[24px] rounded-full border-2 border-[#46a6ff] bg-ink"><i className="absolute -right-1.5 -bottom-1 size-[14px] rounded-full border border-white bg-accent" /></span>,
   heroic: <span className="ult ready grid size-[24px] place-items-center rounded-full"><i className="grid size-[20px] place-items-center rounded-full bg-[#43246b]"><Emblem name="heroic" className="w-[72%] fill-white" /></i></span>,
   lead: <span className="grid h-[24px] w-[28px] place-items-center bg-linear-to-b from-gold/45 to-transparent font-head text-[17px]/none font-bold text-gold">10</span>,
@@ -74,7 +75,7 @@ export default function Help({ map }) {
       <div className="px-6 pb-5 upright:px-4">
         <header className="sticky top-0 z-1 -mx-6 flex items-center justify-between bg-solid px-6 pt-3 pb-2 upright:-mx-4 upright:px-4">
           <h2 id="help-title" className="font-head text-[24px]/[1.2] font-bold">{t('help')}</h2>
-          <button type="button" className="-mr-2 size-10 text-[28px]/none hover:bg-hover" aria-label={t('close')} title={`${t('close')} (Esc)`} onClick={() => viewer.toggleHelp(false)}>×</button>
+          <button type="button" className="-mr-2 flex h-10 items-center gap-2 px-2.5 text-[28px]/none hover:bg-hover" aria-label={t('close')} onClick={() => viewer.toggleHelp(false)}><Key>Esc</Key>×</button>
         </header>
         <div className="grid gap-x-10 gap-y-4 min-[700px]:grid-cols-2">
           {SECTIONS.map(({ title, rows }) => (
