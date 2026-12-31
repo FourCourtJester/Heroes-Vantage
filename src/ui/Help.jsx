@@ -1,5 +1,6 @@
 // The help: every key, what the mouse or a finger does instead, and how to read what is drawn.
 import { useEffect, useRef } from 'react';
+import { usePlayer } from '../hooks.js';
 import { player as viewer } from '../player.js';
 import { goalsOf, mapName, t } from '../text.js';
 import { SECTIONS, SIGNS, keyCap } from '../view/help.js';
@@ -47,6 +48,7 @@ const DRAWN = {
 };
 
 export default function Help({ map }) {
+  const state = usePlayer((s) => s);
   const node = useRef(null);
   useEffect(() => {
     const dialog = node.current;
@@ -78,7 +80,7 @@ export default function Help({ map }) {
           {SECTIONS.map(({ title, rows }) => (
             <section key={title}>
               <h3 className={HEADING}>{t(title)}</h3>
-              <dl>{rows.map((row) => <Row key={row.say[0]} {...row} />)}</dl>
+              <dl>{rows.filter(({ needs }) => !needs || state[needs]).map((row) => <Row key={row.say[0]} {...row} />)}</dl>
             </section>
           ))}
           <section className="min-[700px]:col-span-2">

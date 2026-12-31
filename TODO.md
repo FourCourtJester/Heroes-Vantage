@@ -8,5 +8,5 @@
 
 # To explore
 
-- **Sound effects and music.**
+- **More sound.** Music and the lines for the start, the objectives and the end are in. Kills, structures and levels say nothing yet, there is only the default announcer, and all of it is in English. In Garden of Terror only the terrors are announced, as the viewer doesn't know when night falls.
 - **Stripes in the hero panel.** Very faint ones on every other row, probably of the action log, might break up the monotony. Not certain to be better, so try it and look.

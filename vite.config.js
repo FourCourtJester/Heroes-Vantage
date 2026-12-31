@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 
 // The built page may load nothing from anywhere else, but for a replay the viewer has a link to:
 // that can be on any site, so it may read from all of them. The dev server is left out, as it puts scripts and styles of its own into the page.
-const POLICY = "default-src 'self'; connect-src 'self' https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+const POLICY = "default-src 'self'; connect-src 'self' https:; img-src 'self' data: blob:; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 const policy = {
   name: 'content-security-policy',
   apply: 'build',
@@ -22,5 +22,5 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     license: { fileName: 'licenses/packages.md' },
   },
-  server: { watch: { ignored: ['**/pack/**'] } },
+  server: { watch: { ignored: ['**/pack/**', '**/sounds/**'] } },
 });

@@ -14,6 +14,7 @@ import { artFor, frontFor, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText, wantTalents, wantTips } from './text.js';
 import { ending } from './ending.js';
+import { Sound, openSounds } from './sound.js';
 import { twice } from './twice.js';
 import { Camera } from './view/camera.js';
 import { MapView } from './view/map.js';
@@ -26,7 +27,13 @@ const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
 const LEAD = 2 * LOOPS_PER_SECOND;
 const TAB = { up: 19, down: 27 }; // how far the box's tab stands out above it, and above the screen's edge
 const ROOM = 48; // between the top bar and the map, which the objective line fits into, and between the map and the tab
+const LOUD = { music: 50, voice: 80 }; // per cent, until the viewer says otherwise
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
+
+const loudness = (what) => ({
+  on: recall(what) !== 'off',
+  level: clamp(Number(recall(`${what}-volume`) ?? LOUD[what]) || 0, 0, 100),
+});
 
 class Player {
   state = {
@@ -63,6 +70,9 @@ class Player {
     paneUp: false, // whoever is picked has their panel open
     page: 'overview', // which of its pages is open; 'log' is the other
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
+    sounds: null, // the game's own sounds, if there are any
+    music: loudness('music'), // {on, level}, the level in per cent
+    voice: loudness('voice'), // the same for the announcer and everybody else who speaks
   };
 
   time = 0; // game loops; the only clock there is
@@ -78,6 +88,7 @@ class Player {
   #lastMove = 0;
   #second = twice();
   #ending = ending();
+  #sound = new Sound();
   #sheet = null; // what the scoreboard was like before the match ended on it
   #gliding = false; // the camera is still on its way to whoever it follows
   #waiting = false; // for the help or the menu to close, and the match to go on
@@ -116,7 +127,15 @@ class Player {
     };
     next = requestAnimationFrame(frame);
     document.fonts.ready.then(() => this.redraw());
-    return () => cancelAnimationFrame(next);
+    const off = new AbortController();
+    const on = (target, type, act) => target.addEventListener(type, act, { signal: off.signal, capture: true });
+    for (const type of ['pointerdown', 'pointerup', 'keydown']) on(window, type, () => this.#sound.allow());
+    on(document, 'visibilitychange', () => document.hidden && this.#sound.hold()); // no frames come then
+    return () => {
+      cancelAnimationFrame(next);
+      off.abort();
+      this.#sound.stop();
+    };
   }
 
   /** Loads the words, and looks for the game's pictures. */
@@ -128,7 +147,7 @@ class Player {
       console.error(error);
       this.set({ broken: true });
     }
-    await this.#findPack();
+    await Promise.all([this.#findPack(), this.#findSounds()]);
   }
 
   /** Whether the portraits stand along the edges of the screen. */
@@ -218,6 +237,7 @@ class Player {
     camera.box = bounds;
     this.#before = null;
     this.#ending.reset();
+    this.#sound.begin(model);
     this.time = this.seen = this.#opening(model);
     // Its panels have to be there before the map can be fitted between them.
     flushSync(() =>
@@ -267,6 +287,7 @@ class Player {
     if (!model) return;
     if (this.#gliding) this.#dirty = true;
     this.#gliding = false;
+    const from = this.time;
     if (playing) {
       this.time += (elapsed / 1000) * LOOPS_PER_SECOND * rate;
       this.#dirty = true;
@@ -276,6 +297,7 @@ class Player {
       }
     }
     this.#end(elapsed);
+    this.#listen(from, elapsed);
     if (camera.tween) {
       camera.update(now);
       this.#dirty = true;
@@ -325,7 +347,37 @@ class Player {
     } else if (what === 'back') this.set({ ...this.#sheet, ended: false });
   }
 
+  #listen(from, elapsed) {
+    const { model, playing, help, menu, rate, side, music, voice } = this.state;
+    const running = (playing || this.time >= model.loops) && !help && !menu;
+    this.#sound.tick({ from, time: this.time, rate, side, running, listening: !!menu, music, voice, elapsed });
+  }
+
+  /** Turns the music or the voices on or off. `what` is 'music' or 'voice'. */
+  toggleSound(what) {
+    const { level, on } = this.state[what];
+    // Turned on, it is to be heard.
+    this.#setSound(what, { on: !on, level: on || level ? level : LOUD[what] });
+    if (what === 'voice' && !on) this.#sound.sample();
+  }
+
+  setLoudness(what, level) {
+    this.#setSound(what, { on: true, level });
+  }
+
+  /** The voices speak only now and then, so the viewer gets to hear one. */
+  trySound() {
+    this.#sound.sample();
+  }
+
+  #setSound(what, { on, level }) {
+    remember(what, on ? 'on' : 'off');
+    remember(`${what}-volume`, level);
+    this.set({ [what]: { on, level } });
+  }
+
   seek(loop) {
+    this.#sound.hush();
     this.time = clamp(loop, 0, this.state.model.loops);
     this.redraw();
   }
@@ -609,6 +661,7 @@ class Player {
 
   /** Back to the first page, with the match put away. */
   leave() {
+    this.#sound.begin(null);
     this.map.picked = null;
     this.set({
       model: null, art: null, landing: true, playing: false, picked: null, following: false, side: null,
@@ -625,6 +678,12 @@ class Player {
     await letterFrom(pack);
     this.map.widths.clear(); // of labels, as measured in the lettering before
     this.layout();
+  }
+
+  async #findSounds() {
+    const sounds = await openSounds();
+    this.#sound.manifest = sounds;
+    this.set({ sounds });
   }
 
   // Language

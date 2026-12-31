@@ -52,6 +52,9 @@ const FROM_GAME = {
     'menu.back': 'UI/GameMenuReturn_Control',
     'menu.leave': 'UI/GameMenuQuitReplay_Control',
     objectives: 'UI/Objectives',
+    music: 'UI/Music',
+    'music.key': 'UI/Hotkey/Name/15/Music',
+    announcers: 'UI/ScreenStore/AnnouncerPackButton',
   },
   [GAME]: {
     hearth: 'Button/Name/Hearthstone',

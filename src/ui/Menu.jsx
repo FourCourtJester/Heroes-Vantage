@@ -1,6 +1,7 @@
 // The game's own way out: Esc stops the match and brings up a menu. Its first page is a list of
 // what to do, and its second is what the battleground is about.
 import { useEffect, useRef } from 'react';
+import { usePlayer } from '../hooks.js';
 import { player as viewer } from '../player.js';
 import { goalsOf, mapName, t } from '../text.js';
 import { Goals } from './Goals.jsx';
@@ -24,11 +25,43 @@ const Item = ({ say, id, act = () => {}, stay = false }) => (
   </button>
 );
 
-const List = ({ map }) => (
+/** How loud the music or the voices are. The switch keeps the level for when they come back. */
+const Loudness = ({ what, say, onDone }) => {
+  const { on, level } = usePlayer((state) => state[what]);
+  return (
+    <div className={`${ITEM} justify-between! gap-4`}>
+      <label className="flex min-w-0 cursor-pointer items-center gap-3 text-left">
+        <input id={`${what}-on`} type="checkbox" className="size-[18px] flex-none cursor-pointer accent-accent" checked={on} onChange={() => viewer.toggleSound(what)} />
+        {t(say)}
+      </label>
+      <input
+        id={`${what}-level`}
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        className={`w-[130px] flex-none cursor-pointer accent-accent ${on ? '' : 'opacity-40'}`}
+        aria-label={t(say)}
+        value={level}
+        onChange={(e) => viewer.setLoudness(what, Number(e.target.value))}
+        onPointerUp={onDone}
+        onKeyUp={(e) => /^(Arrow|Home|End|Page)/.test(e.key) && onDone?.()}
+      />
+    </div>
+  );
+};
+
+const List = ({ map, sounds }) => (
   <div className="grid gap-2">
     <Item id="menu-back" say="menu.back" />
     {goalsOf(map).length > 0 && <Item id="menu-goals" say="objectives" stay act={() => viewer.showMenu('objectives')} />}
     <Item id="menu-scores" say="scoreboard" act={() => viewer.showScores(false, true)} />
+    {sounds && (
+      <div className="mt-3 grid gap-2">
+        <Loudness what="music" say="music" />
+        <Loudness what="voice" say="announcers" onDone={() => viewer.trySound()} />
+      </div>
+    )}
     <label className={`${ITEM} mt-3 justify-between! gap-4`}>
       {t('language')}
       <LanguagePicker className="min-w-0 border border-edge bg-solid px-1.5 py-1 text-[16px] font-normal" />
@@ -40,6 +73,7 @@ const List = ({ map }) => (
 export default function Menu({ page, map }) {
   const node = useRef(null);
   const goals = page === 'objectives';
+  const sounds = usePlayer((state) => state.sounds);
   useEffect(() => {
     const dialog = node.current;
     dialog.showModal();
@@ -67,7 +101,7 @@ export default function Menu({ page, map }) {
           <Goals map={map} className="gap-7 min-[700px]:auto-cols-fr min-[700px]:grid-flow-col" />
           <div className="mx-auto mt-6 grid w-[min(340px,100%)]"><Item id="menu-back" say="menu.back" /></div>
         </>
-      ) : <List map={map} />}
+      ) : <List map={map} sounds={sounds} />}
     </dialog>
   );
 }

@@ -1,7 +1,7 @@
 // What the help lists. The words are ids for text.js, and the keys go by the names shortcuts.js has
 // for them: test/help.test.js sees to it that none is missing here.
 
-/** `icons` are the buttons that do it, and `how` is what else does. */
+/** `icons` are the buttons that do it, `how` is what else does, and `needs` is what of the player's state it is nothing without. */
 export const SECTIONS = [
   {
     title: 'controls',
@@ -40,6 +40,7 @@ export const SECTIONS = [
       { say: ['scoreboard'], icons: ['menu'], keys: ['Tab'] },
       { say: ['box.hide'], icons: ['chevron'], keys: ['t'] },
       { say: ['spoilers'], icons: ['spoilers'], keys: ['s'] },
+      { say: ['music.key'], keys: ['Ctrl+m'], needs: 'sounds' },
       { say: ['fullscreen'], icons: ['full'], keys: ['Alt+Enter'] },
       { say: ['help'], icons: ['help'], keys: ['h'] },
     ],

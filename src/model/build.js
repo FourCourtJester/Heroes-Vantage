@@ -35,7 +35,14 @@ const QUESTS = { WitchDoctorPlagueofToadsPandemicTalentCompletion: 'WitchDoctorP
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 
 // The game names a few battlegrounds differently in its records than in its files.
-const MAP_IDS = { Shrines: 'InfernalShrines', 'Warhead Junction': 'WarheadJunction', CursedHollowSandbox: 'CursedHollow' };
+const MAP_IDS = {
+  ControlPoints: 'SkyTemple',
+  Crypts: 'TombOfTheSpiderQueen',
+  CursedHollowSandbox: 'CursedHollow',
+  HauntedWoods: 'GardenOfTerror',
+  Shrines: 'InfernalShrines',
+  'Warhead Junction': 'WarheadJunction',
+};
 
 const AWAY = 30 * LOOPS_PER_SECOND; // how long Misha may be off somewhere on an order
 const STAYING = ['site', 'pickup', 'shaft', 'undead']; // these see nothing and walk no lane

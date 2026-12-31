@@ -82,7 +82,27 @@ The full folder looks like this:
 
 To take other pictures into `pack/` as well, add part of their name, such as `--also homescreenbackground`.
 
-**To publish without them,** delete `public/pack/`, or only `public/pack/fonts/` for the typeface. The viewer then draws the ground from the match, shows heroes by their initials and sets its text in Saira.
+### Music and voices
+
+The viewer can also play each battleground's own music and say what the game says as the match begins, as objectives come up and are won, and as a core falls. Another script takes these sounds from the game. It needs a package that makes sounds small in place of the one for pictures.
+
+```bash
+npm install --no-save @jamiephan/casclib ffmpeg-static
+```
+
+```bash
+node tools/extract_sounds.mjs "C:\Program Files (x86)\Heroes of the Storm"
+```
+
+If you need Docker for the pictures, use the same command for the sounds, with `ffmpeg-static` for `sharp` and `extract_sounds.mjs` for `extract_assets.mjs`.
+
+It fills `public/sounds/`, which goes on the site once you commit it. Music makes up nearly all of its size: by a rough estimate 170 MB, with an intro and up to two tracks for each part of a match. For one track each, and about 100 MB, add `--variants 1`. A viewer only downloads what is about to play.
+
+Without that folder the site is silent and shows no controls for sound.
+
+### Publish without them
+
+To publish without the pictures, delete `public/pack/`, or only `public/pack/fonts/` for the typeface. The viewer then draws the ground from the match, shows heroes by their initials and sets its text in Saira.
 
 ## Controls
 
@@ -92,13 +112,14 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | Play or pause | Play button | P or Space |
 | Skip back or forward 10 seconds | Click the timeline | B F or ← → |
 | Back to the start | Start of the timeline | Ctrl+E |
+| Turn the music on or off, or set how loud it and the announcers are | In the menu, if the site has sounds | Ctrl+M for the music |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
 | Hide or bring back the replay box | Tab on its upper edge | T |
 | Hide spoilers, or show them | Question mark beside the timeline | S |
 | Go to a hero and see only what their team sees | | 1 to 9, and 0 for the tenth |
 | See everything, with nobody picked out | | E |
 | Go to a hero and pick them out | Click their marker, their portrait or their line on the scoreboard | |
-| Open a hero's panel, or close it | Magnifying glass on their portrait. While it is open, it moves along to the next hero you click | |
+| Open a hero's panel, or close it | Magnifying glass on their portrait. While it is open, it moves along to the next hero you click | I |
 | Follow a hero | Double-click their marker, their portrait or their line on the scoreboard | L or C |
 | Stop following | Drag the map | L or C again |
 | Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
@@ -192,12 +213,13 @@ Replays from a newer game version than the viewer has been checked with still op
 | `src/model/` | Turns events into a timeline that can be read at any moment |
 | `src/view/` | The camera, and everything drawn on a canvas |
 | `src/pack.js` | Finds the game's pictures and walls for a match |
+| `src/sound.js` | Plays the music and the voices. What is said when is in `src/model/cues.js` |
 | `src/text.js` | The words on screen, in the chosen language |
 | `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`) and talents (`text/talents/`), for each language, as JSON |
 | `abilities.json` | What the numbers for abilities in replays stand for, in each game version |
 | `protocols/` | Blizzard's event layouts for each game version, as JSON |
 | `tools/` | Scripts that take pictures, words and event layouts from the game's files |
-| `public/` | Files that go into the site as they are: the icon, the licences and, in `public/pack/`, what the viewer shows of the game |
+| `public/` | Files that go into the site as they are: the icon, the licences and, in `public/pack/` and `public/sounds/`, what the viewer shows and plays of the game |
 
 The page is made with [React](https://react.dev), [Tailwind](https://tailwindcss.com) and [Vite](https://vite.dev). Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
 
@@ -250,4 +272,4 @@ node tools/build_abilities.mjs 98858=path/to/heroesofthestorm_gamedata
 - Metronic, from the game files, is a typeface of Mostardesign Studio. It is not covered by the licence of this project.
 - The built site includes React, under the MIT licence. The build writes that licence, and those of any other package it includes, to `licenses/packages.md`.
 
-This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. The pictures and the typeface in `public/pack/` belong to Blizzard Entertainment and their other owners. They are shown here for fans of the game and are not offered for reuse.
+This is a fan project, not affiliated with or endorsed by Blizzard Entertainment. The pictures and the typeface in `public/pack/`, and any sounds in `public/sounds/`, belong to Blizzard Entertainment and their other owners. They are shown here for fans of the game and are not offered for reuse.

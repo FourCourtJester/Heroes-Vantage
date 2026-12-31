@@ -18,6 +18,7 @@ export const KEYS = {
   'Ctrl+e': () => player.seekStart(),
   t: () => player.toggleBox(),
   s: () => player.toggleSpoilers(),
+  'Ctrl+m': () => player.toggleSound('music'),
   e: () => player.watchAll(),
   v: () => player.nextSide(),
   Backspace: () => player.unpick(),

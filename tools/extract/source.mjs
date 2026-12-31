@@ -3,7 +3,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
-const WANTED = /\.(dds|tga|png|xml|otf|s2ma|stormmap|stormlayout)$|\/assets\.txt$/;
+export const USUAL = [
+  'C:\\Program Files (x86)\\Heroes of the Storm',
+  'C:\\Program Files\\Heroes of the Storm',
+  'D:\\Heroes of the Storm',
+  'D:\\Games\\Heroes of the Storm',
+  '/Applications/Heroes of the Storm',
+];
+
+const WANTED = /\.(dds|tga|png|xml|otf|ogg|s2ma|stormmap|stormlayout)$|\/assets\.txt$/;
 const plain = (path) => path.replace(/[\\/:]+/g, '/').toLowerCase();
 
 /** The files of the game by path, whichever way round its slashes go and whatever its capitals. */
@@ -27,7 +35,7 @@ export class Source {
     return [...this.paths.keys()].filter((path) => pattern.test(path)).sort();
   }
 
-  /** The picture or font the game means by `reference`, such as Assets\Textures\name.dds, or null. */
+  /** The picture, font or sound the game means by `reference`, such as Assets\Textures\name.dds, or null. */
   picture(reference) {
     const wanted = plain(reference);
     const found = this.byName.get(basename(wanted)) ?? this.byName.get(basename(wanted).replace(/\.\w+$/, '.png'));

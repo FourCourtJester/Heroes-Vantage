@@ -29,15 +29,8 @@ import { readGoals } from './extract/goals.mjs';
 import { readImage, writePng } from './extract/image.mjs';
 import { idAmong, readMap } from './extract/maps.mjs';
 import { publish, readSharp } from './extract/site.mjs';
-import { asLocal, openSource } from './extract/source.mjs';
+import { USUAL, asLocal, openSource } from './extract/source.mjs';
 
-const USUAL = [
-  'C:\\Program Files (x86)\\Heroes of the Storm',
-  'C:\\Program Files\\Heroes of the Storm',
-  'D:\\Heroes of the Storm',
-  'D:\\Games\\Heroes of the Storm',
-  '/Applications/Heroes of the Storm',
-];
 const VERSION = 1;
 const SITE = fileURLToPath(new URL('../public/pack', import.meta.url));
 // Metronic, as the game's fontstyles.stormstyle names it: for running text, and for headings.
