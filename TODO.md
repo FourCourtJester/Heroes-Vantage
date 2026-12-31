@@ -4,7 +4,10 @@
 - **First page.** Rework it once more people have said what they think of it. Two logos on it, ours above the name and the game's below, made it worse and were taken off again. The backgrounds, the button, the box for a link and the spoiler choice are fine as they are. The pack still holds the game's logo (`logo` in its manifest), in case it finds a place.
 - **Top bar.** A remake is still to come.
 - **Heroes out of view.** While the map is zoomed in, a hero who is off the screen could have their portrait on its edge, with an arrow to where they are, much as the game does. Not before the top bar is remade: the map runs on beneath that bar, so the edge to pin them to is the bar's and not the screen's. A second, small map was suggested for this and isn't wanted.
+- **Key for the hero panel.** One that opens and closes it without the magnifying glass. `I` is the first choice, and is free.
+- **Tooltips in the hero panel.** Decide which way they open for the abilities and the talents.
 
 # To explore
 
 - **Sound effects and music.**
+- **Stripes in the hero panel.** Very faint ones on every other row, probably of the action log, might break up the monotony. Not certain to be better, so try it and look.
