@@ -1,0 +1,413 @@
+{
+ "version": 1,
+ "build": 98858,
+ "music": {
+  "AlteracPass": {
+   "intro": [
+    "music/mx_alteracpass_introa.mp3"
+   ],
+   "one": [
+    "music/mx_alteracpass_lvl01a.mp3",
+    "music/mx_alteracpass_lvl01b.mp3"
+   ],
+   "ten": [
+    "music/mx_alteracpass_lvl10a.mp3",
+    "music/mx_alteracpass_lvl10b.mp3"
+   ],
+   "twenty": [
+    "music/mx_alteracpass_lvl20a.mp3",
+    "music/mx_alteracpass_lvl20b.mp3"
+   ]
+  },
+  "BattlefieldOfEternity": {
+   "intro": [
+    "music/mx_heroes_wortham6_full.mp3"
+   ],
+   "one": [
+    "music/mx_heroes_skycrown1_full.mp3",
+    "music/mx_heroes_docksdiablo.mp3"
+   ],
+   "ten": [
+    "music/mx_heroes_diabloadria.mp3",
+    "music/mx_heroes_diablo_maintheme.mp3"
+   ],
+   "twenty": [
+    "music/mx_gardenofterror_action1.mp3",
+    "music/mx_heroes_diablo2_full.mp3"
+   ]
+  },
+  "SilverCity": {
+   "intro": [
+    "music/mx_heroes_wortham6_full.mp3"
+   ],
+   "one": [
+    "music/mx_heroes_skycrown1_full.mp3",
+    "music/mx_heroes_docksdiablo.mp3"
+   ],
+   "ten": [
+    "music/mx_heroes_diabloadria.mp3",
+    "music/mx_heroes_diablo_maintheme.mp3"
+   ],
+   "twenty": [
+    "music/mx_gardenofterror_action1.mp3",
+    "music/mx_heroes_diablo2_full.mp3"
+   ]
+  },
+  "InfernalShrines": {
+   "twenty": [
+    "music/mx_gardenofterror_action1.mp3",
+    "music/mx_heroes_diablo2_full.mp3"
+   ],
+   "intro": [
+    "music/mx_heroes_wortham4_stingerintro.mp3"
+   ],
+   "one": [
+    "music/mx_heroes_wortham3_full.mp3",
+    "music/mx_heroes_skycrown3_full.mp3"
+   ],
+   "ten": [
+    "music/mx_heroes_diabloboss2.mp3",
+    "music/mx_heroes_skycrown2_full.mp3"
+   ]
+  },
+  "BlackheartsBay": {
+   "intro": [
+    "music/mx_heroes_thebattlebegins.mp3"
+   ],
+   "one": [
+    "music/mx_docks02.mp3",
+    "music/storm_music_docks_01.mp3"
+   ],
+   "ten": [
+    "music/storm_music_docks_01.mp3",
+    "music/mx_kingscrest_epicbattle01.mp3"
+   ],
+   "twenty": [
+    "music/heroes_rockopera_01.mp3",
+    "music/heroes_warcraft_human1_01.mp3"
+   ]
+  },
+  "CursedHollow": {
+   "twenty": [
+    "music/mx_kingscrest_epicbattle01.mp3",
+    "music/mx_cursedhollow_03.mp3"
+   ],
+   "intro": [
+    "music/mx_cursedhollow_03.mp3"
+   ],
+   "ten": [
+    "music/mx_cursedhollow_03.mp3",
+    "music/mx_ravencourt01.mp3"
+   ],
+   "one": [
+    "music/mx_ravencourt01.mp3",
+    "music/mx_concept02.mp3"
+   ]
+  },
+  "DragonShire": {
+   "ten": [
+    "music/mx_kingscrest_epicbattle01.mp3",
+    "music/mx_dragonshire1.mp3"
+   ],
+   "twenty": [
+    "music/heroes_rockopera_01.mp3",
+    "music/heroes_warcraft_human1_01.mp3"
+   ],
+   "one": [
+    "music/mx_concept02.mp3",
+    "music/mx_gardenofterror_day1.mp3"
+   ],
+   "intro": [
+    "music/mx_dragonshire1.mp3"
+   ]
+  },
+  "GardenOfTerror": {
+   "twenty": [
+    "music/mx_kingscrest_epicbattle01.mp3",
+    "music/heroes_rockopera_01.mp3"
+   ],
+   "one": [
+    "music/mx_concept02.mp3",
+    "music/mx_gardenofterror_day1.mp3"
+   ],
+   "intro": [
+    "music/mx_gardenofterror_intro.mp3"
+   ],
+   "ten": [
+    "music/mx_gardenofterror_day2.mp3",
+    "music/mx_heroes_symphony_part1.mp3"
+   ]
+  },
+  "HauntedMines": {
+   "ten": [
+    "music/mx_kingscrest_epicbattle01.mp3",
+    "music/mx_hauntedmines_1_alt1.mp3"
+   ],
+   "twenty": [
+    "music/heroes_rockopera_01.mp3",
+    "music/heroes_warcraft_human1_01.mp3"
+   ],
+   "one": [
+    "music/mx_concept02.mp3",
+    "music/mx_luxcrypt_4.mp3"
+   ],
+   "intro": [
+    "music/mx_hauntedmines_1_alt1.mp3"
+   ]
+  },
+  "TombOfTheSpiderQueen": {
+   "twenty": [
+    "music/mx_kingscrest_epicbattle01.mp3",
+    "music/mx_skytemple1_full.mp3"
+   ],
+   "ten": [
+    "music/mx_luxcrypt_5.mp3",
+    "music/mx_luxcrypt_2.mp3"
+   ],
+   "intro": [
+    "music/mx_luxcrypt_intro.mp3"
+   ],
+   "one": [
+    "music/mx_luxcrypt_3.mp3",
+    "music/mx_luxcrypt_1.mp3"
+   ]
+  },
+  "TowersOfDoom": {
+   "twenty": [
+    "music/heroes_rockopera_01.mp3",
+    "music/mx_towers_action_quirky1_loop.mp3"
+   ],
+   "intro": [
+    "music/mx_towers_intro.mp3"
+   ],
+   "one": [
+    "music/mx_towers_action_low_loop.mp3",
+    "music/mx_towers_actionmed2_alt1.mp3"
+   ],
+   "ten": [
+    "music/mx_towers_action_med.mp3",
+    "music/mx_towers_action_quirky2_full_loop.mp3"
+   ]
+  },
+  "BraxisHoldout": {
+   "intro": [
+    "music/mx_starcraft_terran2_part5_full.mp3"
+   ],
+   "one": [
+    "music/mx_starcraft_terran3_part1_alt2_loop.mp3",
+    "music/mx_starcraft_terran2_part2_alt1_loop.mp3"
+   ],
+   "ten": [
+    "music/mx_starcraft_terran1_part2_alt1_loop.mp3",
+    "music/mx_starcraft_terran2_part2_full_loop.mp3"
+   ],
+   "twenty": [
+    "music/mx_starcraft_terran3_part4_full_loop.mp3",
+    "music/mx_starcraft_terran3_part2_alt+full_loop.mp3"
+   ]
+  },
+  "WarheadJunction": {
+   "ten": [
+    "music/mx_starcraft_terran2_part5_full.mp3",
+    "music/mx_starcraft_terran3_part1_full_loop.mp3"
+   ],
+   "intro": [
+    "music/mx_starcraft_terran3_part1_alt2_loop.mp3"
+   ],
+   "one": [
+    "music/mx_starcraft_terran1_part7_rock_loop.mp3",
+    "music/mx_starcraft_terran3_part3_alt+full_loop.mp3"
+   ],
+   "twenty": [
+    "music/mx_starcraft_terran1_part2_rock_loop.mp3",
+    "music/mx_starcraft_terran1_part5_rock_loop.mp3"
+   ]
+  },
+  "Hanamura": {
+   "intro": [
+    "music/mx_hanamura_intro.mp3"
+   ],
+   "one": [
+    "music/mx_hanamura_lvl_1a.mp3",
+    "music/mx_hanamura_lvl_1b.mp3"
+   ],
+   "ten": [
+    "music/mx_hanamura_lvl_10a.mp3",
+    "music/mx_hanamura_lvl_10b.mp3"
+   ],
+   "twenty": [
+    "music/mx_hanamura_lvl_20a.mp3",
+    "music/mx_hanamura_lvl_20b.mp3"
+   ]
+  },
+  "SkyTemple": {
+   "intro": [
+    "music/mx_skytemple4_full.mp3"
+   ],
+   "one": [
+    "music/mx_skytemple3_alt1.mp3",
+    "music/mx_skytemple2_alt1.mp3"
+   ],
+   "ten": [
+    "music/mx_skytemple1_full.mp3",
+    "music/mx_luxcrypt_5.mp3"
+   ],
+   "twenty": [
+    "music/mx_skytemple1_full.mp3",
+    "music/mx_luxcrypt_6.mp3"
+   ]
+  },
+  "Volskaya": {
+   "intro": [
+    "music/mx_volskaya_intro.mp3"
+   ],
+   "one": [
+    "music/mx_volskaya_lvl_1a.mp3",
+    "music/mx_volskaya_lvl_1b.mp3"
+   ],
+   "ten": [
+    "music/mx_volskaya_lvl_10a.mp3",
+    "music/mx_volskaya_lvl_10b.mp3"
+   ],
+   "twenty": [
+    "music/mx_volskaya_lvl_20a.mp3",
+    "music/mx_volskaya_lvl_20b.mp3"
+   ]
+  },
+  "BlackheartsRevenge": {
+   "one": [
+    "music/mx_pullparty_gamestart_01.mp3",
+    "music/mx_pullparty_gamestart_02.mp3"
+   ],
+   "ten": [
+    "music/mx_pullparty_midgame_01.mp3",
+    "music/mx_pullparty_midgame_02.mp3"
+   ],
+   "twenty": [
+    "music/mx_pullparty_lategameloop_01.mp3"
+   ]
+  }
+ },
+ "lines": {
+  "Default_GameStart00": "voice/default_gamestart00.mp3",
+  "Default_Ending_Blue00": "voice/default_ending_blue00.mp3",
+  "Default_Ending_Red00": "voice/default_ending_red00.mp3",
+  "CreepVO_RavenKing_067": "voice/creepvo_ravenking_067.mp3",
+  "CreepVO_RavenKing_068": "voice/creepvo_ravenking_068.mp3",
+  "CreepVO_RavenKing_069": "voice/creepvo_ravenking_069.mp3",
+  "CreepVO_RavenKing_072": "voice/creepvo_ravenking_072.mp3",
+  "CreepVO_RavenKing_073": "voice/creepvo_ravenking_073.mp3",
+  "CreepVO_RavenKing_074": "voice/creepvo_ravenking_074.mp3",
+  "CreepVO_RavenKing_077": "voice/creepvo_ravenking_077.mp3",
+  "CreepVO_RavenKing_082": "voice/creepvo_ravenking_082.mp3",
+  "CreepVO_RavenKing_083": "voice/creepvo_ravenking_083.mp3",
+  "CreepVO_LadyofThorns_292": "voice/creepvo_ladyofthorns_292.mp3",
+  "CreepVO_LadyofThorns_333": "voice/creepvo_ladyofthorns_333.mp3",
+  "CreepVO_LadyofThorns_334": "voice/creepvo_ladyofthorns_334.mp3",
+  "CreepVO_LadyofThorns_335": "voice/creepvo_ladyofthorns_335.mp3",
+  "CreepVO_DragonKnight_308": "voice/creepvo_dragonknight_308.mp3",
+  "CreepVO_DragonKnight_314": "voice/creepvo_dragonknight_314.mp3",
+  "CreepVO_DragonKnight_315": "voice/creepvo_dragonknight_315.mp3",
+  "CreepVO_GhostShip_183": "voice/creepvo_ghostship_183.mp3",
+  "CreepVO_GhostShip_184": "voice/creepvo_ghostship_184.mp3",
+  "CreepVO_GhostShip_234": "voice/creepvo_ghostship_234.mp3",
+  "CreepVO_GhostShip_239": "voice/creepvo_ghostship_239.mp3",
+  "CreepVO_GhostShip_202": "voice/creepvo_ghostship_202.mp3",
+  "CreepVO_GhostShip_207": "voice/creepvo_ghostship_207.mp3",
+  "CreepVO_GhostShip_086": "voice/creepvo_ghostship_086.mp3",
+  "BoE_Heaven_Angel_005": "voice/boe_heaven_angel_005.mp3",
+  "BoE_Heaven_Angel_001": "voice/boe_heaven_angel_001.mp3",
+  "BoE_Heaven_Angel_002": "voice/boe_heaven_angel_002.mp3",
+  "BoE_Heaven_Demon_062": "voice/boe_heaven_demon_062.mp3",
+  "ShrinesVO_Demon_015": "voice/shrinesvo_demon_015.mp3",
+  "ShrinesVO_Angel_049": "voice/shrinesvo_angel_049.mp3",
+  "ShrinesVO_Demon_016": "voice/shrinesvo_demon_016.mp3",
+  "ShrinesVO_Angel_050": "voice/shrinesvo_angel_050.mp3",
+  "ShrinesVO_Angel_043": "voice/shrinesvo_angel_043.mp3",
+  "ShrinesVO_Demon_018": "voice/shrinesvo_demon_018.mp3",
+  "ShrinesVO_Demon_032": "voice/shrinesvo_demon_032.mp3",
+  "ShrinesVO_Demon_029": "voice/shrinesvo_demon_029.mp3",
+  "ShrinesVO_Demon_033": "voice/shrinesvo_demon_033.mp3",
+  "ShrinesVO_Demon_030": "voice/shrinesvo_demon_030.mp3",
+  "ShrinesVO_Demon_034": "voice/shrinesvo_demon_034.mp3",
+  "ShrinesVO_Demon_031": "voice/shrinesvo_demon_031.mp3",
+  "CreepVO_GardensDay_397": "voice/creepvo_gardensday_397.mp3",
+  "CreepVO_GardensDay_398": "voice/creepvo_gardensday_398.mp3",
+  "CreepVO_Necromancer_261": "voice/creepvo_necromancer_261.mp3",
+  "CreepVO_Necromancer_263": "voice/creepvo_necromancer_263.mp3",
+  "CreepVO_Necromancer_331": "voice/creepvo_necromancer_331.mp3",
+  "CreepVO_Necromancer_264": "voice/creepvo_necromancer_264.mp3",
+  "CreepVO_Necromancer_266": "voice/creepvo_necromancer_266.mp3",
+  "CreepVO_Necromancer_328": "voice/creepvo_necromancer_328.mp3",
+  "CreepVO_Necromancer_268": "voice/creepvo_necromancer_268.mp3",
+  "CreepVO_Necromancer_269": "voice/creepvo_necromancer_269.mp3",
+  "CreepVO_Necromancer_270": "voice/creepvo_necromancer_270.mp3",
+  "CreepVO_Necromancer_332": "voice/creepvo_necromancer_332.mp3",
+  "SoulCageVO_Spider_079": "voice/soulcagevo_spider_079.mp3",
+  "SoulCageVO_Spider_080": "voice/soulcagevo_spider_080.mp3",
+  "SoulCageVO_Spider_081": "voice/soulcagevo_spider_081.mp3",
+  "SoulCageVO_Spider_066": "voice/soulcagevo_spider_066.mp3",
+  "SoulCageVO_Spider_067": "voice/soulcagevo_spider_067.mp3",
+  "SoulCageVO_Spider_068": "voice/soulcagevo_spider_068.mp3",
+  "CapturePointsVO_Luxoria_008": "voice/capturepointsvo_luxoria_008.mp3",
+  "CapturePointsVO_Luxoria_009": "voice/capturepointsvo_luxoria_009.mp3",
+  "CapturePointsVO_Luxoria_011": "voice/capturepointsvo_luxoria_011.mp3",
+  "CapturePointsVO_Luxoria_012": "voice/capturepointsvo_luxoria_012.mp3",
+  "FieldofSlaughter_RavenKing_001": "voice/fieldofslaughter_ravenking_001.mp3",
+  "FieldofSlaughter_RavenKing_002": "voice/fieldofslaughter_ravenking_002.mp3",
+  "FieldofSlaughter_RavenKing_040": "voice/fieldofslaughter_ravenking_040.mp3",
+  "FieldofSlaughter_Necromancer_013": "voice/fieldofslaughter_necromancer_013.mp3",
+  "FieldofSlaughter_Necromancer_041": "voice/fieldofslaughter_necromancer_041.mp3",
+  "FieldofSlaughter_RavenKing_045": "voice/fieldofslaughter_ravenking_045.mp3",
+  "FieldofSlaughter_RavenKing_038": "voice/fieldofslaughter_ravenking_038.mp3",
+  "FieldofSlaughter_RavenKing_044": "voice/fieldofslaughter_ravenking_044.mp3",
+  "FieldofSlaughter_Necromancer_015": "voice/fieldofslaughter_necromancer_015.mp3",
+  "FieldofSlaughter_Necromancer_014": "voice/fieldofslaughter_necromancer_014.mp3",
+  "FieldofSlaughter_Necromancer_048": "voice/fieldofslaughter_necromancer_048.mp3",
+  "HoldoutVO_Marine_008": "voice/holdoutvo_marine_008.mp3",
+  "HoldoutVO_Marine_009": "voice/holdoutvo_marine_009.mp3",
+  "HoldoutVO_Marine_010": "voice/holdoutvo_marine_010.mp3",
+  "HoldoutVO_Marine_011": "voice/holdoutvo_marine_011.mp3",
+  "HoldoutVO_Marine_006": "voice/holdoutvo_marine_006.mp3",
+  "HoldoutVO_Marine_014": "voice/holdoutvo_marine_014.mp3",
+  "HoldoutVO_Marine_016": "voice/holdoutvo_marine_016.mp3",
+  "HoldoutVO_Marine_013": "voice/holdoutvo_marine_013.mp3",
+  "HoldoutVO_Marine_024": "voice/holdoutvo_marine_024.mp3",
+  "HoldoutVO_Adjutant_039": "voice/holdoutvo_adjutant_039.mp3",
+  "NukeVO_Adjutant_026": "voice/nukevo_adjutant_026.mp3",
+  "NukeVO_Adjutant_027": "voice/nukevo_adjutant_027.mp3",
+  "NukeVO_Adjutant_028": "voice/nukevo_adjutant_028.mp3",
+  "NukeVO_Adjutant_052": "voice/nukevo_adjutant_052.mp3",
+  "NukeVO_Adjutant_029": "voice/nukevo_adjutant_029.mp3",
+  "NukeVO_Adjutant_031": "voice/nukevo_adjutant_031.mp3",
+  "NukeVO_Adjutant_055": "voice/nukevo_adjutant_055.mp3",
+  "NukeVO_Adjutant_056": "voice/nukevo_adjutant_056.mp3",
+  "NukeVO_Adjutant_121": "voice/nukevo_adjutant_121.mp3",
+  "NukeVO_Adjutant_122": "voice/nukevo_adjutant_122.mp3",
+  "NukeVO_Adjutant_125": "voice/nukevo_adjutant_125.mp3",
+  "NukeVO_Adjutant_126": "voice/nukevo_adjutant_126.mp3",
+  "VolskayaIndustriesVO_Volskaya_006": "voice/volskayaindustriesvo_volskaya_006.mp3",
+  "VolskayaIndustriesVO_Volskaya_007": "voice/volskayaindustriesvo_volskaya_007.mp3",
+  "VolskayaIndustriesVO_Volskaya_008": "voice/volskayaindustriesvo_volskaya_008.mp3",
+  "VolskayaIndustriesVO_Volskaya_009": "voice/volskayaindustriesvo_volskaya_009.mp3",
+  "VolskayaIndustriesVO_Volskaya_010": "voice/volskayaindustriesvo_volskaya_010.mp3",
+  "VolskayaIndustriesVO_Volskaya_011": "voice/volskayaindustriesvo_volskaya_011.mp3",
+  "VolskayaIndustriesVO_Volskaya_012": "voice/volskayaindustriesvo_volskaya_012.mp3",
+  "VolskayaIndustriesVO_Volskaya_013": "voice/volskayaindustriesvo_volskaya_013.mp3",
+  "VolskayaIndustriesVO_Volskaya_014": "voice/volskayaindustriesvo_volskaya_014.mp3",
+  "VolskayaIndustriesVO_Volskaya_015": "voice/volskayaindustriesvo_volskaya_015.mp3",
+  "VolskayaIndustriesVO_Volskaya_053": "voice/volskayaindustriesvo_volskaya_053.mp3",
+  "VolskayaIndustriesVO_Volskaya_052": "voice/volskayaindustriesvo_volskaya_052.mp3",
+  "HanamuraVO_Athena_014": "voice/hanamuravo_athena_014.mp3",
+  "HanamuraVO_Athena_025": "voice/hanamuravo_athena_025.mp3",
+  "HanamuraVO_Athena_001": "voice/hanamuravo_athena_001.mp3",
+  "HanamuraVO_Athena_020": "voice/hanamuravo_athena_020.mp3",
+  "HanamuraVO_Athena_048": "voice/hanamuravo_athena_048.mp3",
+  "HanamuraVO_Athena_052": "voice/hanamuravo_athena_052.mp3",
+  "AlteracValleyVO_Vanndar_020": "voice/alteracvalleyvo_vanndar_020.mp3",
+  "AlteracValleyVO_Vanndar_019": "voice/alteracvalleyvo_vanndar_019.mp3",
+  "AlteracValleyVO_Vanndar_025": "voice/alteracvalleyvo_vanndar_025.mp3",
+  "AlteracValleyVO_DrekThar_034": "voice/alteracvalleyvo_drekthar_034.mp3",
+  "AlteracValleyVO_DrekThar_035": "voice/alteracvalleyvo_drekthar_035.mp3"
+ }
+}
