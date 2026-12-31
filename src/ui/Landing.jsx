@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { usePart, usePlayer } from '../hooks.js';
 import { linkIn } from '../link.js';
-import { logoOf } from '../pack.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
 import { SupportIcon } from './icons.jsx';
@@ -88,8 +87,7 @@ function LinkForm({ away }) {
 }
 
 export default function Landing({ status }) {
-  const { broken, busy, front, landing, locale, pack, problem, spoilers } = usePlayer((s) => s);
-  const logo = logoOf(pack);
+  const { broken, busy, front, landing, locale, problem, spoilers } = usePlayer((s) => s);
   const over = useDrop();
   const away = busy ? 'pointer-events-none opacity-40' : '';
   const ready = locale || broken; // nothing is legible until the words are in
@@ -106,10 +104,8 @@ export default function Landing({ status }) {
         </div>
       )}
       <div className="relative m-auto w-[min(640px,100%)] text-center">
-        <img src="./favicon.svg" alt="" className="mx-auto mb-3 h-[clamp(84px,15vh,136px)] drop-shadow-[0_0_28px_rgb(124_92_255/0.55)] sideways:hidden" />
         <h1 className="font-head text-[clamp(32px,11vw,84px)]/[0.95] font-bold whitespace-nowrap sideways:text-[44px]">Heroes Vantage</h1>
         <p className="mx-auto mt-3 mb-8 max-w-[24em] text-[20px] text-balance sideways:mt-1 sideways:mb-3 sideways:max-w-none sideways:text-[17px]">{t('lead')}</p>
-        {logo && <img id="game" src={logo} alt="Heroes of the Storm" className="mx-auto -mt-3 mb-6 h-[clamp(56px,11vh,120px)] max-w-full object-contain sideways:hidden" />}
         <label
           id="drop"
           htmlFor="file"

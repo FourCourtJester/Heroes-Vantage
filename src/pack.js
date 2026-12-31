@@ -118,9 +118,6 @@ export const paintingFor = async (pack, map) => load(pack && placeOf(pack.manife
 /** The pictures that go with what the game tells of a battleground, or an empty list. */
 export const goalPictures = (pack, map) => ((pack && placeOf(pack.manifest, map)?.goals) ?? []).map((file) => file && urlOf(file));
 
-/** The game's own logo, or null. */
-export const logoOf = (pack) => (pack?.manifest.logo ? urlOf(pack.manifest.logo) : null);
-
 // Those of the game's paintings that suit a first page: a scene, with no writing in it.
 const FRONT = ['alterac-pass', 'braxis-holdout', 'volskaya-foundry', 'warhead-junction'];
 
