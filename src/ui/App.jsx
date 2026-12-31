@@ -39,7 +39,7 @@ export default function App() {
         className={`fixed inset-0 size-full touch-none ${idle ? 'cursor-none' : 'cursor-grab data-target:cursor-pointer data-dragging:cursor-grabbing'}`}
       />
       {/* Built anew in a new language: its parts are drawn again only when the match moves on. */}
-      {model && <Hud key={locale} model={model} art={art} />}
+      {model && <Hud key={locale} model={model} art={art} status={status} />}
       <Cover status={status} />
       <Landing status={status} />
     </>

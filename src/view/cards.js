@@ -46,6 +46,12 @@ export function besideTool({ left, right, top, bottom }, [w, h], [width, height]
   return [fit((left + right - w) / 2, width - w), top + bottom > height ? top - NEAR - h : bottom + NEAR];
 }
 
+/** The same for what a row of a table does: before the row, so that it hides none of the others, where there is room. */
+export function besideRow(row, [w, h], screen) {
+  const left = row.left - GAP - w;
+  return left < EDGE ? besideTool(row, [w, h], screen) : [left, fit((row.top + row.bottom - h) / 2, screen[1] - h)];
+}
+
 /**
  * The same for the card of a portrait in the top bar, given the portrait's edges and the size of
  * the screen: always under it, and never above. With `sideways` the portraits stand along the

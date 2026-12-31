@@ -70,17 +70,23 @@ export const OWN = {
     '冷却时间为估算值：录像只记录技能的使用时刻。',
     '冷卻時間為估算值：重播只記錄技能的使用時刻。',
   ],
-  // Under the scoreboard, after a dash like those in the columns it is about.
+  // The first page of a hero's panel, next to the log.
   overview: [
     'Übersicht', 'Overview', 'Resumen', 'Resumen', 'Vue d’ensemble', 'Riepilogo',
     '개요', 'Podsumowanie', 'Visão geral', 'Обзор', '总览', '總覽',
   ],
-  'about.overview': [
+  // A box to tick over the scoreboard, and what it then shows.
+  final: [
+    'Endwerte', 'Final numbers', 'Cifras finales', 'Cifras finales', 'Chiffres finaux', 'Numeri finali',
+    '최종 수치', 'Końcowe liczby', 'Números finais', 'Итоговые цифры', '最终数据', '最終數據',
+  ],
+  'about.final': [
     'Die Zahlen und Talente vom Ende des Spiels', 'The numbers and talents at the end of the match', 'Las cifras y los talentos al final de la partida',
     'Las cifras y los talentos al final de la partida', 'Les chiffres et les talents à la fin de la partie', 'I numeri e i talenti alla fine della partita',
     '경기가 끝났을 때의 수치와 특성', 'Liczby i talenty z końca meczu', 'Os números e os talentos no fim da partida',
     'Цифры и таланты на конец матча', '比赛结束时的数据和天赋', '比賽結束時的數據和天賦',
   ],
+  // Under the scoreboard, after a dash like those in the columns it is about.
   'score.late': [
     'Wird erst am Ende des Spiels aufgezeichnet', 'Only recorded when the match ends', 'Solo se registra al terminar la partida',
     'Solo se registra al terminar la partida', 'Enregistré seulement à la fin de la partie', 'Registrato solo alla fine della partita',
@@ -104,6 +110,12 @@ export const OWN = {
     'или перетащите файл .StormReplay на эту страницу',
     '或将 .StormReplay 文件拖放到此页面',
     '或將 .StormReplay 檔案拖放到此頁面',
+  ],
+  // Across the whole match, while a file is held over it.
+  'drop.now': [
+    'Loslassen, um das Replay zu öffnen', 'Drop the replay to open it', 'Suelta la repetición para abrirla', 'Suelta la repetición para abrirla',
+    'Déposez le replay pour l’ouvrir', 'Rilascia il replay per aprirlo', '놓으면 리플레이가 열립니다', 'Upuść powtórkę, aby ją otworzyć',
+    'Solte o replay para abri-lo', 'Отпустите файл, чтобы открыть повтор', '松开即可打开录像', '放開即可開啟戰鬥錄影',
   ],
   link: [
     'oder füge einen Link zu einem Replay ein', 'or paste a link to a replay', 'o pega un enlace a una repetición',

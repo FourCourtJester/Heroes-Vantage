@@ -8,6 +8,7 @@ import { named } from './IconButton.jsx';
 import Key from './Key.jsx';
 import { Goals } from './Goals.jsx';
 import { Emblem, Icon } from './icons.jsx';
+import { outside } from './outside.js';
 
 const HEADING = 'mb-1.5 border-b border-edge pb-1 font-head text-[17px]/[1.2] font-bold text-gold';
 
@@ -70,7 +71,7 @@ export default function Help({ map }) {
         viewer.toggleHelp(false);
       }}
       onClose={() => viewer.toggleHelp(false)}
-      onClick={(e) => e.target === node.current && viewer.toggleHelp(false)}
+      onClick={(e) => outside(e, node.current) && viewer.toggleHelp(false)}
     >
       <div className="px-6 pb-5 upright:px-4">
         <header className="sticky top-0 z-1 -mx-6 flex items-center justify-between bg-solid px-6 pt-3 pb-2 upright:-mx-4 upright:px-4">

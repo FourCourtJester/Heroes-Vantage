@@ -51,8 +51,8 @@ export function watchKeys() {
   const on = (type, listener) => addEventListener(type, listener, { signal: off.signal });
 
   on('keydown', (e) => {
-    const { model, landing, pinned, help, menu } = player.state;
-    if (!model || landing || e.target.closest?.('select')) return;
+    const { model, landing, cover, pinned, help, menu } = player.state;
+    if (!model || landing || (cover && !cover.lifting) || e.target.closest?.('select')) return;
     const key = keyName(e);
     // The help and the menu lie over everything and have the keyboard to themselves, but for a few. The browser
     // closes them with Esc, but not with the same press that brought the menu up.

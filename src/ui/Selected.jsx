@@ -16,6 +16,7 @@ import IconButton from './IconButton.jsx';
 import { hues, painted } from './likeness.js';
 import Log from './Log.jsx';
 import { Slot, TalentSlot } from './Slot.jsx';
+import { useTip } from './Tip.jsx';
 import { Lines, PALE, TITLE } from './Told.jsx';
 
 const FRAME = 'pointer-events-auto absolute top-(--under) left-3 flex w-[340px] max-h-[calc(100%-var(--under)-var(--over)-14px)] flex-col border border-edge bg-[rgb(20_14_48/0.95)] shadow-[0_6px_24px_rgb(0_0_0/0.5)] '
@@ -163,18 +164,34 @@ function Overview({ model, player, pictures }) {
   );
 }
 
+/** One of the counts below: a picture says what it is of, and a tip its name. */
+function Count({ of, children }) {
+  const name = t(`score.${of}`);
+  const [on, tip] = useTip({ title: name });
+  return (
+    <span className="inline-flex items-center gap-1" {...on}>
+      <Icon name={of} className="size-3.5 fill-quiet" />
+      <span className="sr-only">{name}</span>
+      <b className="font-head font-bold tabular-nums">{children}</b>
+      {tip}
+    </span>
+  );
+}
+
 /** Kills, assists and deaths so far. */
 function Tally({ model, player }) {
   const counts = useMoment((loop) => {
     const { kills, takedowns, deaths } = scoreAt(model, loop)[player.index];
     return [kills, takedowns - kills, deaths].join();
   }).split(',');
-  return ['kills', 'assists', 'deaths'].map((key, i) => (
-    <span key={key} className="inline-flex items-center gap-1" title={t(`score.${key}`)}>
-      <Icon name={key} className="size-3.5 fill-quiet" />
-      <b className="font-head font-bold tabular-nums">{counts[i]}</b>
-    </span>
-  ));
+  return ['kills', 'assists', 'deaths'].map((key, i) => <Count key={key} of={key}>{counts[i]}</Count>);
+}
+
+/** Who plays them, with all of the name in a tip where it was cut short. */
+function PlayerName({ children }) {
+  const [on, tip] = useTip({ title: children });
+  const enter = (e) => { if (e.currentTarget.scrollWidth > e.currentTarget.clientWidth) on.onPointerEnter(e); };
+  return <span className={`truncate ${PALE}`} translate="no" {...on} onPointerEnter={enter}>{children}{tip}</span>;
 }
 
 /** The heroes of a player with several, to go from one to the next. */
@@ -211,8 +228,10 @@ function Hero({ model, player, body, pictures }) {
   return (
     <section ref={node} id="selected" aria-label={inFull(player)} className={`${sideName(player.team)} ${FRAME}`}>
       <header className="flex items-center gap-2.5 border-l-3 border-team py-2 pr-1.5 pl-2.5">
-        <button type="button" className="hexagon size-[46px] flex-none cursor-pointer bg-team" aria-label={inFull(player)} onClick={(e) => viewer.clickHero(player, e.nativeEvent)}>
-          <i className={`hexagon likeness block size-[42px] mx-auto ${down ? 'brightness-50 grayscale' : ''}`} style={{ ...hues(player), ...painted(several ? pictures?.bodies?.[player.bodies.indexOf(body)] ?? pictures?.face : pictures?.face) }} />
+        <button type="button" className="flex-none cursor-pointer" aria-label={inFull(player)} onClick={(e) => viewer.clickHero(player, e.nativeEvent)}>
+          <span className="hexagon grid size-[46px] place-items-center bg-team">
+            <i className={`hexagon likeness size-[42px] ${down ? 'brightness-50 grayscale' : ''}`} style={{ ...hues(player), ...painted(several ? pictures?.bodies?.[player.bodies.indexOf(body)] ?? pictures?.face : pictures?.face) }} />
+          </span>
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
@@ -220,7 +239,7 @@ function Hero({ model, player, body, pictures }) {
             <span className="flex-none text-[13px] text-quiet">{t('level')} {level}</span>
           </div>
           <div className="flex items-center gap-2.5 text-[14px]">
-            {!player.ai && player.name && <span className={`truncate ${PALE}`} translate="no" title={player.name}>{player.name}</span>}
+            {!player.ai && player.name && <PlayerName>{player.name}</PlayerName>}
             {down ? <span className="truncate font-semibold text-gold">{down > 0 ? t('respawns', { A: clockText(down * LOOPS_PER_SECOND) }) : t(down)}</span> : <span className="flex flex-none gap-2.5 sideways:hidden"><Tally model={model} player={player} /></span>}
           </div>
         </div>

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { aboutAt } from '../src/model/about.js';
 import { spelled, tipOf } from '../src/tips.js';
-import { besidePortrait, besideSlot } from '../src/view/cards.js';
+import { besidePortrait, besideRow, besideSlot } from '../src/view/cards.js';
 import { Numbers, rounded } from '../tools/extract/numbers.mjs';
 
 const json = (name) => JSON.parse(readFileSync(new URL(`../text/${name}.json`, import.meta.url)));
@@ -107,4 +107,10 @@ test('the numbers in a description come from the tables of the game', () => {
   assert.equal(numbers.told('Effect,Base,Amount').grows, 0);
   assert.equal(rounded(2.456), 2);
   assert.equal(rounded(2.456, 'precision="1"'), 2.5);
+});
+
+test('the tip of a row stands before it, or over or under it where there is no room', () => {
+  const row = (left) => ({ left, right: left + 1000, top: 400, bottom: 452 });
+  assert.deepEqual(besideRow(row(330), [200, 32], [1920, 1080]), [120, 410]);
+  assert.deepEqual(besideRow(row(20), [200, 32], [1040, 1080]), [420, 456]);
 });

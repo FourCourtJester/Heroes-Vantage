@@ -93,6 +93,7 @@ class Player {
   #sheet = null; // what the scoreboard was like before the match ended on it
   #gliding = false; // the camera is still on its way to whoever it follows
   #waiting = false; // for the help or the menu to close, and the match to go on
+  #halted = false; // the match goes on once the cover is off it again
   #before = null; // the view to go back to from the whole map
   #worker = null;
   #coverTurn = 0; // tells a painting that comes late that it is no longer wanted
@@ -192,16 +193,18 @@ class Player {
     else this.set({ problem: 'error.link' });
   }
 
+  /** A match that is on goes on until the battleground of the next one is known, and is there again if that can't be read. */
   #read(bytes) {
     this.#worker?.terminate();
-    this.#dropCover();
-    this.set({ playing: false, landing: true, busy: true, help: false, menu: null, problem: null, progress: { stage: 0 } });
+    this.#uncover();
+    this.#cover({ help: false, menu: null });
+    this.set({ landing: !this.state.model, busy: true, problem: null, progress: { stage: 0 } });
     this.#loadTips();
     const job = (this.#worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
     const fail = (problem) => {
       if (job !== this.#worker) return;
-      this.#dropCover();
-      this.set({ landing: true, busy: false, problem, progress: null });
+      this.#uncover();
+      this.set({ landing: !this.state.model, busy: false, problem, progress: null });
       job.terminate();
     };
     const match = {};
@@ -229,8 +232,14 @@ class Player {
     );
   }
 
+  /** Puts away what was said about a replay that could not be opened. */
+  forgive() {
+    this.set({ problem: null });
+  }
+
   #begin({ model, bounds, ground, art }) {
     const { map, camera } = this;
+    this.#halted = false;
     map.show(model, art, ground);
     map.picked = null;
     map.side = null;
@@ -260,9 +269,17 @@ class Player {
   async #showCover(map) {
     this.#dropCover();
     const turn = this.#coverTurn;
-    this.set({ cover: { map, painting: null, lifting: false }, landing: false });
+    this.#halted = this.state.playing;
+    this.set({ cover: { map, painting: null, lifting: false }, landing: false, playing: false });
     const painting = await paintingFor(this.state.pack, map);
     if (painting && turn === this.#coverTurn) this.set({ cover: { ...this.state.cover, painting } });
+  }
+
+  /** Takes the cover off the match that was on before. */
+  #uncover() {
+    this.#dropCover();
+    if (this.#halted) this.setPlaying(true);
+    this.#halted = false;
   }
 
   /** Clears the way to the match, gently unless the viewer wants no movement. */
@@ -654,8 +671,9 @@ class Player {
 
   /** Puts away whatever is in front of the map, or lets go of the hero picked out, or else brings up the menu. */
   escape() {
-    const { held, pinned, about, picked } = this.state;
-    if (held || pinned) this.showScores(false, false);
+    const { held, pinned, about, picked, problem } = this.state;
+    if (problem) this.forgive();
+    else if (held || pinned) this.showScores(false, false);
     else if (about?.pinned) this.ask(null);
     else if (picked) this.unpick();
     else this.showMenu('main');

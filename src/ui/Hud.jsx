@@ -10,6 +10,7 @@ import Briefing from './Goals.jsx';
 import Help from './Help.jsx';
 import IconButton from './IconButton.jsx';
 import Menu from './Menu.jsx';
+import { Opening } from './Problem.jsx';
 import ReplayBox from './ReplayBox.jsx';
 import Scoreboard from './Scoreboard.jsx';
 import Selected from './Selected.jsx';
@@ -33,7 +34,7 @@ function Notice({ model }) {
 // --gap is what lies below the replay box on a phone on its side, --over what the box and its tab take up.
 const ROOM = '[--over:calc(var(--gap)+var(--box,88px)+26px)] sideways:[--row:clamp(42px,calc((100vh-104px)/5),58px)] sideways:[--wing:calc(var(--row)+clamp(56px,8vw,76px))]';
 
-export default function Hud({ model, art }) {
+export default function Hud({ model, art, status }) {
   const boxUp = usePlayer((s) => s.boxUp);
   const help = usePlayer((s) => s.help);
   const menu = usePlayer((s) => s.menu);
@@ -61,6 +62,7 @@ export default function Hud({ model, art }) {
       {scores && <Scoreboard model={model} art={art} />}
       <ReplayBox model={model} />
       <Notice model={model} />
+      <Opening status={status} />
       {!scores && <Selected model={model} art={art} />}
       {!scores && <About model={model} />}
       {help && <Help map={model.map} />}

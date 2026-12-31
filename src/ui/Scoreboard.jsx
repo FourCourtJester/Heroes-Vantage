@@ -8,6 +8,7 @@ import { clockText, deathAt, killsAt, levelAt, picksAt, scoreAt, TALENTS } from 
 import { COLUMNS, LATE } from '../model/score.js';
 import { player as viewer } from '../player.js';
 import { abilityName, heroName, t, traitsOf } from '../text.js';
+import { besideRow } from '../view/cards.js';
 import { monograms } from '../view/monogram.js';
 import { headline, seated } from '../view/names.js';
 import { bests, nextSort, ranked } from '../view/tally.js';
@@ -57,6 +58,8 @@ function useLines(model) {
 function Line({ player, initials, picture, dead, children }) {
   const picked = usePlayer((s) => player.bodies.includes(s.picked));
   const followed = usePlayer((s) => s.following && player.bodies.includes(s.picked));
+  const hint = t(followed ? 'follow.stop' : 'follow.start');
+  const [on, tip] = useTip({ title: hint, late: true, beside: besideRow });
   return (
     <tr
       className={`player ${SIDES[player.team]} ${picked ? 'picked bg-[color-mix(in_srgb,var(--team)_42%,transparent)]' : 'bg-[color-mix(in_srgb,var(--team-deep)_52%,transparent)] hover:bg-[color-mix(in_srgb,var(--team)_26%,transparent)]'} *:border-b *:border-b-[color-mix(in_srgb,var(--team)_38%,transparent)]`}
@@ -66,7 +69,8 @@ function Line({ player, initials, picture, dead, children }) {
         <button
           type="button"
           className="relative flex h-(--line) w-full items-center gap-2 pl-[5px] text-left before:absolute before:inset-y-0 before:left-0 before:z-1 before:w-[5px] before:bg-team before:shadow-[0_0_10px_1px_var(--team)] focus-visible:-outline-offset-2 upright:gap-1.5 upright:pl-[3px] upright:before:w-[3px] sideways:gap-1.5 sideways:pl-[3px] sideways:before:w-[3px]"
-          title={t(followed ? 'follow.stop' : 'follow.start')}
+          aria-description={hint}
+          {...on}
         >
           <span
             className="relative h-full w-[calc(var(--line)*1.45)] flex-none overflow-hidden upright:w-(--line)"
@@ -82,10 +86,11 @@ function Line({ player, initials, picture, dead, children }) {
           </span>
           <span className="min-w-0 flex-1 pr-1 sideways:flex sideways:items-baseline sideways:gap-1.5">
             <b className={`block truncate text-[clamp(14px,calc(var(--line)*0.38),20px)]/[1.15] font-bold ${picked ? 'text-white' : 'text-text'} [text-shadow:0_0_9px_var(--team),0_1px_2px_#000] sideways:max-w-[65%] sideways:flex-none`}>{heroName(player)}</b>
-            <small className={`block truncate text-[clamp(11px,calc(var(--line)*0.27),14px)]/[1.15] font-semibold ${PALE}`}>{player.ai ? t('computer') : player.name}</small>
+            <small className={`block truncate text-[clamp(11px,calc(var(--line)*0.27),14px)]/[1.15] font-semibold ${PALE}`} translate={player.ai ? undefined : 'no'}>{player.ai ? t('computer') : player.name}</small>
           </span>
           {dead && <span className="sr-only">{t('dead')}</span>}
         </button>
+        {tip}
       </th>
       {children}
     </tr>
@@ -113,7 +118,8 @@ const Row = memo(function Row({ line, best, ...who }) {
 function Head({ name, sort, empty, ask }) {
   const sorted = sort?.key === name;
   const about = name !== 'globes' && t(`about.score.${name}`); // the game has no words for globes
-  const title = [t(`score.${name}`), about, empty && t('score.late')].filter(Boolean).join('\n');
+  const lines = [about, empty && t('score.late')].filter(Boolean);
+  const [on, tip] = useTip({ title: t(`score.${name}`), text: lines.length > 0 && lines.map((line) => <span key={line} className="block">{line}</span>) });
   return (
     <th scope="col" className={`${WIDTH(name)} p-0`} aria-sort={sorted ? (sort.up ? 'ascending' : 'descending') : undefined}>
       <button
@@ -121,12 +127,13 @@ function Head({ name, sort, empty, ask }) {
         className={`group grid h-(--head) w-full content-center justify-items-center gap-[3px] focus-visible:-outline-offset-2 ${sorted ? 'text-white' : empty ? 'cursor-default text-[#6f62ad]' : 'text-[#a08ff0] hover:text-white'}`}
         aria-label={t(`score.${name}`)}
         aria-disabled={empty || undefined}
-        title={title}
+        aria-description={lines.join(' ') || undefined}
         onClick={() => { if (!empty) viewer.set({ sort: nextSort(sort, name) }); }}
-        onPointerEnter={() => ask(name)}
-        onPointerLeave={(e) => { if (e.pointerType === 'mouse') ask(null); }}
-        onFocus={(e) => { if (e.target.matches(':focus-visible')) ask(name); }}
-        onBlur={() => ask(null)}
+        onPointerEnter={(e) => { on.onPointerEnter(e); ask(name); }}
+        onPointerLeave={(e) => { on.onPointerLeave(); if (e.pointerType === 'mouse') ask(null); }}
+        onPointerDown={on.onPointerDown}
+        onFocus={(e) => { on.onFocus(e); if (e.target.matches(':focus-visible')) ask(name); }}
+        onBlur={() => { on.onBlur(); ask(null); }}
       >
         <Icon name={name} className={`size-[clamp(18px,calc(var(--line)*0.54),27px)] fill-current ${sorted ? 'drop-shadow-[0_0_6px_#a08ff0]' : ''}`} />
         <i
@@ -134,6 +141,7 @@ function Head({ name, sort, empty, ask }) {
           aria-hidden="true"
         />
       </button>
+      {tip}
     </th>
   );
 }
@@ -276,9 +284,9 @@ const BUTTON = 'long-hexagon relative grid h-8 min-w-[118px] place-items-center 
 const OFF = 'bg-[#7d68dc] text-[#cfc4ff] before:bg-[#2b2060] hover:text-white hover:before:bg-[#3a2c80]';
 
 /** Ticked, either page shows how the match ended. */
-function Overview() {
+function Final() {
   const final = useFinal();
-  const [on, tip] = useTip({ title: t('overview'), text: t('about.overview') });
+  const [on, tip] = useTip({ title: t('final'), text: t('about.final') });
   return (
     <button
       type="button"
@@ -292,7 +300,7 @@ function Overview() {
         <rect x="1" y="1" width="14" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" className={final ? 'fill-gold' : 'fill-black/30'} />
         {final && <path d="M4 8.4 7 11.2 12.2 5" fill="none" strokeWidth="2.2" className="stroke-ink" />}
       </svg>
-      {t('overview')}
+      {t('final')}
       {tip}
     </button>
   );
@@ -349,7 +357,7 @@ export default function Scoreboard({ model, art }) {
       </div>
       <Foot model={model} />
       <Winner model={model} />
-      {spoilers && <Overview />}
+      {spoilers && <Final />}
       <Tabs sheets={sheets} sheet={sheet} />
       <IconButton
         label="close"

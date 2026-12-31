@@ -7,6 +7,7 @@ import { goalsOf, mapName, t } from '../text.js';
 import { Goals } from './Goals.jsx';
 import Key from './Key.jsx';
 import LanguagePicker from './LanguagePicker.jsx';
+import { outside } from './outside.js';
 
 const ITEM = 'flex min-h-[46px] w-full items-center justify-center border border-edge bg-hover px-4 py-2 text-center font-head text-[18px]/[1.2] font-semibold';
 const PRESS = 'hover:border-accent hover:bg-accent';
@@ -96,7 +97,7 @@ export default function Menu({ page, map }) {
         viewer.showMenu(null);
       }}
       onClose={() => viewer.showMenu(null)}
-      onClick={(e) => e.target === node.current && viewer.showMenu(null)}
+      onClick={(e) => outside(e, node.current) && viewer.showMenu(null)}
     >
       <h2 id="menu-title" className="mb-4 border-b border-edge pb-2 text-center font-head text-[24px]/[1.2] font-bold uppercase">{goals ? mapName(map) : t('menu')}</h2>
       {goals ? (

@@ -17,8 +17,8 @@ const around = (button) => ({
   }
 });
 
-/** What a button needs to have a tip, and the tip while it is up: [handlers, card]. */
-export function useTip({ title, text, hotkey }) {
+/** What a button needs to have a tip, and the tip while it is up: [handlers, card]. `late` where one would get in the way of reading on. */
+export function useTip({ title, text, hotkey, late, beside = besideTool }) {
   const [node, rest] = useState(null);
   const away = () => rest(null);
   const on = {
@@ -29,7 +29,7 @@ export function useTip({ title, text, hotkey }) {
     onBlur: away,
   };
   return [on, node && title && (
-    <Card portrait={{ current: around(node) }} beside={besideTool}>
+    <Card portrait={{ current: around(node) }} beside={beside} late={late}>
       <div className="flex items-center justify-between gap-3 font-head text-[16px]/[1.2] font-bold">
         <span className="min-w-0 wrap-anywhere">{title}</span>
         {hotkey && <Key>{hotkey}</Key>}
