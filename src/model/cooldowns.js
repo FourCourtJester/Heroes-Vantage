@@ -411,6 +411,7 @@ export const BASICS = {
   JainaConeOfCold: [10],
   JainaFrigidTransmission: [60],
   JainaFrostbolt: [4],
+  JainaIceBlockActivate: [40],
   JunkratConcussionMine: [16],
   JunkratFragLauncher: [12, 4, 4],
   JunkratSteelTrap: [15],

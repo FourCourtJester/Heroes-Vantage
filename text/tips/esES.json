@@ -338,6 +338,7 @@
   "JainaConeOfCold": "Infliges [220~4] de daño y enfrías a los objetivos.",
   "JainaFrigidTransmission": "Actívalo para teletransportarte una pequeña distancia y enfriar a todos los enemigos cercanos.",
   "JainaFrostbolt": "Infliges [184~4] de daño y enfrías al objetivo.",
+  "JainaIceBlockActivate": "Actívalo para entrar en estasis y volverte invulnerable durante [2,5] s. Al expirar el efecto, los enemigos cercanos quedan enfriados.",
   "JainaRingOfFrost": "Tras una demora de [1,5] s, creas un anillo de escarcha en un área que inflige [310~4] de daño e inmoviliza a los enemigos durante [3] s. El anillo persiste [3] s más, y enfría a los enemigos que lo tocan.",
   "JainaSummonWaterElemental": "Invocas un elemental de agua en la ubicación seleccionada. Los ataques básicos del elemental de agua infligen [62~4] de daño más un [25%] de daño esparcido, además de enfriar al enemigo. Se puede reactivar para cambiar el objetivo del elemental de agua. Pierde salud durante [32] s.",
   "JainaTraitFrostbite": "Todas las habilidades enfrían a los objetivos, lo que los ralentiza un [25%] y amplifica un [50%] el daño que sufren de tus habilidades. Dura [4] s.\n[Misión:] Inflige daño de habilidades a héroes enfriados.\n[Recompensa:] Tras infligir [12 000] de daño, desbloqueas la habilidad Bloque de hielo mejorado, que te permite volverte invulnerable de forma temporal.\n[Recompensa mítica:] Tras infligir [30000] de daño, Bloque de hielo mejora a Frío polar, lo que te permite moverte y lanzar mientras está activo.",

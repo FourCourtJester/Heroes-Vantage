@@ -41,6 +41,11 @@ export function besideSlot({ left, right, top, bottom }, [w, h], [width, height]
   return [right + NEAR + w <= width - EDGE ? right + NEAR : Math.max(EDGE, left - NEAR - w), fit(top, height - h)];
 }
 
+/** The same for what a button does: on the side of it that is nearer the middle of the screen. */
+export function besideTool({ left, right, top, bottom }, [w, h], [width, height]) {
+  return [fit((left + right - w) / 2, width - w), top + bottom > height ? top - NEAR - h : bottom + NEAR];
+}
+
 /**
  * The same for the card of a portrait in the top bar, given the portrait's edges and the size of
  * the screen: always under it, and never above. With `sideways` the portraits stand along the

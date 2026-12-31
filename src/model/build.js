@@ -20,6 +20,7 @@ import { readOrders } from './orders.js';
 import { quickenings } from './quicken.js';
 import { makeRouter } from './router.js';
 import { pairShafts, shaftEnd } from './shafts.js';
+import { addTimers } from './respawn.js';
 import { readTotals, settleKills } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
@@ -526,6 +527,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   model.events = announce(model, events, ctx.records);
   const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;
   model.over = over;
+  addTimers(model, replay.build);
   model.spans = spans.filter((s) => s.from < over).map((s) => ({ ...s, to: Math.min(s.to, over) }));
   // The spots worth going to while something is on there: [{x, y, from, to, team}].
   model.awake = model.spans.flatMap((s) => (s.places ?? []).map((p) => ({ ...p, from: s.from })));

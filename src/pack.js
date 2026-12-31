@@ -86,7 +86,8 @@ export async function groundFor(pack, map) {
 
 /** The files a match needs: a face for each hero and body, their abilities and talents, and the ground. */
 export function wanted(manifest, { map, players, casts = [], abilities = {} }) {
-  const used = players.map(() => new Set());
+  // Whatever the hero comes with has a place on the panel, used or not.
+  const used = players.map(({ heroId }) => new Set(manifest.heroes[heroId]?.abilities?.filter((a) => !a.heroic).map((a) => a.id)));
   for (const { by, ability } of casts) if (ability) used[by[0]].add(ability);
   return {
     minimap: placeOf(manifest, map)?.minimap ?? null,

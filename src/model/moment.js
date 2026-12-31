@@ -28,6 +28,11 @@ export const deathAt = (deaths, loop) => {
   return d && d.until > loop ? d : null;
 };
 
+/** The loops left on a death's countdown, or null when it has none, or none any more. */
+export function countdown({ until, due = until, lost = Infinity }, loop) {
+  return Number.isFinite(due) && loop < Math.min(due, lost) ? due - loop : null;
+}
+
 /** When all of a player's heroes lie dead at once, as deaths of the player: {loop, until}. */
 export const allDown = ([first, ...others]) => others.reduce(
   (down, { deaths }) => down.flatMap((a) => deaths

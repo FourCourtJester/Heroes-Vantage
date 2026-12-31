@@ -3,10 +3,11 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useMoment, usePlayer } from '../hooks.js';
 import { LOOPS_PER_SECOND } from '../model/constants.js';
-import { clockText, deathAt, latest, levelAt, picksAt, scoreAt, TALENTS } from '../model/moment.js';
+import { wholeKit } from '../model/kit.js';
+import { clockText, countdown, deathAt, latest, levelAt, picksAt, scoreAt, TALENTS } from '../model/moment.js';
 import { RECHARGE } from '../model/wells.js';
 import { player as viewer } from '../player.js';
-import { abilityKey, abilityName, heroicName, heroName, questOf, t, talentName, traitsOf } from '../text.js';
+import { abilityKey, abilityName, heroicName, heroName, kitOf, questOf, t, talentName, traitsOf } from '../text.js';
 import { inFull, sideName } from '../view/names.js';
 import { readiness } from '../view/portrait.js';
 import { Pinned } from './About.jsx';
@@ -22,9 +23,6 @@ const FRAME = 'pointer-events-auto absolute top-(--under) left-3 flex w-[340px] 
 const HEAD = 'font-head text-[13px] font-semibold tracking-wide text-quiet uppercase';
 const SQUARE = 'size-[42px]';
 const TOOL = 'grid size-7 flex-none cursor-pointer place-items-center text-quiet hover:text-white';
-const KEYS = 'QWEDR';
-const placeOf = (id) => (KEYS.indexOf(abilityKey(id)) + KEYS.length + 1) % (KEYS.length + 1);
-
 const seconds = (loops) => Math.ceil(loops / LOOPS_PER_SECOND);
 
 const Close = ({ onClick }) => <IconButton label="close" className={TOOL} onClick={onClick}><Icon name="close" className="size-3.5 fill-current" /></IconButton>;
@@ -59,19 +57,17 @@ function Ability({ player, use, ability, picture, hotkey }) {
   );
 }
 
-/** What of a player's kit is worth a place: what has a key of its own, or came with a talent. */
-const usable = (player) => (player.kit ?? [])
-  .filter(({ id, loop }) => abilityName(id) && (abilityKey(id) || loop > 0))
-  .sort((a, b) => placeOf(a.id) - placeOf(b.id));
+/** What a player can use besides the heroic, of what still has a name in the game. */
+const usable = (player) => wholeKit(player, kitOf(player.heroId), abilityKey).filter(({ id }) => abilityName(id));
 
 /** What shares a key, as the parts of a combo or the forms of a hero do, takes turns: the last one used shows. */
 function Key({ player, uses, pictures }) {
   const now = useMoment((loop) => {
-    const last = uses.map((use) => latest(use.uses, loop)?.loop ?? -1);
+    const last = uses.map((use) => (use.loop > loop ? -2 : latest(use.uses, loop)?.loop ?? -1));
     return last.indexOf(Math.max(...last));
   });
   const use = uses[now];
-  return <Ability key={use.id} player={player} use={use} ability={use.id} picture={pictures?.abilities[use.id]} hotkey={abilityKey(use.id)} />;
+  return <Ability key={use.id} player={player} use={use} ability={use.id} picture={pictures?.abilities[use.id] ?? pictures?.talents[use.from]} hotkey={use.hotkey} />;
 }
 
 function Fountain({ drinks }) {
@@ -108,9 +104,11 @@ function Quests({ model, player, kit }) {
   usePlayer((s) => s.talents);
   const level = useMoment((loop) => levelAt(model.teams[player.team], loop));
   useMoment((loop) => [...kit, ...player.talents].filter((use) => use.loop <= loop).length);
+  const own = traitsOf(player.heroId);
   const all = [
-    ...traitsOf(player.heroId).map((id) => ({ use: { loop: 0 }, what: { ability: id } })),
-    ...kit.map((use) => ({ use, what: { ability: use.id } })),
+    ...own.map((id) => ({ use: { loop: 0 }, what: { ability: id } })),
+    // What a talent gives is told with that talent, below.
+    ...kit.filter(({ id, loop }) => !loop && !own.includes(id)).map((use) => ({ use, what: { ability: use.id } })),
     ...player.talents.map((use) => ({ use, what: { talent: use.name } })),
   ];
   if (!all.some(({ use, what }) => use.loop <= viewer.time && questOf(what, level).length)) return null;
@@ -139,15 +137,13 @@ function Talents({ player, pictures }) {
   );
 }
 
-/** Of computer players the replay only notes the heroic, so there may be nothing to show. */
+/** Of computer players the replay only notes the heroic: the rest is there, but not how it stands. */
 function Abilities({ player, kit, pictures }) {
-  const heroic = useMoment((loop) => loop >= player.heroic?.loop);
-  if (!kit.length && !heroic) return null;
   return (
     <section>
       <h3 className={HEAD}>{t('abilities')}</h3>
       <div className="mt-1 flex flex-wrap gap-1.5">
-        {[...Map.groupBy(kit, ({ id }) => abilityKey(id) ?? id)].map(([key, uses]) => <Key key={key} player={player} uses={uses} pictures={pictures} />)}
+        {[...Map.groupBy(kit, ({ hotkey }) => hotkey)].map(([key, uses]) => <Key key={key} player={player} uses={uses} pictures={pictures} />)}
         {player.heroic && <Ability player={player} use={player.heroic} picture={pictures?.heroic} hotkey="R" />}
       </div>
       <p className="mt-1.5 text-[12px]/[1.25] text-quiet">{t('estimated')}</p>
@@ -200,9 +196,12 @@ function Hero({ model, player, body, pictures }) {
   const page = usePlayer((s) => s.page);
   const locale = usePlayer((s) => s.locale);
   const level = useMoment((loop) => levelAt(model.teams[player.team], loop));
-  const wait = useMoment((loop) => {
+  // The seconds until they return, 'dead' where nobody can say, 'lost' once the match is over.
+  const down = useMoment((loop) => {
     const death = deathAt(body.deaths, loop);
-    return death ? seconds(death.until - loop) : 0;
+    if (!death) return null;
+    const left = countdown(death, loop);
+    return left ? seconds(left) : loop < model.over ? 'dead' : 'lost';
   });
   useEffect(() => { viewer.loadTalents(); }, [locale]);
   const node = useRef(null);
@@ -213,7 +212,7 @@ function Hero({ model, player, body, pictures }) {
     <section ref={node} id="selected" aria-label={inFull(player)} className={`${sideName(player.team)} ${FRAME}`}>
       <header className="flex items-center gap-2.5 border-l-3 border-team py-2 pr-1.5 pl-2.5">
         <button type="button" className="hexagon size-[46px] flex-none cursor-pointer bg-team" aria-label={inFull(player)} onClick={(e) => viewer.clickHero(player, e.nativeEvent)}>
-          <i className={`hexagon likeness block size-[42px] mx-auto ${wait ? 'brightness-50 grayscale' : ''}`} style={{ ...hues(player), ...painted(several ? pictures?.bodies?.[player.bodies.indexOf(body)] ?? pictures?.face : pictures?.face) }} />
+          <i className={`hexagon likeness block size-[42px] mx-auto ${down ? 'brightness-50 grayscale' : ''}`} style={{ ...hues(player), ...painted(several ? pictures?.bodies?.[player.bodies.indexOf(body)] ?? pictures?.face : pictures?.face) }} />
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
@@ -222,7 +221,7 @@ function Hero({ model, player, body, pictures }) {
           </div>
           <div className="flex items-center gap-2.5 text-[14px]">
             {!player.ai && player.name && <span className={`truncate ${PALE}`} translate="no" title={player.name}>{player.name}</span>}
-            {wait > 0 ? <span className="truncate font-semibold text-gold">{t('respawns', { A: clockText(wait * LOOPS_PER_SECOND) })}</span> : <span className="flex flex-none gap-2.5 sideways:hidden"><Tally model={model} player={player} /></span>}
+            {down ? <span className="truncate font-semibold text-gold">{down > 0 ? t('respawns', { A: clockText(down * LOOPS_PER_SECOND) }) : t(down)}</span> : <span className="flex flex-none gap-2.5 sideways:hidden"><Tally model={model} player={player} /></span>}
           </div>
         </div>
         <Close onClick={() => viewer.showPane(false)} />

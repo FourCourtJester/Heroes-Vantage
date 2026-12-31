@@ -338,6 +338,7 @@
   "JainaConeOfCold": "Causa [220~4] de dano e Gela os alvos.",
   "JainaFrigidTransmission": "Ative para se teleportar até um ponto próximo e gelar todos os inimigos próximos.",
   "JainaFrostbolt": "Causa [184~4] de dano e Gela o alvo.",
+  "JainaIceBlockActivate": "Ative para colocar Jaina em Estase e fazê-la ganhar Invulnerabilidade por [2,5] s. Quando o efeito expira, inimigos próximos são Gelados.",
   "JainaRingOfFrost": "Após [1,5] s, cria um Anel de Gelo na área que causa [310~4] de dano e enraíza os inimigos por [3] s. O anel dura [3] s, gelando todos os inimigos que tocarem nele.",
   "JainaSummonWaterElemental": "Evoca um Elemental da Água no local selecionado. Os Ataques Básicos do Elemental da Água causam [62~4] de dano, além de gelar e causar [25%] de dano colateral aos inimigos próximos. Reative a habilidade para mudar o alvo do Elemental da Água. Perde Vida por [32] s.",
   "JainaTraitFrostbite": "As habilidades de Jaina gelam os alvos, desacelerando-os em [25%] e aumentando em [50%] o dano que recebem das habilidades dela. Dura [4] s.\n[Missão:] causar Dano de Habilidade a Heróis gelados.\n[Recompensa:] ao causar [12.000] de dano, desbloqueia a habilidade Bloco de Gelo Aprimorado, que permite a Jaina ficar Invulnerável temporariamente.\n[Recompensa mítica:] ao causar [30000] de dano, o Bloco de Gelo é aprimorado para Dando um Gelo, permitindo à Jaina se mover e lançar magias enquanto estiver ativo.",

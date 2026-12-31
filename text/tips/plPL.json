@@ -338,6 +338,7 @@
   "JainaConeOfCold": "Zadaje [220~4] pkt. obrażeń i wyziębia cele.",
   "JainaFrigidTransmission": "Aktywuj, aby Jaina teleportowała się na niewielką odległość i wyziębiła wszystkich pobliskich przeciwników.",
   "JainaFrostbolt": "Zadaje [184~4] pkt. obrażeń i wyziębia cele.",
+  "JainaIceBlockActivate": "Aktywuj, aby Jaina weszła w stan Stazy i zyskała Niewrażliwość na [2,5] sek. Kiedy efekt ten przestaje działać, pobliscy wrogowie zostają wyziębieni.",
   "JainaRingOfFrost": "Po upływie [1,5] sek. Jaina tworzy na wybranym obszarze Pierścień Lodu, który zadaje [310~4] pkt. obrażeń przeciwnikom i unieruchamia ich na [3] sek. Pierścień utrzymuje się przez [3] sek., wyziębiając wszystkich wrogów, którzy go dotkną.",
   "JainaSummonWaterElemental": "Przyzywa w wybrane miejsce Żywiołaka Wody. Jego ataki podstawowe zadają [62~4] pkt. obrażeń oraz [25%] obrażeń rozpryskowych i wyziębiają przeciwników. Ponowne aktywowanie zdolności pozwala zmienić cel Żywiołaka Wody. Traci zdrowie przez [32] sek.",
   "JainaTraitFrostbite": "Zdolności Jainy wyziębiają cele, spowalniając je o [25%] oraz zwiększając obrażenia od jej zdolności o [50%]. Czas działania: [4] sek.\n[Zadanie:] Zadawaj obrażenia od zdolności wyziębionym bohaterom.\n[Nagroda:] Po zadaniu [12 000] pkt. obrażeń Jaina odblokowuje zdolność Ulepszony Lodowy Blok, która zapewnia jej tymczasową niewrażliwość.\n[Nagroda mityczna:] Po zadaniu [30000] pkt. obrażeń Lodowy Blok ulepsza się do „Przenikliwego Chłodu”, zapewniając Jainie możliwość poruszania się i rzucania zaklęć.",

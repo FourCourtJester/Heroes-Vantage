@@ -37,6 +37,7 @@ function Tab() {
       id="tab"
       label={boxUp ? 'box.hide' : 'box.show'}
       hotkey="T"
+      bare={!boxUp}
       aria-controls="replay-box"
       className={`group absolute bottom-[calc(var(--gap)+var(--box,88px)-1px)] left-1/2 flex min-w-[104px] -translate-x-1/2 items-center justify-center gap-1.5 px-[26px] pt-2.5 transition-[bottom] before:absolute before:inset-[10px_0_0] before:-z-1 before:tab-shape before:bg-[linear-gradient(var(--color-edge),var(--color-edge))] before:bg-size-[100%_1px] before:bg-top before:bg-no-repeat before:bg-panel hover:before:bg-hover hover:before:bg-none ${SLIDE} ${boxUp ? 'h-[30px]' : 'h-[38px]'}`}
       onClick={() => viewer.toggleBox()}
@@ -75,7 +76,7 @@ function Pace() {
   const playing = usePlayer((s) => s.playing);
   const pace = 'grid h-10 w-10 place-items-center enabled:hover:bg-[rgb(156_134_255/0.22)] disabled:cursor-default disabled:opacity-35 upright:w-9 sideways:w-9';
   return (
-    <div className="relative flex items-center gap-1 upright:justify-center upright:gap-0 sideways:-order-2 sideways:gap-0">
+    <div data-clear="#tab" className="relative flex items-center gap-1 upright:justify-center upright:gap-0 sideways:-order-2 sideways:gap-0">
       <Control id="slower" label="slower" hotkey="-" className={pace} disabled={rate === RATES[0]} onClick={() => viewer.shiftRate(-1)}><Icon name="slower" /></Control>
       <Control
         id="play"
@@ -117,6 +118,7 @@ export default function ReplayBox({ model }) {
       <section
         ref={usePart('box')}
         id="replay-box"
+        data-clear="#replay-box"
         className={`pointer-events-auto absolute inset-x-0 bottom-0 border-t border-edge bg-panel px-3 pt-2 pb-2.5 transition-[translate,visibility] upright:px-2 upright:py-1.5 sideways:flex sideways:inset-x-1 sideways:bottom-(--gap) sideways:border sideways:items-center sideways:gap-2.5 sideways:px-1.5 sideways:py-0 ${SLIDE} ${boxUp ? '' : 'invisible translate-y-[calc(100%+var(--gap))]'}`}
         aria-label={t('controls')}
         inert={!boxUp}

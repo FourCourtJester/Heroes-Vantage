@@ -338,6 +338,7 @@
   "JainaConeOfCold": "Infligge [220~4] danni e raggela i nemici.",
   "JainaFrigidTransmission": "All'attivazione, Jaina si teletrasporta a breve distanza e raggela i nemici vicini.",
   "JainaFrostbolt": "Infligge [184~4] danni e raggela il bersaglio.",
+  "JainaIceBlockActivate": "Jaina entra in una stasi che la rende invulnerabile per [2,5] s. Al termine dell'effetto, i nemici vicini sono raggelati.",
   "JainaRingOfFrost": "Dopo un ritardo di [1,5] s, crea un Anello di Ghiaccio che infligge [310~4] danni nell'area e intrappola i nemici per [3] s. L'anello permane per [3] s, raggelando i nemici che entrano in contatto con esso.",
   "JainaSummonWaterElemental": "Evoca un Elementale dell'Acqua nel punto selezionato. I suoi attacchi base infliggono [62~4] danni, il [25%] di danni radiali e raggelano i bersagli. È possibile riattivare l'abilità per cambiare il bersaglio dell'Elementale dell'Acqua. Esaurisce la Salute in [32] s.",
   "JainaTraitFrostbite": "Le abilità di Jaina raggelano i bersagli, rallentandoli del [25%] e aumentando del [50%] i danni che subiscono dalle sue abilità. Dura [4] s.\n[Missione:] Infliggi danni da abilità a eroi raggelati.\n[Ricompensa:] Una volta inflitti [12000] danni, fornisce l'abilità Blocco di Ghiaccio Migliorato, che consente a Jaina di diventare temporaneamente invulnerabile.\n[Ricompensa mitica:] Una volta inflitti [30000] danni, l'abilità Blocco di Ghiaccio diventa Freddo Glaciale, consentendo a Jaina di lanciare abilità in movimento mentre è attiva.",

@@ -338,6 +338,7 @@
   "JainaConeOfCold": "Deal [220~4] damage and Chill targets.",
   "JainaFrigidTransmission": "Activate to teleport a short distance and Chill all nearby enemies.",
   "JainaFrostbolt": "Deal [184~4] damage and Chill the target.",
+  "JainaIceBlockActivate": "Activate to place Jaina in Stasis and gain Invulnerability for [2.5] seconds. When this effect expires, nearby enemies are Chilled.",
   "JainaRingOfFrost": "After a [1.5] second delay, create a Ring of Frost in an area that deals [310~4] damage and Roots enemies for [3] seconds. The ring persists for [3] seconds afterward, Chilling any enemies who touch it.",
   "JainaSummonWaterElemental": "Summon a Water Elemental at target location. The Water Elemental's Basic Attacks deal [62~4] damage, splash for [25%] damage and Chill. The Ability can be reactivated to retarget the Water Elemental. Loses Health over [32] seconds.",
   "JainaTraitFrostbite": "Jaina's Abilities Chill targets, Slowing them by [25%] and amplifying damage taken from her Abilities by [50%]. Lasts [4] seconds.\n[Quest:] Deal Ability damage to Chilled Heroes.\n[Reward:] Upon dealing [12000] damage, unlock the Improved Ice Block Ability, allowing Jaina to become temporarily Invulnerable.\n[Mythic Reward:] Upon dealing [30000] damage, Ice Block upgrades to Ice Cold, allowing Jaina to move and cast while active.",

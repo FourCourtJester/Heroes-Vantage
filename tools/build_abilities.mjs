@@ -10,6 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { attributes, readCatalog } from './extract/catalog.mjs';
 import { openSource } from './extract/source.mjs';
+import { EARNED } from '../src/model/constants.js';
 
 const FILE = new URL('../abilities.json', import.meta.url);
 
@@ -93,6 +94,7 @@ for (const given of process.argv.slice(2)) {
     };
     const own = new Set(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil }) => Abil));
     own.forEach(has);
+    for (const [id, { hero: whose }] of Object.entries(EARNED)) if (whose === hero) has(id);
     for (const { Talent, Tier } of catalog.all('CHero', hero, 'TalentTreeArray')) {
       const id = catalog.value('CTalent', Talent, 'Active') === '1' && catalog.value('CTalent', Talent, 'Abil');
       if (!id) continue;
@@ -103,6 +105,13 @@ for (const given of process.argv.slice(2)) {
     }
   }
   byBuild.set(build, numbers);
+}
+
+// In builds whose tables aren't at hand either.
+for (const numbers of byBuild.values()) {
+  for (const [id, { before }] of Object.entries(EARNED)) {
+    if (!numbers.get(id) && numbers.get(before)) numbers.set(id, numbers.get(before) - 1);
+  }
 }
 
 const all = Object.values(known.heroes).flatMap(Object.keys);

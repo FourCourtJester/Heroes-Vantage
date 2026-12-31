@@ -8,6 +8,7 @@ import Alerts, { Victory } from './Alerts.jsx';
 import Feed from './Feed.jsx';
 import Briefing from './Goals.jsx';
 import Help from './Help.jsx';
+import IconButton from './IconButton.jsx';
 import Menu from './Menu.jsx';
 import ReplayBox from './ReplayBox.jsx';
 import Scoreboard from './Scoreboard.jsx';
@@ -24,7 +25,7 @@ function Notice({ model }) {
   return (
     <div id="notice" role="status" className="absolute bottom-(--over) left-3 flex max-w-[340px] items-start gap-2 border border-edge bg-panel py-2.5 pr-1.5 pl-3 text-[14px] sideways:bottom-[calc(var(--over)-12px)] sideways:left-[calc(var(--wing)+4px)]">
       <span>{words}</span>
-      <button type="button" className="size-7 flex-none text-[20px]/none" aria-label={t('close')} title={t('close')} onClick={() => setClosed(model)}>×</button>
+      <IconButton label="close" className="size-7 flex-none text-[20px]/none" onClick={() => setClosed(model)}>×</IconButton>
     </div>
   );
 }

@@ -52,6 +52,10 @@ export const OWN = {
     'Noch nichts', 'Nothing yet', 'Nada todavía', 'Nada todavía', 'Rien pour l’instant', 'Ancora niente',
     '아직 없음', 'Jeszcze nic', 'Nada ainda', 'Пока ничего', '暂无记录', '尚無紀錄',
   ],
+  lost: [
+    'Kein Wiedereinstieg mehr', 'Won’t respawn', 'Ya no reaparece', 'Ya no reaparece', 'Ne réapparaît plus', 'Non rinasce più',
+    '더 이상 부활하지 않음', 'Już się nie odrodzi', 'Não renasce mais', 'Больше не возродится', '不再复活', '不再復活',
+  ],
   estimated: [
     'Abklingzeiten sind geschätzt: Das Replay verrät nur, wann eine Fähigkeit eingesetzt wurde.',
     'Cooldowns are estimates: the replay only tells when an ability was used.',

@@ -66,7 +66,6 @@ export default function Timeline({ model }) {
         step="1"
         className={`seeker absolute inset-0 m-0 size-full ${spoilers ? '' : '[--handle:transparent]'}`}
         aria-label={t('time')}
-        title={t('time')}
         onInput={(e) => viewer.seek(Number(e.currentTarget.value))}
       />
       {over && <Hint model={model} spoilers={spoilers} {...over} />}

@@ -14,3 +14,12 @@ export const sideOf = (controller) =>
 
 /** Seconds of warning before a hero's death. */
 export const HERO_WARNING = 3;
+
+/**
+ * Abilities a hero has once a quest of theirs is done, with the button that uses each. A replay
+ * doesn't tell when that is, so they count from the first time they are used.
+ * `before` is the ability the game numbers right after it.
+ */
+export const EARNED = {
+  JainaIceBlockActivate: { hero: 'Jaina', button: 'JainaImprovedIceBlockHotbar', before: 'JainaFrigidTransmission' },
+};

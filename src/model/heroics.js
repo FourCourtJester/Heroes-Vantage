@@ -1,6 +1,6 @@
 // Works out which of a player's abilities is their heroic. The replay numbers abilities but
 // does not name them; it does say when each talent was picked, and the fourth is the heroic.
-import { LOOPS_PER_SECOND } from './constants.js';
+import { EARNED, LOOPS_PER_SECOND } from './constants.js';
 import { BASICS, CHANGES, COOLDOWNS } from './cooldowns.js';
 
 /** Presses closer together than this are one use: recasts, charges, a second try. */
@@ -197,7 +197,7 @@ export function spentTimes(taken, talents, uses, sooner = NOTHING) {
 export function findKit(uses, talents, given, sooner) {
   const kit = Map.groupBy(uses.filter((u) => u.ability && !u.heroic && !u.again), (u) => u.ability);
   return [...kit].map(([id, own]) => {
-    const loop = talents.find((t) => t.name === given[id])?.loop ?? 0;
+    const loop = EARNED[id] ? own[0].loop : talents.find((t) => t.name === given[id])?.loop ?? 0;
     const spent = spentTimes({ name: id, loop }, talents, own, sooner?.(id));
     const early = spent?.filter((s) => s.early).length;
     return { id, loop, uses: own.map((u) => ({ loop: u.loop })), spent: early > spent?.length * DOUBTFUL ? null : spent };

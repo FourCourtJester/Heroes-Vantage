@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { attributes, readCatalog } from './extract/catalog.mjs';
 import { readNumbers, rounded } from './extract/numbers.mjs';
 import { openSource } from './extract/source.mjs';
+import { EARNED } from '../src/model/constants.js';
 import { OWN, UNTRANSLATED } from './own_words.mjs';
 
 export const LOCALES = {
@@ -343,7 +344,7 @@ function abilityButtons(catalog) {
     const own = new Map(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil, Button }) => [Abil, Button]));
     for (const id of Object.keys(abilities)) {
       const talent = talents[id];
-      buttons[id] = own.get(id) ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)) ?? id;
+      buttons[id] = own.get(id) ?? EARNED[id]?.button ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)) ?? id;
     }
   }
   return buttons;
@@ -357,12 +358,37 @@ function passives(catalog) {
   ]));
 }
 
+// On the keys for what a hero carries, where the game puts what talents give, with no talent to it.
+const CARRIED = ['DeathwingFormSwitch'];
+// Heroics that no talent gives: they have these besides the one they pick.
+const EXTRA = ['DeathwingCataclysm', 'DVaPilotBigShot'];
+
+/**
+ * Everything each hero casts besides the heroic they pick, in the game's own order: {hero: [[ability, talent]]},
+ * with the talent that gives it, or none where everyone who plays the hero has it.
+ * `keys` tells the key of each, and the rest what the game calls them.
+ */
+function kitsOf(catalog, { heroes, talents: givers }, keys, { heroes: players, abilities: named, talents: talentNamed }) {
+  return Object.fromEntries(Object.keys(heroes).filter((hero) => players[hero]).map((hero) => {
+    const picks = catalog.all('CHero', hero, 'TalentTreeArray').map(({ Talent }) => Talent);
+    const ids = [...new Set(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil }) => Abil?.split(',')[0]))].filter((id) => named[id]);
+    const heroics = ids.filter((id) => keys[id] === 'R' && !EXTRA.includes(id)).map((id) => id.replace(/Newer$/, ''));
+    // Of what shares a key the first shows until one is used, and D.Va starts out in her mech.
+    return [hero, ids.sort((a, b) => /^DVaPilot/.test(a) - /^DVaPilot/.test(b)).flatMap((id) => {
+      if (/Cancel$|CooldownDisplay$/.test(id) || heroics.some((heroic) => id.startsWith(heroic))) return [];
+      const talent = givers[id] ?? picks.find((pick) => pick === id || talentNamed[pick] === named[id]);
+      if (talent) return [[id, talent]];
+      return keys[id] || CARRIED.includes(id) ? [[id]] : [];
+    })];
+  }).filter(([, kit]) => kit.length));
+}
+
 const nameEntry = (catalog, button) => catalog.value('CButton', button, 'Name') ?? `Button/Name/${button}`;
 const tipEntry = (catalog, button) => catalog.value('CButton', button, 'Tooltip') ?? `Button/Tooltip/${button}`;
 
 const questLine = (text = '') => text.split('\n').findIndex((line) => /^\[ ?(Repeatable )?Quest: ?\]/.test(line));
 
-const KEYS = { Ability1: 'Q', Ability2: 'W', Ability3: 'E', Heroic: 'R', Trait: 'D' };
+const KEYS = { Ability1: 'Q', Ability2: 'W', Ability3: 'E', Heroic: 'R', Trait: 'D', Mount: 'Z' };
 
 /** The key each ability is on as the game comes. */
 async function abilityKeys(source, ids) {
@@ -461,7 +487,8 @@ async function build(root) {
   const titles = {};
   const missing = [];
   const quests = {}; // a talent or an ability -> the line of its description that the quest starts on
-  const traits = {}; // hero -> what they always have with a quest to it, if it is nothing they cast
+  const traits = {}; // hero -> what they always have with a quest to it
+  let kits;
   // English first, which is where the quests are looked up.
   for (const locale of new Set(['enUS', ...Object.keys(LOCALES)])) {
     const words = {};
@@ -557,6 +584,7 @@ async function build(root) {
         const line = questLine(text);
         if (line >= 0) quests[id] = line;
       }
+      kits = kitsOf(catalog, JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8')), keys, { heroes, abilities, talents: talents.names });
     }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
@@ -572,7 +600,11 @@ async function build(root) {
       `${JSON.stringify({ names: sorted(talents.names), tips: sorted(talents.tips) }, null, 1)}\n`
     );
   }
-  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys, traits, quests: Object.fromEntries(Object.entries(quests).sort()) }, null, 1)}\n`);
+  for (const [hero, kit] of Object.entries(kits)) {
+    const own = kit.filter(([id, talent]) => !talent && id in quests).map(([id]) => id);
+    if (own.length) traits[hero] = [...(traits[hero] ?? []), ...own];
+  }
+  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys, kits, traits, quests: Object.fromEntries(Object.entries(quests).sort()) }, null, 1)}\n`);
   return missing;
 }
 
