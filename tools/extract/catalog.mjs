@@ -1,4 +1,6 @@
 // Reads the game's own tables to learn which picture belongs to which hero, unit, talent and map.
+import { EARNED } from '../../src/model/constants.js';
+
 const KINDS = ['CHero', 'CTalent', 'CButton', 'CActorUnit', 'CMap'];
 const ENTRY = new RegExp(`<(${KINDS.join('|')})(\\s[^>]*?)?(/>|>([\\s\\S]*?)</\\1>)`, 'g');
 const FIELD = /<(\/?)([\w.]+)((?:\s+[\w:.]+\s*=\s*"[^"]*")*)\s*(\/?)>/g;
@@ -135,6 +137,9 @@ export function wantedArt(catalog) {
         return icon ? [{ id: a.Abil ?? a.Button, heroic, icon }] : [];
       }),
     };
+    for (const [ability, { hero, button }] of Object.entries(EARNED)) {
+      if (hero === id && buttonIcon(button)) heroes[id].abilities.push({ id: ability, heroic: false, icon: buttonIcon(button) });
+    }
   }
   for (const id of catalog.ids('CTalent')) {
     const icon = buttonIcon(catalog.value('CTalent', id, 'Face') ?? id);
@@ -147,9 +152,11 @@ export function wantedArt(catalog) {
     if (Object.keys(found).length && !/##/.test(name)) units[name] = { ...found, ...units[name] };
   }
   const maps = {};
+  const mapNames = {}; // what the loading screens call them
   for (const id of catalog.ids('CMap')) {
     const path = catalog.value('CMap', id, 'DraftIntroImage');
     if (isPicture(path)) maps[id] = path;
+    mapNames[id] = catalog.value('CMap', id, 'DraftIntroMapName') ?? null;
   }
-  return { heroes, talents, units, maps };
+  return { heroes, talents, units, maps, mapNames };
 }

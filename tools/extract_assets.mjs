@@ -2,7 +2,7 @@
 // hero portraits, talent and ability icons, minimap signs, each battleground's minimap and art, and
 // the typeface of the game's own screens.
 //
-//   node tools/extract_assets.mjs [game folder] [--out pack] [--also pattern] [--site-only]
+//   node tools/extract_assets.mjs [game folder] [--out pack] [--also pattern] [--site-only] [--find pattern]
 //
 // The game folder is where the game is installed (the usual places are tried when it is left
 // out), or a folder unpacked from it with CascView. Under WSL, a Windows path is fine. It needs
@@ -11,6 +11,9 @@
 //   npm install --no-save @jamiephan/casclib sharp
 //
 // --also takes every other picture whose name has the pattern in it, such as homescreenbackground.
+//
+// --find only takes the pictures whose name has the pattern in it, into found/ in the pack, for you
+// to look at. The rest of the pack stays as it is.
 //
 // Everything goes into pack/, which git ignores. What the site shows of it is then made small and
 // put into public/pack/, which is committed and published. To make only that again, from the pack
@@ -22,6 +25,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readCatalog, wantedArt } from './extract/catalog.mjs';
+import { readGoals } from './extract/goals.mjs';
 import { readImage, writePng } from './extract/image.mjs';
 import { idAmong, readMap } from './extract/maps.mjs';
 import { publish, readSharp } from './extract/site.mjs';
@@ -38,6 +42,7 @@ const VERSION = 1;
 const SITE = fileURLToPath(new URL('../public/pack', import.meta.url));
 // Metronic, as the game's fontstyles.stormstyle names it: for running text, and for headings.
 const FONTS = { text: 'UI/Fonts/MetronicforBlizzard.otf', head: 'UI/Fonts/MetronicforBlizzard-Bold.otf' };
+const LOGO = 'storm_heroeslogo.dds'; // the game's own, for the first page
 
 export async function extract({ source, out, also = null, say = () => {} }) {
   const missing = new Map(); // what could not be had, and why
@@ -112,6 +117,10 @@ export async function extract({ source, out, also = null, say = () => {} }) {
     }
   }
 
+  const logo = await take(LOGO);
+  if (logo) manifest.logo = logo;
+
+  const goalsOf = await readGoals(source);
   const files = source.list(/\.(s2ma|stormmap)$/);
   say(`Looking for battlegrounds in ${files.length} files`);
   for (const path of files) {
@@ -145,6 +154,9 @@ export async function extract({ source, out, also = null, say = () => {} }) {
     const own = loading && !source.picture(loading) && map.own(loading);
     const screen = own ? save(`maps/${key}/loading.png`, writePng(own)) : loading && (await take(loading));
     if (screen) entry.loading = screen;
+    const goals = [];
+    for (const picture of goalsOf(art.mapNames[id], id, title) ?? []) goals.push(picture && (await take(picture)));
+    if (goals.some(Boolean)) entry.goals = goals;
     for (const problem of map.problems) missing.set(path, problem);
     manifest.maps[key] = entry;
     manifest.mapFiles[hash] = key;
@@ -163,10 +175,28 @@ export async function extract({ source, out, also = null, say = () => {} }) {
   return { manifest, missing: lines, pictures: [...done.values()].filter(Boolean).length };
 }
 
+/** Converts just the pictures with something in their name, to have a look at them. */
+async function find({ source, out, find: word }) {
+  const folder = join(out, 'found');
+  const paths = source.list(/\.(dds|tga|png)$/).filter((path) => basename(path).toLowerCase().includes(word.toLowerCase()));
+  mkdirSync(folder, { recursive: true });
+  let count = 0;
+  for (const path of paths) {
+    try {
+      const bytes = await source.read(path);
+      writeFileSync(join(folder, `${basename(path).replace(/\.\w+$/, '')}.png`), path.endsWith('.png') ? bytes : writePng(readImage(bytes)));
+      count++;
+    } catch (error) {
+      console.log(`${path}: ${error.message}`);
+    }
+  }
+  console.log(`\nDone: ${count} pictures with "${word}" in their name, in ${resolve(folder)}`);
+}
+
 function options(args) {
-  const found = { out: 'pack', also: null, game: null, siteOnly: false };
+  const found = { out: 'pack', also: null, find: null, game: null, siteOnly: false };
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--out' || args[i] === '--also') {
+    if (['--out', '--also', '--find'].includes(args[i])) {
       if (!args[i + 1]) throw new Error(`${args[i]} needs something after it`);
       found[args[i].slice(2)] = args[++i];
     } else if (args[i] === '--site-only') found.siteOnly = true;
@@ -182,8 +212,8 @@ async function forSite(pack, sharp) {
 }
 
 async function main() {
-  const { game, out, also, siteOnly } = options(process.argv.slice(2));
-  const sharp = await readSharp(); // before the long part, in case it isn't there
+  const { game, out, also, find: word, siteOnly } = options(process.argv.slice(2));
+  const sharp = word ? null : await readSharp(); // before the long part, in case it isn't there
   if (siteOnly) {
     if (!existsSync(join(out, 'manifest.json'))) throw new Error(`There is no pack in ${resolve(out)} yet. Run this without --site-only first.`);
     await forSite(out, sharp);
@@ -194,6 +224,7 @@ async function main() {
   const source = await openSource(folder);
   try {
     console.log(`Using ${source.about}: ${folder}`);
+    if (word) return await find({ source, out, find: word });
     rmSync(join(out, 'manifest.json'), { force: true });
     const { manifest, missing, pictures } = await extract({ source, out, also, say: (text) => console.log(`${text}…`) });
     const maps = Object.values(manifest.maps);

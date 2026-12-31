@@ -14,8 +14,9 @@ const rows = SECTIONS.flatMap((section) => section.rows);
 const UNSAID = ['k', '=', '?', 'F1', '2', '3', '4', '5', '6', '7', '8'];
 
 test('the help lists every key there is, and none besides', () => {
+  // Esc is there twice: it lets go of the hero picked out, and brings up the menu when there is none.
   const listed = rows.flatMap((row) => row.keys ?? []).filter((key) => key !== '…' && key !== 'Tab');
-  assert.deepEqual([...listed, ...UNSAID].sort(), Object.keys(KEYS).sort());
+  assert.deepEqual([...listed, ...UNSAID].sort(), [...Object.keys(KEYS), 'Escape'].sort());
 });
 
 test('the help has words in every language', () => {

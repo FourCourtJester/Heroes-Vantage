@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { attributes, readCatalog } from './extract/catalog.mjs';
 import { readNumbers, rounded } from './extract/numbers.mjs';
 import { openSource } from './extract/source.mjs';
+import { EARNED } from '../src/model/constants.js';
 import { OWN, UNTRANSLATED } from './own_words.mjs';
 
 export const LOCALES = {
@@ -30,6 +31,9 @@ const lane = (name) => `heroesbrawlmods/brawlmapmods/onelane/${name}.stormmod`;
 // Our name for a text: the game's name for it, by the file that has it.
 const FROM_GAME = {
   [CORE]: {
+    abilities: 'UI/HeroSelectPanel/Abilities',
+    quests: 'UI/ScreenHero/QuestsButton',
+    hide: 'UI/Hide',
     play: 'UI/ReplayPlay',
     pause: 'UI/ReplayPause',
     slower: 'UI/ReplayDecSpeed',
@@ -44,8 +48,15 @@ const FROM_GAME = {
     gameTime: 'UI/ScreenScore/GameTime',
     defeated: 'UI/PlayerMessage/WasDefeated',
     fog: 'UI/HelpGameMechanic_FogofWar_Name',
+    menu: 'UI/GameMenu',
+    'menu.back': 'UI/GameMenuReturn_Control',
+    'menu.leave': 'UI/GameMenuQuitReplay_Control',
+    objectives: 'UI/Objectives',
   },
   [GAME]: {
+    hearth: 'Button/Name/Hearthstone',
+    globe: 'Unit/Name/RegenGlobe',
+    'quest.done': 'Param/Value/lib_UIUI_607B6246',
     close: 'UI/Wheel/Close',
     'team.0': 'UI/HeroLeaderPanel/BlueTeam',
     'team.1': 'UI/HeroLeaderPanel/RedTeam',
@@ -159,7 +170,6 @@ const loading = (id) => `UI/MapLoadingScreen/${id}`;
 // The rest of the map words are looked for in every file, since maps share them unevenly.
 const ANYWHERE = {
   seed: 'Unit/Name/ItemSeedPickup',
-  'seed.soon': 'UI/MapMechanic/Garden/SeedsSpawnSoon',
   immortal: 'Param/Value/lib_MLBD_67C84773',
   'immortal.soon': 'Param/Value/lib_MLBD_3E1E4069',
   'immortal.up': 'Param/Value/lib_MLBD_D4A013BF',
@@ -170,7 +180,6 @@ const ANYWHERE = {
   blackheart: 'Unit/Name/DocksPirateCaptain',
   ship: 'Unit/Name/JungleBattleship',
   'beacon.soon': 'Param/Value/lib_SCHO_6639B1F4',
-  'beacon.up': 'Param/Value/lib_SCHO_C04266F1',
   beacon: 'Param/Value/lib_SCHO_63EB6567',
   swarm: 'Param/Value/lib_SCHO_3B6609ED',
   'zerg.0': 'Param/Value/lib_SCHO_DB948499',
@@ -191,7 +200,6 @@ const ANYWHERE = {
   'webweavers.1': 'Param/Value/lib_MSOC_A62679E1',
   altar: 'Param/Value/lib_MTOD_C5A84577',
   'altar.soon': 'Param/Value/lib_MTOD_F838B570',
-  'towers.ready': 'Param/Value/lib_MTOD_87ED2AC6',
   'point.soon': 'UI/MapMechanic/Volskaya/ControlPointWillUnlock',
   protector: 'Unit/Name/VolskayaVehicle',
   warhead: 'Param/Value/lib_MSC2_D074B31F',
@@ -285,6 +293,7 @@ const GOALS = {
 /** The game's own markup: styles, line breaks and colours, none of which are ours. */
 const plain = (value) =>
   value
+    .replace(/\s*[(（]<h\/>\w[)）]/gi, '') // the letter that picks it in the game's menu
     .replace(/-<[nN]\s*\/?>(?=\p{Ll})/gu, '\u00ad') // a word broken over two lines
     .replace(/([-/])<n\s*\/?>/gi, '$1\u200b')
     .replace(/<n\s*\/?>/gi, ' ')
@@ -335,16 +344,51 @@ function abilityButtons(catalog) {
     const own = new Map(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil, Button }) => [Abil, Button]));
     for (const id of Object.keys(abilities)) {
       const talent = talents[id];
-      buttons[id] = own.get(id) ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)) ?? id;
+      buttons[id] = own.get(id) ?? EARNED[id]?.button ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)) ?? id;
     }
   }
   return buttons;
 }
 
+/** What each hero has that is never cast and so is no ability above, as buttons: {hero: [button]}. */
+function passives(catalog) {
+  const { heroes } = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8'));
+  return Object.fromEntries(Object.entries(heroes).map(([hero, abilities]) => [
+    hero, catalog.all('CHero', hero, 'HeroAbilArray').filter(({ Abil, Button }) => Button && !Abil && !abilities[Button]).map(({ Button }) => Button),
+  ]));
+}
+
+// On the keys for what a hero carries, where the game puts what talents give, with no talent to it.
+const CARRIED = ['DeathwingFormSwitch'];
+// Heroics that no talent gives: they have these besides the one they pick.
+const EXTRA = ['DeathwingCataclysm', 'DVaPilotBigShot'];
+
+/**
+ * Everything each hero casts besides the heroic they pick, in the game's own order: {hero: [[ability, talent]]},
+ * with the talent that gives it, or none where everyone who plays the hero has it.
+ * `keys` tells the key of each, and the rest what the game calls them.
+ */
+function kitsOf(catalog, { heroes, talents: givers }, keys, { heroes: players, abilities: named, talents: talentNamed }) {
+  return Object.fromEntries(Object.keys(heroes).filter((hero) => players[hero]).map((hero) => {
+    const picks = catalog.all('CHero', hero, 'TalentTreeArray').map(({ Talent }) => Talent);
+    const ids = [...new Set(catalog.all('CHero', hero, 'HeroAbilArray').map(({ Abil }) => Abil?.split(',')[0]))].filter((id) => named[id]);
+    const heroics = ids.filter((id) => keys[id] === 'R' && !EXTRA.includes(id)).map((id) => id.replace(/Newer$/, ''));
+    // Of what shares a key the first shows until one is used, and D.Va starts out in her mech.
+    return [hero, ids.sort((a, b) => /^DVaPilot/.test(a) - /^DVaPilot/.test(b)).flatMap((id) => {
+      if (/Cancel$|CooldownDisplay$/.test(id) || heroics.some((heroic) => id.startsWith(heroic))) return [];
+      const talent = givers[id] ?? picks.find((pick) => pick === id || talentNamed[pick] === named[id]);
+      if (talent) return [[id, talent]];
+      return keys[id] || CARRIED.includes(id) ? [[id]] : [];
+    })];
+  }).filter(([, kit]) => kit.length));
+}
+
 const nameEntry = (catalog, button) => catalog.value('CButton', button, 'Name') ?? `Button/Name/${button}`;
 const tipEntry = (catalog, button) => catalog.value('CButton', button, 'Tooltip') ?? `Button/Tooltip/${button}`;
 
-const KEYS = { Ability1: 'Q', Ability2: 'W', Ability3: 'E', Heroic: 'R', Trait: 'D' };
+const questLine = (text = '') => text.split('\n').findIndex((line) => /^\[ ?(Repeatable )?Quest: ?\]/.test(line));
+
+const KEYS = { Ability1: 'Q', Ability2: 'W', Ability3: 'E', Heroic: 'R', Trait: 'D', Mount: 'Z' };
 
 /** The key each ability is on as the game comes. */
 async function abilityKeys(source, ids) {
@@ -442,7 +486,11 @@ async function build(root) {
 
   const titles = {};
   const missing = [];
-  for (const locale of Object.keys(LOCALES)) {
+  const quests = {}; // a talent or an ability -> the line of its description that the quest starts on
+  const traits = {}; // hero -> what they always have with a quest to it
+  let kits;
+  // English first, which is where the quests are looked up.
+  for (const locale of new Set(['enUS', ...Object.keys(LOCALES)])) {
     const words = {};
     const put = (key, value) => {
       // What a column counts has the column's name in the line above, which is on the card already.
@@ -502,6 +550,18 @@ async function build(root) {
       if (value) abilities[id] = plain(value);
       tips.abilities[id] = told(button, id);
     }
+    if (locale === 'enUS') {
+      for (const [hero, buttons] of Object.entries(passives(catalog))) {
+        const own = buttons.filter((button) => questLine(told(button, button, false)) >= 0);
+        if (own.length) traits[hero] = own;
+      }
+    }
+    for (const id of Object.values(traits).flat()) {
+      const value = said(nameEntry(catalog, id));
+      if (value) abilities[id] = plain(value);
+      else missing.push(`${locale} trait ${id}`);
+      tips.abilities[id] = told(id, id);
+    }
     const same = new Map(Object.entries(tips.abilities).map(([id, text]) => [text, id]));
     for (const [talent, button] of Object.entries(heroicOnes)) {
       const value = said(nameEntry(catalog, button));
@@ -519,6 +579,13 @@ async function build(root) {
       if (text) talents.tips[id] = text;
       if (current && !text) missing.push(`${locale} ${value ? 'what' : 'talent'} ${id}`);
     }
+    if (locale === 'enUS') {
+      for (const [id, text] of [...Object.entries(tips.abilities), ...Object.entries(talents.tips)]) {
+        const line = questLine(text);
+        if (line >= 0) quests[id] = line;
+      }
+      kits = kitsOf(catalog, JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8')), keys, { heroes, abilities, talents: talents.names });
+    }
     const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
     writeFileSync(
       new URL(`../text/${locale}.json`, import.meta.url),
@@ -533,7 +600,11 @@ async function build(root) {
       `${JSON.stringify({ names: sorted(talents.names), tips: sorted(talents.tips) }, null, 1)}\n`
     );
   }
-  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys }, null, 1)}\n`);
+  for (const [hero, kit] of Object.entries(kits)) {
+    const own = kit.filter(([id, talent]) => !talent && id in quests).map(([id]) => id);
+    if (own.length) traits[hero] = [...(traits[hero] ?? []), ...own];
+  }
+  writeFileSync(new URL('../text/index.json', import.meta.url), `${JSON.stringify({ locales: LOCALES, titles, keys, kits, traits, quests: Object.fromEntries(Object.entries(quests).sort()) }, null, 1)}\n`);
   return missing;
 }
 

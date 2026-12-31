@@ -2,6 +2,7 @@
 // game's own script has her do: keep to Rexxar's heels and join in on what he attacks, unless he
 // sent her somewhere. There she waits, or fights what she was set on, till he calls her back.
 import { LOOPS_PER_SECOND } from './constants.js';
+import { dist } from './maths.js';
 
 const HEEL = 4; // how far behind him she trails, the median of what replays record
 const EVERY = 4; // loops between two points of her path
@@ -14,11 +15,10 @@ const BITE = 1.5; // how close she stands to what she attacks
 const CHARGE = { reach: 12, rise: 0.6, stay: 0.4, fall: 1.5 }; // map units, and seconds there and back
 
 const ease = (w) => w * w * (3 - 2 * w);
-const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** From `a` towards `b`, `step` at the most, and no closer to it than `short`. */
 function towards(a, b, step, short = 0) {
-  const away = gap(a, b);
+  const away = dist(a, b);
   const k = away > short ? Math.min(step, away - short) / away : 0;
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
 }
@@ -82,24 +82,24 @@ export function trail({ points, end, owner, orders = [], open = (x, y) => ({ x, 
     last = loop;
     const now = owner(loop);
     if (now) {
-      if (gap(now, him) > LEAP) { // she travels with him
+      if (dist(now, him) > LEAP) { // she travels with him
         task = null;
         running = false;
         she = towards(now, she, HEEL);
       }
       him = now;
-      const away = gap(she, him);
+      const away = dist(she, him);
       strained = task && away >= LEASH.far ? strained ?? loop : null;
       if (task && (away >= LEASH.too || (strained !== null && loop - strained >= LEASH.grace))) recall();
     }
     const spot = task?.at ? task.at(loop) : task;
     if (task && !spot) recall();
     // Seen elsewhere than where she waits, she must have been called off.
-    if (task?.does === 'wait' && seen.has(loop) && gap(she, spot) < 1 && gap(seen.get(loop), spot) > LEAP) recall();
+    if (task?.does === 'wait' && seen.has(loop) && dist(she, spot) < 1 && dist(seen.get(loop), spot) > LEAP) recall();
     if (task) she = towards(she, spot, step, task.at ? BITE : 0);
     else if (now) {
       she = towards(she, him, running ? step * HURRY : Infinity, HEEL);
-      running &&= gap(she, him) > HEEL + 0.1;
+      running &&= dist(she, him) > HEEL + 0.1;
     }
     let { x, y } = she;
     const w = charge ? charged(charge.loop, loop) : 0;

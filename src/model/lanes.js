@@ -1,5 +1,6 @@
 // Lanes are learned from the replay itself: every minion the replay records walked one.
 import { BLUE, RED } from './constants.js';
+import { clamp } from './maths.js';
 
 const SPEED = 4 / 16; // minion march, units per loop
 const NEAR = 9; // how far from a lane still counts as on it
@@ -71,7 +72,7 @@ function smooth(line) {
   });
 }
 
-export function toLane(points) {
+function toLane(points) {
   const cum = [0];
   for (let i = 1; i < points.length; i++) {
     const [a, b] = [points[i - 1], points[i]];
@@ -87,7 +88,7 @@ export function project(lane, x, y) {
     const dx = lane.points[i][0] - ax;
     const dy = lane.points[i][1] - ay;
     const len = dx * dx + dy * dy;
-    const t = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+    const t = len ? clamp(((x - ax) * dx + (y - ay) * dy) / len) : 0;
     const off = Math.hypot(x - ax - dx * t, y - ay - dy * t);
     if (off < best.off) best = { off, at: lane.cum[i - 1] + Math.sqrt(len) * t };
   }

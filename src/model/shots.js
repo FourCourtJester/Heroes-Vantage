@@ -1,8 +1,9 @@
 // The health of the cores on Towers of Doom. A replay never says how damaged a building is, but
 // nobody can touch these cores: whatever hits them is a shot or a sapper that can be counted.
 import { BLUE, LOOPS_PER_SECOND, RED } from './constants.js';
+import { dist } from './maths.js';
 
-export const CORE_HEALTH = 40;
+const CORE_HEALTH = 40;
 const BOSS_SHOTS = 4;
 const TOWNS = 6; // a team that has all of them fires without an altar
 const FIRST = 1.5 * LOOPS_PER_SECOND; // from the capture until the first shot lands
@@ -24,7 +25,7 @@ export function coreHealth({ structures, altars, bosses, sappers, loops }) {
     const end = core?.died ?? loops;
     const hits = [
       ...volleys.filter((v) => v.team !== team).flatMap((v) => Array.from({ length: v.worth }, (_, i) => v.loop + FIRST + i * NEXT)),
-      ...sappers.filter((s) => core && s.team === 1 - team && Math.hypot(s.x - core.x, s.y - core.y) < BLAST).map((s) => s.loop),
+      ...sappers.filter((s) => core && s.team === 1 - team && dist(s, core) < BLAST).map((s) => s.loop),
       ...steadyFire(structures, 1 - team, end),
     ].filter((loop) => loop < end).sort((a, b) => a - b);
     // It stands until the replay says that it fell.

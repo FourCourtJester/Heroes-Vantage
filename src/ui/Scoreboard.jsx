@@ -1,21 +1,21 @@
 // The scoreboard, set out like the one in the game: a line for each player and a column for each
 // count. A click on a column's head sorts by it. A second page has the talents each player picked.
 // Both follow the match, or with `final` show how it ended. Talents still to come are dim.
-import { memo, useEffect, useState } from 'react';
-import { useMoment, usePlayer } from '../hooks.js';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { useFinal, usePlayer, useShown } from '../hooks.js';
 import { BLUE, RED, SIDES } from '../model/constants.js';
 import { clockText, deathAt, killsAt, levelAt, picksAt, scoreAt, TALENTS } from '../model/moment.js';
 import { COLUMNS, LATE } from '../model/score.js';
 import { player as viewer } from '../player.js';
-import { heroName, t, talentName } from '../text.js';
-import { besideSlot } from '../view/cards.js';
+import { abilityName, heroName, t, traitsOf } from '../text.js';
 import { monograms } from '../view/monogram.js';
-import { seated } from '../view/names.js';
+import { headline, seated } from '../view/names.js';
 import { bests, nextSort, ranked } from '../view/tally.js';
+import IconButton from './IconButton.jsx';
 import { Emblem, Icon } from './icons.jsx';
 import { hues, painted } from './likeness.js';
-import { Card } from './PortraitCard.jsx';
-import Told from './Told.jsx';
+import { Slot, TalentSlot } from './Slot.jsx';
+import { useTip } from './Tip.jsx';
 
 const NONE = '–';
 const written = (n) => (n === null ? NONE : new Intl.NumberFormat(document.documentElement.lang).format(n));
@@ -37,15 +37,6 @@ const TABLE = 'w-full border-separate border-spacing-x-0 border-spacing-y-[3px] 
 const HEAD = 'sticky top-0 z-2 bg-[#1b1440]';
 const CORNER = 'h-(--head) w-(--name) max-w-(--name) min-w-(--name) p-0 pl-3 text-quiet upright:sticky upright:left-0 upright:z-1 upright:bg-[#1b1440] upright:pl-1.5';
 const PALE = 'text-[color-mix(in_srgb,var(--team)_52%,#fff)]';
-
-/** Whether the scoreboard shows the end of the match. It never does while spoilers are hidden. */
-const useFinal = () => usePlayer((s) => s.final && s.spoilers);
-
-/** Like useMoment, for the moment the scoreboard is about: the one on screen, or the end. */
-function useShown(model, read) {
-  const final = useFinal();
-  return useMoment((loop) => read(final ? Math.max(loop, model.over) : loop));
-}
 
 /** Each player's line at that moment: {dead, and a figure or null for each column}. */
 function useLines(model) {
@@ -192,71 +183,40 @@ function Players({ model, art, lines, names, open }) {
 }
 
 const HEROICS = [10, 20]; // the levels at which a heroic is picked, or made better
-const SLOT = 'mx-auto grid size-[calc(var(--line)-6px)] place-items-center rounded-[4px] border sideways:size-[calc(var(--line)-3px)]';
+const SLOT = 'mx-auto size-[calc(var(--line)-6px)] sideways:size-[calc(var(--line)-3px)]';
 
-const Picks = memo(function Picks({ player, pictures, picked, dead, ask, asked, ...who }) {
-  usePlayer((s) => s.talents); // the names may come in later than the page
-  const spoilers = usePlayer((s) => s.spoilers);
+const Picks = memo(function Picks({ player, pictures, abilities, quests, picked, dead, ...who }) {
+  const [quest] = traitsOf(player.heroId);
   return (
     <Line {...who} player={player} dead={dead}>
-      {TALENTS.map((level, tier) => {
-        const had = tier < picked;
-        const talent = had || spoilers ? player.talents[tier]?.name : null;
-        const name = talent && talentName(talent);
-        const picture = talent && pictures?.[talent];
-        const point = (by) => (e) => ask({ index: player.index, tier, slot: { current: e.currentTarget }, by: by ?? e.pointerType });
-        return (
-          <td key={level} data-tier={level} className={`${HEROICS.includes(level) ? 'bg-white/[0.06]' : ''} p-0 text-center`}>
-            {talent ? (
-              <button
-                type="button"
-                data-had={had}
-                className={`${SLOT} ${had ? '' : 'opacity-30 saturate-50 hover:opacity-75'} cursor-pointer transition-[opacity,filter] duration-500 motion-reduce:transition-none border-[color-mix(in_srgb,var(--team)_60%,#fff)] bg-ink bg-(image:--picture) bg-cover shadow-[0_0_6px_rgb(0_0_0/0.6)] hover:border-white hover:shadow-[0_0_9px_var(--team)]`}
-                style={painted(picture)}
-                aria-label={name ?? `${t('talents')} ${level}`}
-                aria-describedby={asked === tier ? 'card-talent' : undefined}
-                onPointerEnter={point()}
-                onPointerLeave={(e) => { if (e.pointerType === 'mouse') ask(null); }}
-                onFocus={(e) => { if (e.target.matches(':focus-visible')) point('key')(e); }}
-                onBlur={() => ask((was) => (was?.by === 'key' ? null : was))}
-              >
-                {!picture && <Emblem name="heroic" className="size-[55%] fill-[color-mix(in_srgb,var(--team)_60%,#fff)]" />}
-              </button>
-            ) : (
-              <i className={`${SLOT} border-white/10 bg-black/25`} aria-hidden="true" />
-            )}
-          </td>
-        );
-      })}
+      {quests && (
+        <td data-quest={quest} className="p-0 text-center">
+          {quest && <Slot player={player} what={{ ability: quest }} picture={abilities?.[quest]} aria-label={abilityName(quest)} className={`${SLOT} border-gold!`} />}
+        </td>
+      )}
+      {TALENTS.map((level, tier) => (
+        <td key={level} data-tier={level} className={`${HEROICS.includes(level) ? 'bg-white/[0.06]' : ''} p-0 text-center`}>
+          <TalentSlot player={player} tier={tier} had={tier < picked} pictures={pictures} className={SLOT} />
+        </td>
+      ))}
     </Line>
   );
 });
 
 function Talents({ model, art, lines, names, open }) {
-  const { players, teams } = model;
+  const { players } = model;
   const locale = usePlayer((s) => s.locale);
-  const told = usePlayer((s) => s.talents);
-  const spoilers = usePlayer((s) => s.spoilers);
+  const quests = players.some((p) => traitsOf(p.heroId).length); // that heroes start out with
   const picked = JSON.parse(useShown(model, (loop) => JSON.stringify(players.map((p) => picksAt(p, loop)))));
-  const levels = JSON.parse(useShown(model, (loop) => JSON.stringify(teams.map((team) => levelAt(team, loop)))));
-  const [asked, ask] = useState(null); // {index, tier, slot, by}: the talent pointed at
   useEffect(() => { if (open) viewer.loadTalents(); }, [open, locale]);
-  // A finger doesn't rest on a talent like a mouse: what it opened stays until it taps elsewhere.
-  useEffect(() => {
-    if (!asked || asked.by === 'mouse') return undefined;
-    const close = (e) => ask((was) => (was?.slot.current.contains(e.target) ? was : null));
-    addEventListener('pointerdown', close, true);
-    return () => removeEventListener('pointerdown', close, true);
-  }, [asked]);
 
-  // With spoilers hidden, the time may have gone back to before it was picked.
-  const talent = open && told && asked && (spoilers || asked.tier < picked[asked.index]) ? players[asked.index].talents[asked.tier].name : null;
   return (
     <div className={`talents ${PAGE} min-h-0 overflow-auto ${open ? '' : 'invisible'}`}>
       <table className={TABLE}>
         <thead className={HEAD}>
           <tr>
             <td className={`${CORNER} pr-3 text-right text-[14px]/[1.2] upright:pr-1.5 upright:text-[12px] sideways:text-[12px]`}>{t('level')}</td>
+            {quests && <th scope="col" className="p-0"><Icon name="quest" className="mx-auto size-[clamp(14px,calc(var(--line)*0.42),20px)] fill-gold" /><span className="sr-only">{t('quests')}</span></th>}
             {TALENTS.map((level) => (
               <th key={level} scope="col" className={`p-0 text-[clamp(16px,calc(var(--line)*0.46),22px)] font-bold tabular-nums ${HEROICS.includes(level) ? 'text-gold' : 'text-[#a08ff0]'}`}>{level}</th>
             ))}
@@ -270,19 +230,14 @@ function Talents({ model, art, lines, names, open }) {
               initials={names[player.index]}
               picture={art?.players[player.index].face}
               pictures={art?.players[player.index].talents}
+              abilities={art?.players[player.index].abilities}
+              quests={quests}
               picked={picked[player.index]}
               dead={lines[player.index].dead}
-              ask={ask}
-              asked={asked?.index === player.index && talent ? asked.tier : null}
             />
           ))}
         </tbody>
       </table>
-      {talent && (
-        <Card id="card-talent" portrait={asked.slot} beside={besideSlot} late={asked.by === 'touch'}>
-          <Told player={players[asked.index]} talent={talent} level={Math.max(levels[players[asked.index].team], TALENTS[asked.tier])} />
-        </Card>
-      )}
     </div>
   );
 }
@@ -323,13 +278,14 @@ const OFF = 'bg-[#7d68dc] text-[#cfc4ff] before:bg-[#2b2060] hover:text-white ho
 /** Ticked, either page shows how the match ended. */
 function Overview() {
   const final = useFinal();
+  const [on, tip] = useTip({ title: t('overview'), text: t('about.overview') });
   return (
     <button
       type="button"
       role="checkbox"
       className={`final absolute top-0 left-3 z-3 flex h-7 items-center gap-2 text-[14px] upright:left-2 sideways:left-2 sideways:h-5 sideways:text-[13px] ${final ? 'text-gold' : 'text-[#cfc4ff] hover:text-white'}`}
       aria-checked={final}
-      title={t('about.overview')}
+      {...on}
       onClick={() => viewer.set({ final: !final })}
     >
       <svg viewBox="0 0 16 16" className="size-4 flex-none" aria-hidden="true">
@@ -337,7 +293,20 @@ function Overview() {
         {final && <path d="M4 8.4 7 11.2 12.2 5" fill="none" strokeWidth="2.2" className="stroke-ink" />}
       </svg>
       {t('overview')}
+      {tip}
     </button>
+  );
+}
+
+/** Who won, over the lines, once that is known. */
+function Winner({ model }) {
+  const last = useMemo(() => model.events.find((e) => e.type === 'core') ?? null, [model]);
+  const over = useShown(model, (loop) => loop >= model.over);
+  if (!last || !over) return null;
+  return (
+    <strong className={`winner ${SIDES[last.team]} absolute top-0 left-1/2 z-3 flex h-7 -translate-x-1/2 items-center text-[17px] font-bold whitespace-nowrap uppercase ${PALE} [text-shadow:0_0_12px_var(--team)] upright:hidden sideways:h-5 sideways:text-[13px]`}>
+      {headline(last, model.players)}
+    </strong>
   );
 }
 
@@ -379,17 +348,16 @@ export default function Scoreboard({ model, art }) {
         <Talents {...page} open={sheet === 'talents'} />
       </div>
       <Foot model={model} />
+      <Winner model={model} />
       {spoilers && <Overview />}
       <Tabs sheets={sheets} sheet={sheet} />
-      <button
-        type="button"
+      <IconButton
+        label="close"
         className="absolute -top-px -right-px z-3 grid h-7 w-10 place-items-center bg-[#43309c] pl-2 text-[20px] leading-none text-white [clip-path:polygon(0_0,100%_0,100%_100%,14px_100%)] hover:bg-[#7a5cff] focus-visible:-outline-offset-2"
-        aria-label={t('close')}
-        title={t('close')}
         onClick={() => viewer.showScores(false, false)}
       >
         ×
-      </button>
+      </IconButton>
     </section>
   );
 }

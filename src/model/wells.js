@@ -1,6 +1,7 @@
 // When heroes drank at a healing well. The replay records the click on the well, not the
 // drink, so a drink is a click on a well of their own that the hero then reached.
 import { LOOPS_PER_SECOND } from './constants.js';
+import { dist } from './maths.js';
 import { deathAt, trackAt } from './moment.js';
 
 /** How long a hero must wait to drink again. Not recorded: judged from the gaps between drinks. */
@@ -22,7 +23,7 @@ export function findDrinks(commands, { team, deaths }, track, step) {
     for (let loop = c.loop; loop <= end; loop += step) {
       const at = trackAt(track, step, loop);
       if (!at || deathAt(deaths, loop)) break;
-      if (Math.hypot(at.x - c.x, at.y - c.y) > REACH) continue;
+      if (dist(at, c) > REACH) continue;
       if (loop >= ready) {
         drinks.push({ loop });
         ready = loop + CLEARLY_EARLY;

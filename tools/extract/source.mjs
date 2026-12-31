@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
-const WANTED = /\.(dds|tga|png|xml|otf|s2ma|stormmap)$/;
+const WANTED = /\.(dds|tga|png|xml|otf|s2ma|stormmap|stormlayout)$|\/assets\.txt$/;
 const plain = (path) => path.replace(/[\\/:]+/g, '/').toLowerCase();
 
 /** The files of the game by path, whichever way round its slashes go and whatever its capitals. */

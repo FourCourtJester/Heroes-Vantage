@@ -1,5 +1,6 @@
 // The map under the pointer: drag to pan, pinch or wheel to zoom, click a hero to go there,
 // double-click one to stay with them, click anything else to keep its card.
+import { clamp } from './model/maths.js';
 import { player } from './player.js';
 import { twice } from './twice.js';
 
@@ -57,6 +58,8 @@ export function watchPointer(canvas) {
       if (!click) return;
       if (second(e) && first) return player.follow(first);
       first = hero?.body;
+      const owner = thing?.player === undefined ? null : player.state.model.players[thing.player]; // of what a hero summoned
+      if (owner) return player.goToHero(owner);
       if (player.state.about?.pinned || thing) player.ask(thing);
       else if (!hero) player.unpick();
       if (hero) player.goTo(hero.body);
@@ -72,7 +75,7 @@ export function watchPointer(canvas) {
     e.preventDefault();
     const lines = e.deltaMode === 1 ? 30 : 1;
     // A pinch on a trackpad comes as a wheel with Ctrl held, in much smaller steps.
-    const power = e.ctrlKey ? Math.max(-30, Math.min(30, e.deltaY)) * 0.01 : e.deltaY * lines * 0.0016;
+    const power = e.ctrlKey ? clamp(e.deltaY, -30, 30) * 0.01 : e.deltaY * lines * 0.0016;
     player.zoomBy(Math.exp(-power), e.clientX, e.clientY);
   }, { passive: false });
 

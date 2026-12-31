@@ -8,7 +8,6 @@ import { t } from '../text.js';
 import { Icon } from './icons.jsx';
 import IconButton from './IconButton.jsx';
 import Key from './Key.jsx';
-import LanguagePicker from './LanguagePicker.jsx';
 import Timeline from './Timeline.jsx';
 
 const SLIDE = 'duration-300 ease-[ease]';
@@ -38,6 +37,7 @@ function Tab() {
       id="tab"
       label={boxUp ? 'box.hide' : 'box.show'}
       hotkey="T"
+      bare={!boxUp}
       aria-controls="replay-box"
       className={`group absolute bottom-[calc(var(--gap)+var(--box,88px)-1px)] left-1/2 flex min-w-[104px] -translate-x-1/2 items-center justify-center gap-1.5 px-[26px] pt-2.5 transition-[bottom] before:absolute before:inset-[10px_0_0] before:-z-1 before:tab-shape before:bg-[linear-gradient(var(--color-edge),var(--color-edge))] before:bg-size-[100%_1px] before:bg-top before:bg-no-repeat before:bg-panel hover:before:bg-hover hover:before:bg-none ${SLIDE} ${boxUp ? 'h-[30px]' : 'h-[38px]'}`}
       onClick={() => viewer.toggleBox()}
@@ -76,7 +76,7 @@ function Pace() {
   const playing = usePlayer((s) => s.playing);
   const pace = 'grid h-10 w-10 place-items-center enabled:hover:bg-[rgb(156_134_255/0.22)] disabled:cursor-default disabled:opacity-35 upright:w-9 sideways:w-9';
   return (
-    <div className="relative flex items-center gap-1 upright:justify-center upright:gap-0 sideways:-order-2 sideways:gap-0">
+    <div data-clear="#tab" className="relative flex items-center gap-1 upright:justify-center upright:gap-0 sideways:-order-2 sideways:gap-0">
       <Control id="slower" label="slower" hotkey="-" className={pace} disabled={rate === RATES[0]} onClick={() => viewer.shiftRate(-1)}><Icon name="slower" /></Control>
       <Control
         id="play"
@@ -93,32 +93,18 @@ function Pace() {
   );
 }
 
+/** Opens what lies over the match. A mouse leaves the keyboard alone, or closing it would give it to the button. */
+const opening = (open) => (e) => {
+  if (e.detail) e.currentTarget.blur();
+  open();
+};
+
 function Tools() {
-  const pinned = usePlayer((s) => s.pinned);
-  const scores = usePlayer((s) => s.held || s.pinned);
   return (
     <div className="flex justify-end gap-[2px] upright:gap-0 sideways:gap-0">
-      <label className={`relative grid ${CELL} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white`} title={t('language')}>
-        <Icon name="globe" />
-        <LanguagePicker className="pointer-events-auto absolute inset-0 size-full cursor-pointer bg-solid text-[16px] opacity-0" />
-      </label>
-      <Control id="scores" label="scoreboard" aria-expanded={scores} aria-controls="scoreboard" onClick={() => viewer.showScores(false, !pinned)}><Icon name="table" /></Control>
-      <Control id="open" label="another" onClick={() => viewer.parts.file.click()}><Icon name="folder" /></Control>
-      <Control id="home" label="wholeMap" hotkey="Z" onClick={() => viewer.goHome()}><Icon name="whole" /></Control>
-      {canFill && <Control id="full" label="fullscreen" hotkey="Alt+Enter" className={`hidden ${CELL} min-[361px]:grid`} onClick={toggleFull}><Icon name="full" /></Control>}
-      <Control
-        id="helper"
-        label="help"
-        hotkey="H"
-        aria-haspopup="dialog"
-        onClick={(e) => {
-          if (e.detail) e.currentTarget.blur(); // or closing the help would give it the keyboard
-          viewer.toggleHelp(true);
-        }}
-      >
-        <Icon name="help" />
-      </Control>
-      <Control id="tuck" label="box.hide" hotkey="T" className={`grid ${CELL} upright:max-[480px]:hidden`} onClick={() => viewer.toggleBox()}><Icon name="tuck" /></Control>
+      <Control id="helper" label="help" hotkey="H" aria-haspopup="dialog" onClick={opening(() => viewer.toggleHelp(true))}><Icon name="help" /></Control>
+      {canFill && <Control id="full" label="fullscreen" hotkey="Alt+Enter" onClick={toggleFull}><Icon name="full" /></Control>}
+      <Control id="more" label="menu" hotkey="Esc" aria-haspopup="dialog" onClick={opening(() => viewer.showMenu('main'))}><Icon name="menu" /></Control>
     </div>
   );
 }
@@ -132,7 +118,8 @@ export default function ReplayBox({ model }) {
       <section
         ref={usePart('box')}
         id="replay-box"
-        className={`pointer-events-auto absolute bottom-(--gap) left-1/2 w-[min(880px,calc(100%-24px))] -translate-x-1/2 border border-edge bg-panel px-4 py-2 transition-[translate,visibility] upright:px-2 upright:py-1.5 sideways:flex sideways:w-[calc(100%-8px)] sideways:items-center sideways:gap-2.5 sideways:px-1.5 sideways:py-0 ${SLIDE} ${boxUp ? '' : 'invisible translate-y-[calc(100%+var(--gap))]'}`}
+        data-clear="#replay-box"
+        className={`pointer-events-auto absolute inset-x-0 bottom-0 border-t border-edge bg-panel px-3 pt-2 pb-2.5 transition-[translate,visibility] upright:px-2 upright:py-1.5 sideways:flex sideways:inset-x-1 sideways:bottom-(--gap) sideways:border sideways:items-center sideways:gap-2.5 sideways:px-1.5 sideways:py-0 ${SLIDE} ${boxUp ? '' : 'invisible translate-y-[calc(100%+var(--gap))]'}`}
         aria-label={t('controls')}
         inert={!boxUp}
       >

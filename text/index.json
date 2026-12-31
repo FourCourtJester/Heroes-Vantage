@@ -14,30 +14,6 @@
   "zhTW": "繁體中文"
  },
  "titles": {
-  "alteracpass": "AlteracPass",
-  "schlachtfeld der ewigkeit": "BattlefieldOfEternity",
-  "schwarzherzbucht": "BlackheartsBay",
-  "endstation braxis": "BraxisHoldout",
-  "verfluchtes tal": "CursedHollow",
-  "drachengärten": "DragonShire",
-  "garten der ängste": "GardenOfTerror",
-  "hanamura": "Hanamura",
-  "geisterminen": "HauntedMines",
-  "höllenschreine": "InfernalShrines",
-  "tempel des himmels": "SkyTemple",
-  "grabkammer der spinnenkönigin": "TombOfTheSpiderQueen",
-  "türme des unheils": "TowersOfDoom",
-  "volskaya-fertigung": "Volskaya",
-  "sprengkopfmanufaktur": "WarheadJunction",
-  "industriebezirk": "IndustrialDistrict",
-  "vergessene höhle": "LostCavern",
-  "silberne stadt": "SilverCity",
-  "schwarzherz' rache": "BlackheartsRevenge",
-  "verteidigung von deadman's port": "DeadmansStandHeroic",
-  "flucht von braxis": "EscapeFromBraxisHeroic",
-  "gartenarena": "GardenArena",
-  "bestraferarena": "PunisherArena",
-  "tempelarena": "TempleArena",
   "alterac pass": "AlteracPass",
   "battlefield of eternity": "BattlefieldOfEternity",
   "blackheart's bay": "BlackheartsBay",
@@ -45,6 +21,7 @@
   "cursed hollow": "CursedHollow",
   "dragon shire": "DragonShire",
   "garden of terror": "GardenOfTerror",
+  "hanamura": "Hanamura",
   "haunted mines": "HauntedMines",
   "infernal shrines": "InfernalShrines",
   "sky temple": "SkyTemple",
@@ -61,6 +38,29 @@
   "garden arena": "GardenArena",
   "punisher arena": "PunisherArena",
   "temple arena": "TempleArena",
+  "alteracpass": "AlteracPass",
+  "schlachtfeld der ewigkeit": "BattlefieldOfEternity",
+  "schwarzherzbucht": "BlackheartsBay",
+  "endstation braxis": "BraxisHoldout",
+  "verfluchtes tal": "CursedHollow",
+  "drachengärten": "DragonShire",
+  "garten der ängste": "GardenOfTerror",
+  "geisterminen": "HauntedMines",
+  "höllenschreine": "InfernalShrines",
+  "tempel des himmels": "SkyTemple",
+  "grabkammer der spinnenkönigin": "TombOfTheSpiderQueen",
+  "türme des unheils": "TowersOfDoom",
+  "volskaya-fertigung": "Volskaya",
+  "sprengkopfmanufaktur": "WarheadJunction",
+  "industriebezirk": "IndustrialDistrict",
+  "vergessene höhle": "LostCavern",
+  "silberne stadt": "SilverCity",
+  "schwarzherz' rache": "BlackheartsRevenge",
+  "verteidigung von deadman's port": "DeadmansStandHeroic",
+  "flucht von braxis": "EscapeFromBraxisHeroic",
+  "gartenarena": "GardenArena",
+  "bestraferarena": "PunisherArena",
+  "tempelarena": "TempleArena",
   "cañón de alterac": "AlteracPass",
   "campos de batalla de la eternidad": "BattlefieldOfEternity",
   "bahía de almanegra": "BlackheartsBay",
@@ -291,6 +291,7 @@
   "AbathurSpawnLocusts": "D",
   "AbathurSymbiote": "Q",
   "AbathurToxicNest": "W",
+  "AbathurDeepTunnel": "Z",
   "AbathurSymbioteStab": "Q",
   "AbathurSymbioteSpikeBurst": "W",
   "AbathurSymbioteCarapace": "E",
@@ -329,6 +330,7 @@
   "FaerieDragonArcaneFlare": "Q",
   "FaerieDragonPolymorph": "W",
   "FaerieDragonPixieDust": "E",
+  "BrightwingPhaseShift": "Z",
   "BrightwingCalmingMist": "D",
   "ButcherFurnaceBlast": "R",
   "ButcherLambToTheSlaughter": "R",
@@ -367,9 +369,11 @@
   "DryadWisp": "E",
   "DryadCripplingSpores": "W",
   "DryadNoxiousBlossom": "Q",
+  "DryadGallopingGait": "Z",
   "FalstadMightyGust": "R",
   "FalstadHinterlandBlast": "R",
   "FalstadHammerang": "Q",
+  "FalstadFlight": "Z",
   "FalstadLightningRod": "W",
   "FalstadBarrelRoll": "E",
   "GreymaneGoForTheThroat": "R",
@@ -421,6 +425,7 @@
   "LostVikingsLongboatRaidMortar": "Q",
   "LostVikingsLongboatRaidNewer": "R",
   "LostVikingsPlayAgain": "R",
+  "LostVikingsGoGoGo": "Z",
   "LostVikingsSpinToWin": "Q",
   "LostVikingsNorseForce": "Q",
   "LostVikingsPressA": "W",
@@ -476,6 +481,7 @@
   "RehgarLightningShield": "W",
   "RehgarTotemicProjection": "E",
   "RehgarEarthbindTotem": "E",
+  "RehgarGhostWolfActivate": "Z",
   "RehgarPurge": "D",
   "RexxarUnleashTheBoars": "R",
   "RexxarBestialWrath": "R",
@@ -488,6 +494,7 @@
   "SgtHammerSpiderMines": "Q",
   "SgtHammerConcussiveBlast": "W",
   "SgtHammerNeosteelPlating": "E",
+  "SgtHammerThrusters": "Z",
   "SgtHammerSiegeMode": "D",
   "StitchesPutridBile": "R",
   "StitchesGorge": "R",
@@ -575,6 +582,7 @@
   "ZeratulSingularitySpike": "W",
   "ZeratulWormhole": "E",
   "ZeratulBlinkStorm": "E",
+  "GuldanHorrify": "Z",
   "AlarakDeadlyChargeActivate": "R",
   "AlarakCounterStrikeTargeted": "R",
   "AlarakDiscordStrike": "Q",
@@ -628,6 +636,7 @@
   "GallShadowflame": "Q",
   "GallDreadOrb": "W",
   "GallRunicBlast": "E",
+  "GallShove": "Z",
   "GallOgreRage": "D",
   "GallShadowboltVolley": "R",
   "ChromieTemporalLoop": "R",
@@ -643,6 +652,7 @@
   "DeathwingSkyfall": "E",
   "DeathwingOnslaught": "E",
   "DeathwingEarthShatter": "E",
+  "DeathwingDragonflight": "Z",
   "DeckardStayAWhileAndListen": "R",
   "DeckardLorenado": "R",
   "DeckardAncientBlessings": "D",
@@ -651,6 +661,7 @@
   "DeckardScrollOfSealing": "E",
   "DehakaIsolation": "R",
   "DehakaAdaptation": "R",
+  "DehakaBrushstalker": "Z",
   "DehakaBurrow": "E",
   "DehakaDarkSwarm": "W",
   "DehakaEssenceCollection": "D",
@@ -693,7 +704,6 @@
   "GenjiShuriken": "Q",
   "GenjiDeflectInstant": "W",
   "GenjiSwiftStrike": "E",
-  "GuldanHorrify": "R",
   "GuldanRainOfDestruction": "R",
   "GuldanFelFlame": "Q",
   "GuldanDrainLife": "W",
@@ -735,6 +745,7 @@
   "LucioCrossfade": "W",
   "LucioAmpItUp": "E",
   "LucioPushOff": "D",
+  "LucioWallRide": "Z",
   "MaievContainmentDisc": "R",
   "MaievWardensCage": "R",
   "MaievFanOfKnives": "Q",
@@ -757,6 +768,7 @@
   "MedivhLeyLineSeal": "R",
   "MedivhArcaneRift": "Q",
   "MedivhForceOfWill": "W",
+  "MedivhTransformRaven": "Z",
   "MedivhPortal2": "E",
   "MedivhPortalInstant": "E",
   "MeiOWAvalanche": "R",
@@ -785,6 +797,7 @@
   "ProbiusPylonOvercharge": "R",
   "ProbiusNullGate": "R",
   "ProbiusDisruptionPulse": "Q",
+  "ProbiusWorkerRush": "Z",
   "ProbiusWarpInPylon": "D",
   "ProbiusWarpRift": "W",
   "ProbiusPhotonCannon": "E",
@@ -860,5 +873,1634 @@
   "ZuljinGrievousThrow": "Q",
   "ZuljinTwinCleave": "W",
   "ZuljinRegeneration": "E"
+ },
+ "kits": {
+  "Abathur": [
+   [
+    "AbathurSymbiote"
+   ],
+   [
+    "AbathurSymbioteStab"
+   ],
+   [
+    "AbathurSymbioteSpikeBurst"
+   ],
+   [
+    "AbathurSymbioteCarapace"
+   ],
+   [
+    "AbathurToxicNest"
+   ],
+   [
+    "AbathurSpawnLocusts"
+   ],
+   [
+    "AbathurDeepTunnel"
+   ]
+  ],
+  "Anubarak": [
+   [
+    "AnubarakImpale"
+   ],
+   [
+    "AnubarakHardenCarapace"
+   ],
+   [
+    "AnubarakBurrowCharge"
+   ],
+   [
+    "AnubarakLegionOfBeetles",
+    "AnubarakCombatStyleLegionOfBeetles"
+   ]
+  ],
+  "Artanis": [
+   [
+    "ArtanisBladeDash"
+   ],
+   [
+    "ArtanisTwinBlades"
+   ],
+   [
+    "ArtanisPhasePrism"
+   ],
+   [
+    "ArtanisShieldOverloadDummy"
+   ]
+  ],
+  "Arthas": [
+   [
+    "ArthasDeathCoil"
+   ],
+   [
+    "ArthasHowlingBlast"
+   ],
+   [
+    "ArthasFrozenTempest"
+   ],
+   [
+    "ArthasFrostmourneHungers"
+   ]
+  ],
+  "Azmodan": [
+   [
+    "AzmodanGlobeOfAnnihilation"
+   ],
+   [
+    "AzmodanSummonDemonWarrior"
+   ],
+   [
+    "AzmodanAllShallBurn"
+   ],
+   [
+    "AzmodanDemonLieutenant"
+   ]
+  ],
+  "Barbarian": [
+   [
+    "BarbarianAncientSpear"
+   ],
+   [
+    "BarbarianSeismicSlam"
+   ],
+   [
+    "BarbarianWhirlwind"
+   ]
+  ],
+  "FaerieDragon": [
+   [
+    "FaerieDragonArcaneFlare"
+   ],
+   [
+    "FaerieDragonPolymorph"
+   ],
+   [
+    "FaerieDragonPixieDust"
+   ],
+   [
+    "BrightwingPhaseShift"
+   ],
+   [
+    "BrightwingCalmingMist"
+   ]
+  ],
+  "Butcher": [
+   [
+    "ButcherHamstring"
+   ],
+   [
+    "ButcherButchersBrand"
+   ],
+   [
+    "ButcherRuthlessOnslaught"
+   ]
+  ],
+  "Chen": [
+   [
+    "ChenFlyingKick"
+   ],
+   [
+    "ChenKegSmash"
+   ],
+   [
+    "ChenBreathOfFire"
+   ],
+   [
+    "ChenStagger"
+   ],
+   [
+    "ChenFortifyingBrew"
+   ],
+   [
+    "ChenFire"
+   ],
+   [
+    "ChenEarth"
+   ],
+   [
+    "ChenStorm"
+   ]
+  ],
+  "Crusader": [
+   [
+    "CrusaderPunish"
+   ],
+   [
+    "CrusaderCondemn"
+   ],
+   [
+    "CrusaderShieldGlare"
+   ],
+   [
+    "CrusaderIronSkin"
+   ]
+  ],
+  "DemonHunter": [
+   [
+    "DemonHunterHungeringArrow"
+   ],
+   [
+    "DemonHunterMultishot"
+   ],
+   [
+    "DemonHunterVault"
+   ]
+  ],
+  "Diablo": [
+   [
+    "DiabloShadowCharge"
+   ],
+   [
+    "DiabloFireStomp"
+   ],
+   [
+    "DiabloOverpower"
+   ]
+  ],
+  "Dryad": [
+   [
+    "DryadNoxiousBlossom"
+   ],
+   [
+    "DryadCripplingSpores"
+   ],
+   [
+    "DryadWisp"
+   ],
+   [
+    "DryadGallopingGait",
+    "DryadGallopingGait"
+   ],
+   [
+    "DryadWispRedirect"
+   ]
+  ],
+  "Falstad": [
+   [
+    "FalstadHammerang"
+   ],
+   [
+    "FalstadLightningRod"
+   ],
+   [
+    "FalstadBarrelRoll"
+   ],
+   [
+    "FalstadFlight"
+   ]
+  ],
+  "Greymane": [
+   [
+    "GreymaneGilneanCocktail"
+   ],
+   [
+    "GreymaneRazorSwipe"
+   ],
+   [
+    "GreymaneInnerBeast"
+   ],
+   [
+    "GreymaneDarkflight"
+   ],
+   [
+    "GreymaneDisengage"
+   ]
+  ],
+  "Illidan": [
+   [
+    "IllidanDive"
+   ],
+   [
+    "IllidanSweepingStrike"
+   ],
+   [
+    "IllidanEvasion"
+   ]
+  ],
+  "Jaina": [
+   [
+    "JainaFrostbolt"
+   ],
+   [
+    "JainaBlizzard"
+   ],
+   [
+    "JainaConeOfCold"
+   ],
+   [
+    "JainaFrigidTransmission",
+    "JainaFrigidTransmission"
+   ]
+  ],
+  "Kaelthas": [
+   [
+    "KaelthasFlamestrike"
+   ],
+   [
+    "KaelthasLivingBomb"
+   ],
+   [
+    "KaelthasGravityLapse"
+   ],
+   [
+    "KaelthasVerdantSpheres"
+   ]
+  ],
+  "Kerrigan": [
+   [
+    "KerriganRavage"
+   ],
+   [
+    "KerriganImpalingBlades"
+   ],
+   [
+    "KerriganPrimalGrasp"
+   ]
+  ],
+  "L90ETC": [
+   [
+    "L90ETCPowerslide"
+   ],
+   [
+    "L90ETCFaceMelt"
+   ],
+   [
+    "L90ETCGuitarSolo"
+   ]
+  ],
+  "Leoric": [
+   [
+    "LeoricSkeletalSwingTargetedReady"
+   ],
+   [
+    "LeoricGhastlySwing"
+   ],
+   [
+    "LeoricDrainHope"
+   ],
+   [
+    "LeoricDrainEssence"
+   ],
+   [
+    "LeoricWraithWalk"
+   ],
+   [
+    "LeoricShroudOfTheDeadKing",
+    "LeoricShroudoftheDeadKingTalent"
+   ]
+  ],
+  "LiLi": [
+   [
+    "LiLiHealingBrew"
+   ],
+   [
+    "LiLiCloudSerpent"
+   ],
+   [
+    "LiLiBlindingWind"
+   ],
+   [
+    "LiLiSafetySprint",
+    "LiLiMasteryFastFeetSafetySprint"
+   ]
+  ],
+  "LostVikings": [
+   [
+    "LostVikingsGoGoGo"
+   ],
+   [
+    "LostVikingsPressA",
+    "LostVikingsMasteryJump"
+   ],
+   [
+    "LostVikingsNordicAttackSquad",
+    "LostVikingsMasteryNordicAttackSquad"
+   ],
+   [
+    "LostVikingsSpinToWin",
+    "LostVikingsMasterySpinToWin"
+   ],
+   [
+    "LostVikingsNorseForce",
+    "LostVikingsMasteryNorseForce"
+   ],
+   [
+    "LostVikingsVikingBribery",
+    "LostVikingsMasteryVikingBribery"
+   ]
+  ],
+  "Malfurion": [
+   [
+    "MalfurionRegrowth"
+   ],
+   [
+    "MalfurionMoonfire"
+   ],
+   [
+    "MalfurionEntanglingRoots"
+   ],
+   [
+    "MalfurionInnervate"
+   ],
+   [
+    "MalfurionAstralCommunion",
+    "MalfurionMasteryAstralCommunion"
+   ]
+  ],
+  "Medic": [
+   [
+    "MedicHealingBeam"
+   ],
+   [
+    "MedicSafeguard"
+   ],
+   [
+    "MedicDisplacementGrenade"
+   ],
+   [
+    "MedicCellularReactor",
+    "MedicCellularReactor"
+   ]
+  ],
+  "Monk": [
+   [
+    "MonkRadiantDash"
+   ],
+   [
+    "MonkBreathOfHeaven"
+   ],
+   [
+    "MonkDeadlyReach"
+   ],
+   [
+    "MonkAirAlly",
+    "MonkAirAlly"
+   ],
+   [
+    "MonkEarthAlly",
+    "MonkEarthAlly"
+   ],
+   [
+    "MonkSpiritAlly",
+    "MonkSpiritAlly"
+   ]
+  ],
+  "Muradin": [
+   [
+    "MuradinStormBolt"
+   ],
+   [
+    "MuradinThunderclap"
+   ],
+   [
+    "MuradinDwarfToss"
+   ]
+  ],
+  "Murky": [
+   [
+    "MurkySlime"
+   ],
+   [
+    "MurkyPufferfish"
+   ],
+   [
+    "MurkySafetyBubble"
+   ],
+   [
+    "MurkyRespawnEgg"
+   ]
+  ],
+  "Necromancer": [
+   [
+    "NecromancerSpectralScythe"
+   ],
+   [
+    "NecromancerCursedStrikes"
+   ],
+   [
+    "NecromancerBonePrison"
+   ]
+  ],
+  "Nova": [
+   [
+    "NovaSnipeStorm"
+   ],
+   [
+    "NovaPinningShot"
+   ],
+   [
+    "NovaHoloDecoy"
+   ]
+  ],
+  "Raynor": [
+   [
+    "RaynorPenetratingRound"
+   ],
+   [
+    "RaynorInspire"
+   ],
+   [
+    "RaynorAdrenalineRush"
+   ],
+   [
+    "RaynorBountyHunter",
+    "RaynorBountyHunter"
+   ]
+  ],
+  "Rehgar": [
+   [
+    "RehgarChainHeal"
+   ],
+   [
+    "RehgarLightningShield"
+   ],
+   [
+    "RehgarEarthbindTotem"
+   ],
+   [
+    "RehgarTotemicProjection"
+   ],
+   [
+    "RehgarGhostWolfActivate"
+   ],
+   [
+    "RehgarPurge"
+   ]
+  ],
+  "Rexxar": [
+   [
+    "RexxarSpiritSwoop"
+   ],
+   [
+    "RexxarMishaChargeRedirect"
+   ],
+   [
+    "RexxarMendPet"
+   ],
+   [
+    "RexxarMishaFocus"
+   ]
+  ],
+  "SgtHammer": [
+   [
+    "SgtHammerSpiderMines"
+   ],
+   [
+    "SgtHammerConcussiveBlast"
+   ],
+   [
+    "SgtHammerNeosteelPlating"
+   ],
+   [
+    "SgtHammerBluntForceGun",
+    "SgtHammerHeroicAbilityBluntForceGun"
+   ],
+   [
+    "SgtHammerSiegeMode"
+   ],
+   [
+    "SgtHammerThrusters"
+   ]
+  ],
+  "Stitches": [
+   [
+    "StitchesHook"
+   ],
+   [
+    "StitchesSlam"
+   ],
+   [
+    "StitchesDevour"
+   ],
+   [
+    "StitchesShamblingHorror",
+    "StitchesShamblingHorror"
+   ]
+  ],
+  "Sylvanas": [
+   [
+    "SylvanasWitheringFire"
+   ],
+   [
+    "SylvanasShadowDagger"
+   ],
+   [
+    "SylvanasHauntingWave"
+   ],
+   [
+    "SylvanasHauntingWaveWindrunnerTalent",
+    "SylvanasTalentWindrunnerHauntingWave"
+   ]
+  ],
+  "Tassadar": [
+   [
+    "TassadarShockRay"
+   ],
+   [
+    "TassadarPsionicStorm"
+   ],
+   [
+    "TassadarForceWall"
+   ]
+  ],
+  "Thrall": [
+   [
+    "ThrallChainLightning"
+   ],
+   [
+    "ThrallFeralSpirit"
+   ],
+   [
+    "ThrallWindfury"
+   ],
+   [
+    "ThrallFrostwolfsGrace",
+    "ThrallMasteryFrostwolfsGrace"
+   ]
+  ],
+  "Tinker": [
+   [
+    "TinkerRockItTurret"
+   ],
+   [
+    "GazloweDethLazor"
+   ],
+   [
+    "TinkerXplodiumBomb"
+   ],
+   [
+    "GazloweSalvagerSalvageTurretAbility"
+   ]
+  ],
+  "Tychus": [
+   [
+    "TychusOverkillTargeted"
+   ],
+   [
+    "TychusGrenade"
+   ],
+   [
+    "TychusRunAndGun"
+   ],
+   [
+    "TychusOdinAnnihilate"
+   ],
+   [
+    "TychusOdinRagnarokMissilesTargeted"
+   ],
+   [
+    "TychusOdinThrusters"
+   ],
+   [
+    "TychusMinigunActive"
+   ]
+  ],
+  "Tyrael": [
+   [
+    "TyraelElDruinsMight"
+   ],
+   [
+    "TyraelRighteousness"
+   ],
+   [
+    "TyraelSmite"
+   ]
+  ],
+  "Tyrande": [
+   [
+    "TyrandeLightofElune"
+   ],
+   [
+    "TyrandeSentinelShot"
+   ],
+   [
+    "TyrandeLunarFlare"
+   ],
+   [
+    "TyrandeHuntersMark"
+   ]
+  ],
+  "Uther": [
+   [
+    "UtherHolyLight"
+   ],
+   [
+    "UtherFlashofLight"
+   ],
+   [
+    "UtherHolyRadiance"
+   ],
+   [
+    "UtherHammerOfJustice"
+   ],
+   [
+    "UtherHandOfProtection",
+    "UtherHandOfProtection"
+   ]
+  ],
+  "WitchDoctor": [
+   [
+    "WitchDoctorCorpseSpiders"
+   ],
+   [
+    "WitchDoctorZombieWall"
+   ],
+   [
+    "WitchDoctorPlagueofToads"
+   ]
+  ],
+  "Wizard": [
+   [
+    "WizardMagicMissiles"
+   ],
+   [
+    "WizardArcaneOrb"
+   ],
+   [
+    "WizardTeleport"
+   ],
+   [
+    "WizardArchonPurePower",
+    "WizardArchonPurePower"
+   ]
+  ],
+  "Zagara": [
+   [
+    "ZagaraBanelingBarrage"
+   ],
+   [
+    "ZagaraSummonHydralisk"
+   ],
+   [
+    "ZagaraInfestedDrop"
+   ],
+   [
+    "ZagaraSummonCreepTumor"
+   ]
+  ],
+  "Zeratul": [
+   [
+    "ZeratulCleave"
+   ],
+   [
+    "ZeratulSingularitySpike"
+   ],
+   [
+    "ZeratulBlinkStorm"
+   ],
+   [
+    "ZeratulWormhole",
+    "ZeratulWormhole"
+   ],
+   [
+    "ZeratulSeekerInTheDark",
+    "ZeratulSeekerInTheDark"
+   ]
+  ],
+  "Alarak": [
+   [
+    "AlarakDiscordStrike"
+   ],
+   [
+    "AlarakTelekinesis"
+   ],
+   [
+    "AlarakLightningSurge"
+   ]
+  ],
+  "Alexstrasza": [
+   [
+    "AlexstraszaGiftOfLife"
+   ],
+   [
+    "AlexstraszaBreathOfLife"
+   ],
+   [
+    "AlexstraszaAbundance"
+   ],
+   [
+    "AlexstraszaPreservation"
+   ],
+   [
+    "AlexstraszaFlameBuffet"
+   ],
+   [
+    "AlexstraszaWingBuffet"
+   ],
+   [
+    "AlexstraszaDragonqueen"
+   ]
+  ],
+  "Amazon": [
+   [
+    "AmazonLightningFury"
+   ],
+   [
+    "AmazonBlindingLight"
+   ],
+   [
+    "AmazonFend"
+   ]
+  ],
+  "Ana": [
+   [
+    "AnaHealingDart"
+   ],
+   [
+    "AnaBioticGrenade"
+   ],
+   [
+    "AnaSleepDart"
+   ],
+   [
+    "AnaAimDownSightsActivate"
+   ]
+  ],
+  "Auriel": [
+   [
+    "AurielSacredSweep"
+   ],
+   [
+    "AurielRayOfHeaven"
+   ],
+   [
+    "AurielDetainmentStrike"
+   ],
+   [
+    "AurielBestowHope"
+   ]
+  ],
+  "Cho": [
+   [
+    "ChoSurgingFistCast"
+   ],
+   [
+    "ChoSurgingFistTrigger"
+   ],
+   [
+    "ChoConsumingBlaze"
+   ],
+   [
+    "ChoRuneBomb"
+   ],
+   [
+    "ChoOgreHide"
+   ]
+  ],
+  "Gall": [
+   [
+    "GallShadowflame"
+   ],
+   [
+    "GallDreadOrb"
+   ],
+   [
+    "GallRunicBlast"
+   ],
+   [
+    "GallShove"
+   ],
+   [
+    "GallOgreRage"
+   ]
+  ],
+  "Chromie": [
+   [
+    "ChromieSandBlast"
+   ],
+   [
+    "ChromieDragonsBreath"
+   ],
+   [
+    "ChromieTimeTrap"
+   ],
+   [
+    "ChromieTimeTrapDetonate"
+   ]
+  ],
+  "Deckard": [
+   [
+    "DeckardHealingPotion"
+   ],
+   [
+    "DeckardHoradricCube"
+   ],
+   [
+    "DeckardScrollOfSealing"
+   ],
+   [
+    "DeckardAncientBlessings",
+    "DeckardAncientBlessings"
+   ]
+  ],
+  "Dehaka": [
+   [
+    "DehakaDrag"
+   ],
+   [
+    "DehakaDarkSwarm"
+   ],
+   [
+    "DehakaBurrow"
+   ],
+   [
+    "DehakaBrushstalker"
+   ],
+   [
+    "DehakaEssenceCollection"
+   ]
+  ],
+  "DVa": [
+   [
+    "DVaBoostersOn"
+   ],
+   [
+    "DVaMechDefenseMatrixOn"
+   ],
+   [
+    "DVaMechDefenseMatrixRetarget"
+   ],
+   [
+    "DVaMechSelfDestruct"
+   ],
+   [
+    "DVaLiquidCoolingAbility",
+    "DVaLiquidCooling"
+   ],
+   [
+    "DVaPilotCallMech"
+   ],
+   [
+    "DVaPilotBigShot"
+   ],
+   [
+    "DVaPilotTorpedoDash"
+   ],
+   [
+    "DVaPilotConcussivePulse"
+   ]
+  ],
+  "Fenix": [
+   [
+    "FenixPlasmaCutter"
+   ],
+   [
+    "FenixPhaseBomb"
+   ],
+   [
+    "FenixRepeaterCannon"
+   ],
+   [
+    "FenixWarp"
+   ]
+  ],
+  "Firebat": [
+   [
+    "FirebatIgnite"
+   ],
+   [
+    "FirebatFlameStream"
+   ],
+   [
+    "FirebatOilSpill"
+   ],
+   [
+    "FirebatJetPropulsion"
+   ]
+  ],
+  "Garrosh": [
+   [
+    "GarroshGroundbreaker"
+   ],
+   [
+    "GarroshBloodthirst"
+   ],
+   [
+    "GarroshWreckingBall"
+   ],
+   [
+    "GarroshArmorUpDoubleUp",
+    "GarroshArmorUpDoubleUp"
+   ]
+  ],
+  "Genji": [
+   [
+    "GenjiShuriken"
+   ],
+   [
+    "GenjiDeflectInstant"
+   ],
+   [
+    "GenjiSwiftStrike"
+   ],
+   [
+    "GenjiCyberAgility"
+   ],
+   [
+    "GenjiDeflectDragonClaw",
+    "GenjiDeflectDragonClaw"
+   ]
+  ],
+  "Guldan": [
+   [
+    "GuldanFelFlame"
+   ],
+   [
+    "GuldanDrainLife"
+   ],
+   [
+    "GuldanCorruption"
+   ],
+   [
+    "GuldanLifeTap"
+   ],
+   [
+    "GuldanLifeTapFree"
+   ],
+   [
+    "GuldanHorrify",
+    "GuldanHorrify"
+   ]
+  ],
+  "Hanzo": [
+   [
+    "HanzoStormBowFireTargetPoint"
+   ],
+   [
+    "HanzoScatterArrow"
+   ],
+   [
+    "HanzoSonicArrow"
+   ],
+   [
+    "HanzoNaturalAgilityButton"
+   ]
+  ],
+  "Imperius": [
+   [
+    "ImperiusCelestialCharge"
+   ],
+   [
+    "ImperiusSolarionsFire"
+   ],
+   [
+    "ImperiusMoltenArmor"
+   ]
+  ],
+  "Junkrat": [
+   [
+    "JunkratFragLauncher"
+   ],
+   [
+    "JunkratConcussionMine"
+   ],
+   [
+    "JunkratDetonateMine"
+   ],
+   [
+    "JunkratSteelTrap"
+   ]
+  ],
+  "KelThuzad": [
+   [
+    "KelThuzadDeathAndDecay"
+   ],
+   [
+    "KelThuzadFrostNova"
+   ],
+   [
+    "KelThuzadChains"
+   ]
+  ],
+  "Lucio": [
+   [
+    "LucioSoundwave"
+   ],
+   [
+    "LucioCrossfade"
+   ],
+   [
+    "LucioAmpItUp"
+   ],
+   [
+    "LucioWallRide"
+   ],
+   [
+    "LucioPushOff"
+   ]
+  ],
+  "Maiev": [
+   [
+    "MaievFanOfKnives"
+   ],
+   [
+    "MaievUmbralBind"
+   ],
+   [
+    "MaievSpiritOfVengeance"
+   ],
+   [
+    "MaievVaultOfTheWardens"
+   ]
+  ],
+  "MalGanis": [
+   [
+    "MalGanisFelClawsFirst"
+   ],
+   [
+    "MalGanisFelClawsSecond"
+   ],
+   [
+    "MalGanisFelClawsThird"
+   ],
+   [
+    "MalGanisNecroticEmbrace"
+   ],
+   [
+    "MalGanisNightRush"
+   ]
+  ],
+  "Malthael": [
+   [
+    "MalthaelSoulRip"
+   ],
+   [
+    "MalthaelWraithStrike"
+   ],
+   [
+    "MalthaelDeathShroud"
+   ]
+  ],
+  "Medivh": [
+   [
+    "MedivhArcaneRift"
+   ],
+   [
+    "MedivhForceOfWill"
+   ],
+   [
+    "MedivhPortalInstant"
+   ],
+   [
+    "MedivhPortal2"
+   ],
+   [
+    "MedivhTransformRaven"
+   ]
+  ],
+  "Mephisto": [
+   [
+    "MephistoSkullMissile"
+   ],
+   [
+    "MephistoLightningNova"
+   ],
+   [
+    "MephistoShadeOfMephisto"
+   ]
+  ],
+  "Orphea": [
+   [
+    "OrpheaShadowWaltz"
+   ],
+   [
+    "OrpheaChomp"
+   ],
+   [
+    "OrpheaDread"
+   ]
+  ],
+  "Probius": [
+   [
+    "ProbiusDisruptionPulse"
+   ],
+   [
+    "ProbiusWarpRift"
+   ],
+   [
+    "ProbiusPhotonCannon"
+   ],
+   [
+    "ProbiusWarpInPylon"
+   ],
+   [
+    "ProbiusWorkerRush"
+   ]
+  ],
+  "Samuro": [
+   [
+    "SamuroMirrorImageTargeted"
+   ],
+   [
+    "SamuroCriticalStrike"
+   ],
+   [
+    "SamuroWindwalk"
+   ]
+  ],
+  "Stukov": [
+   [
+    "StukovHealingPathogen"
+   ],
+   [
+    "StukovWeightedPustule"
+   ],
+   [
+    "StukovLurkingArm"
+   ],
+   [
+    "StukovBioKillSwitch"
+   ]
+  ],
+  "Ragnaros": [
+   [
+    "RagnarosEmpowerSulfuras"
+   ],
+   [
+    "RagnarosLivingMeteor"
+   ],
+   [
+    "RagnarosBlastWave"
+   ],
+   [
+    "RagnarosMoltenCore"
+   ]
+  ],
+  "Tracer": [
+   [
+    "TracerBlink"
+   ],
+   [
+    "TracerMelee"
+   ],
+   [
+    "TracerRecall"
+   ],
+   [
+    "TracerReload"
+   ]
+  ],
+  "Valeera": [
+   [
+    "ValeeraSinisterStrike"
+   ],
+   [
+    "ValeeraBladeFlurry"
+   ],
+   [
+    "ValeeraEviscerate"
+   ],
+   [
+    "ValeeraStealth"
+   ],
+   [
+    "ValeeraAmbush"
+   ],
+   [
+    "ValeeraCheapShot"
+   ],
+   [
+    "ValeeraGarrote"
+   ]
+  ],
+  "Varian": [
+   [
+    "VarianLionsFang"
+   ],
+   [
+    "VarianParry"
+   ],
+   [
+    "VarianCharge"
+   ],
+   [
+    "VarianHeroicStrike"
+   ],
+   [
+    "VarianTwinBladesofFury",
+    "VarianTwinBladesOfFury"
+   ]
+  ],
+  "Whitemane": [
+   [
+    "WhitemaneDesperatePlea"
+   ],
+   [
+    "WhitemaneInquisition"
+   ],
+   [
+    "WhitemaneSearingLash"
+   ],
+   [
+    "WhitemaneInquisitionClemency",
+    "WhitemaneInquisitionClemency"
+   ],
+   [
+    "WhitemaneFanaticalPower",
+    "WhitemaneFanaticalPower"
+   ]
+  ],
+  "Yrel": [
+   [
+    "YrelVindication"
+   ],
+   [
+    "YrelVindicationCast"
+   ],
+   [
+    "YrelRighteousHammerChannel"
+   ],
+   [
+    "YrelRighteousHammer"
+   ],
+   [
+    "YrelRighteousHammerDivinePurpose"
+   ],
+   [
+    "YrelAvengingWrathChannel"
+   ],
+   [
+    "YrelAvengingWrath"
+   ],
+   [
+    "YrelAvengingWrathDivinePurpose"
+   ],
+   [
+    "YrelDivinePurpose"
+   ]
+  ],
+  "Zarya": [
+   [
+    "ZaryaParticleGrenade"
+   ],
+   [
+    "ZaryaPersonalBarrier"
+   ],
+   [
+    "ZaryaShieldAlly"
+   ]
+  ],
+  "Zuljin": [
+   [
+    "ZuljinGrievousThrow"
+   ],
+   [
+    "ZuljinTwinCleave"
+   ],
+   [
+    "ZuljinRegeneration"
+   ]
+  ],
+  "Anduin": [
+   [
+    "AnduinFlashHeal"
+   ],
+   [
+    "AnduinDivineStar"
+   ],
+   [
+    "AnduinChastise"
+   ],
+   [
+    "AnduinLeapOfFaithInstant"
+   ]
+  ],
+  "NexusHunter": [
+   [
+    "NexusHunterGrapplingHook"
+   ],
+   [
+    "NexusHunterCarnage"
+   ],
+   [
+    "NexusHunterBloodRage"
+   ],
+   [
+    "NexusHunterRevolvingSweep"
+   ]
+  ],
+  "Deathwing": [
+   [
+    "DeathwingMoltenFlame"
+   ],
+   [
+    "DeathwingIncinerate"
+   ],
+   [
+    "DeathwingLavaBurst"
+   ],
+   [
+    "DeathwingOnslaught"
+   ],
+   [
+    "DeathwingEarthShatter"
+   ],
+   [
+    "DeathwingCataclysm"
+   ],
+   [
+    "DeathwingDragonflight"
+   ],
+   [
+    "DeathwingFormSwitch"
+   ]
+  ],
+  "MeiOW": [
+   [
+    "MeiOWSnowBlind"
+   ],
+   [
+    "MeiOWBlizzard"
+   ],
+   [
+    "MeiOWIcing"
+   ],
+   [
+    "MeiOWCryoFreeze"
+   ]
+  ],
+  "Hogger": [
+   [
+    "HoggerStaggeringBlow"
+   ],
+   [
+    "HoggerEzThroDynamite"
+   ],
+   [
+    "HoggerHoggWild"
+   ],
+   [
+    "HoggerLootHoard"
+   ]
+  ],
+  "Xalatath": [
+   [
+    "XalatathVoidVolley"
+   ],
+   [
+    "XalatathShadowMark"
+   ],
+   [
+    "XalatathDarkHeartRitual"
+   ],
+   [
+    "XalatathVoidStep"
+   ]
+  ]
+ },
+ "traits": {
+  "Butcher": [
+   "ButcherFreshMeat"
+  ],
+  "Diablo": [
+   "DiabloBlackSoulstone"
+  ],
+  "Jaina": [
+   "JainaTraitFrostbite"
+  ],
+  "Sylvanas": [
+   "SylvanasBlackArrows"
+  ],
+  "WitchDoctor": [
+   "WitchDoctorVoodooRitualTrait"
+  ],
+  "Alarak": [
+   "AlarakSadismDummyUI"
+  ],
+  "KelThuzad": [
+   "KelThuzadMasterOfTheColdDark"
+  ],
+  "Zuljin": [
+   "ZuljinBerserker"
+  ],
+  "Arthas": [
+   "ArthasFrostmourneHungers"
+  ],
+  "Azmodan": [
+   "AzmodanGlobeOfAnnihilation"
+  ],
+  "Kerrigan": [
+   "KerriganRavage"
+  ],
+  "Muradin": [
+   "MuradinStormBolt"
+  ],
+  "Murky": [
+   "MurkyPufferfish"
+  ],
+  "Tyrande": [
+   "TyrandeLunarFlare"
+  ],
+  "Medivh": [
+   "MedivhArcaneRift"
+  ],
+  "Whitemane": [
+   "WhitemaneSearingLash"
+  ],
+  "NexusHunter": [
+   "NexusHunterBloodRage"
+  ],
+  "Deathwing": [
+   "DeathwingCataclysm"
+  ],
+  "Xalatath": [
+   "XalatathVoidVolley"
+  ]
+ },
+ "quests": {
+  "AlarakChaosReigns": 0,
+  "AlarakExtendedLightning": 1,
+  "AlarakNegativelyCharged": 1,
+  "AlarakSadismDummyUI": 1,
+  "AlexstraszaCircleOfLifeAbundance": 0,
+  "AlexstraszaFlamesOfFuryFlameBuffet": 1,
+  "AmazonThunderstroke": 1,
+  "AmazonTrueSight": 0,
+  "AnaPiercingDarts": 0,
+  "AnaShrikeVampiricRounds": 1,
+  "AnduinPiercingLight": 1,
+  "ArtanisProtectorOfAiur": 0,
+  "ArthasFrostmourneHungers": 1,
+  "ArthasMasteryFrostPresenceHowlingBlast": 1,
+  "ArthasMasteryFrozenWastesFrozenTempest": 1,
+  "AurielIncreasingClaritySacredSweepTalent": 0,
+  "AurielRepeatedOffenseDetainmentStrikeTalent": 1,
+  "AurielReservoirofHopeRayOfHeavenTalent": 0,
+  "AzmodanGlobeOfAnnihilation": 1,
+  "AzmodanGluttony": 1,
+  "AzmodanGreed": 1,
+  "AzmodanWrath": 1,
+  "ButcherFreshMeat": 1,
+  "ChenFreshestIngredients": 1,
+  "ChenKegToss": 0,
+  "ChoTheWillofCho": 0,
+  "ChromieDragonsBreathDeepBreathing": 0,
+  "ChromieSandBlastOnceAgainTheFirstTime": 0,
+  "CrusaderLawsOfHope": 1,
+  "CrusaderMasteryLawsOfHope": 1,
+  "CrusaderMasteryPunishSubdue": 1,
+  "DeathwingCataclysm": 1,
+  "DeckardScrollOfIdentify": 0,
+  "DehakaEssenceCollectionTalentEnhancedAgility": 1,
+  "DehakaEssenceCollectionTalentEssenceDevourer": 0,
+  "DehakaEssenceCollectionTalentTissueRegeneration": 1,
+  "DemonHunterCreedoftheHunter": 0,
+  "DemonHunterMasteryPuncturingArrow": 1,
+  "DemonHunterMultishotFireAtWill": 0,
+  "DiabloBlackSoulstone": 0,
+  "DiabloDevastatingCharge": 1,
+  "ETCMasteryProgRock": 0,
+  "FalstadFrequentFlyerActive": 1,
+  "FalstadHammerangGatheringStorm": 0,
+  "FalstadLightningRodDishonorableDischarge": 0,
+  "FalstadTailwindFrequentFlyer": 1,
+  "FenixAdvancedTargeting": 0,
+  "FirebatNewHabits": 1,
+  "FirebatOilSpillGrillandKill": 1,
+  "GallBombsAway": 0,
+  "GallDoubleTrouble": 0,
+  "GarroshGroundbreakerWarbreaker": 0,
+  "GenericTalentRegenerationMaster": 0,
+  "GenericTalentSeasonedMarksman": 0,
+  "GenjiDeflectZanshin": 0,
+  "GenjiShurikenShurikenMastery": 0,
+  "GreymaneGilneanCocktailIncendiaryElixir": 0,
+  "GreymaneWizenedDuelist": 0,
+  "GuldanChaoticEnergy": 1,
+  "GuldanCorruptionEchoedCorruption": 0,
+  "GuldanFelFlamePursuitOfFlame": 0,
+  "HanzoRedemption": 0,
+  "HanzoSimpleGeometry": 0,
+  "HanzoTargetPractice": 0,
+  "HoggerBruteForce": 1,
+  "HoggerJourneymanCooking": 1,
+  "IllidanUnendingHatredPassive": 0,
+  "JainaFingersOfFrost": 0,
+  "JainaTraitFrostbite": 1,
+  "JunkratConcussionMineBonzerHits": 0,
+  "JunkratFragLauncherTasteForExplosions": 0,
+  "KaelthasFlamestrikeConvection": 0,
+  "KaelthasManaAddict": 0,
+  "KelThuzadMasterOfTheColdDark": 0,
+  "KelThuzadPhylactery": 0,
+  "KerriganRavage": 1,
+  "LeoricMithrilMaceTalent": 1,
+  "LucioAmpItUpMaximumTempoQuest": 0,
+  "LucioCrossfadePartyMixQuest": 0,
+  "LucioSoundwaveSubwoofer": 1,
+  "MaievFanOfKnivesPinDown": 0,
+  "MaievUmbralBindBondsOfJustice": 0,
+  "MalGanisFelClawsWillOfTichondrius": 0,
+  "MalfurionEntanglingRootsDeepRootsTalent": 1,
+  "MalfurionMasteryVengefulRoots": 1,
+  "MalthaelBlackHarvest": 0,
+  "MalthaelLastRites": 1,
+  "MedicClear": 0,
+  "MedivhArcaneRift": 1,
+  "MephistoSkullMissileUnyieldingPower": 0,
+  "MonkInsight": 0,
+  "MuradinStormBolt": 1,
+  "MurkyLivingtheDream": 0,
+  "MurkyPufferfish": 1,
+  "MurkySlimeTime": 0,
+  "NecromancerTalentJailors": 1,
+  "NexusHunterBloodRage": 2,
+  "OrpheaGrowingNightmare": 1,
+  "OrpheaMindDevourer": 0,
+  "OrpheaRavenousHunger": 0,
+  "ProbiusGatherMineralsPhotonCannonQuest": 0,
+  "ProbiusWarpResonanceWarpRiftQuest": 0,
+  "RagnarosCatchingFire": 0,
+  "RagnarosEmpowerSulfurasSulfurasHungers": 0,
+  "RagnarosLivingMeteorShiftingMeteor": 1,
+  "RagnarosSulfurasSmash": 1,
+  "RaynorBehemothArmor": 1,
+  "RaynorVeteranMarksman": 0,
+  "RehgarLightningShieldStormcaller": 1,
+  "RexxarHunterGatherer": 0,
+  "SamuroWayOfIllusion": 0,
+  "StitchesGiftFromTheEmbalmer": 1,
+  "StitchesHungryforMore": 1,
+  "StitchesSavortheFlavorDevour": 0,
+  "StitchesUnderPressure": 1,
+  "StukovFetidTouch": 1,
+  "SylvanasBlackArrows": 1,
+  "TassadarKhaydarinAmulet": 0,
+  "TassadarStaticCharge": 0,
+  "ThrallCrashLightning": 0,
+  "ThrallEchooftheElements": 0,
+  "ThrallFrostwolfPack": 0,
+  "ThrallMaelstromWeapon": 0,
+  "ThrallThunderstorm": 1,
+  "ThrallWindStalker": 0,
+  "TracerUntouchable": 1,
+  "TychusInTheRhythm": 0,
+  "TyraelArdentRestoration": 1,
+  "TyrandeLunarFlare": 1,
+  "TyrandeMasteryLunarBlaze": 1,
+  "UtherCombatStyleHammerOfTheLightbringer": 0,
+  "UtherHolyLightSilverTouch": 0,
+  "UtherMasteryWaveofLightHolyRadiance": 0,
+  "ValeeraBladeFlurryFatalFinesse": 0,
+  "VarianHighKingsQuestQuest": 0,
+  "VarianLionsFangLionsMawQuest": 0,
+  "WhitemaneSearingLash": 2,
+  "WitchDoctorPandemic": 0,
+  "WitchDoctorVileInfection": 0,
+  "WitchDoctorVoodooRitualTrait": 1,
+  "XalatathVoidAdept": 0,
+  "XalatathVoidVolley": 1,
+  "ZagaraInfestToggle": 1,
+  "ZagaraMasteryBileDrop": 0,
+  "ZagaraMasteryInfest": 1,
+  "ZagaraMasterySerratedSpines": 0,
+  "ZaryaEnergyMaximumChargeQuest": 1,
+  "ZaryaParticleGrenadeDemolitionsExpertQuest": 0,
+  "ZaryaShieldAllyGiveMeTwentyQuest": 0,
+  "ZeratulGrimTask": 0,
+  "ZeratulShadowHunter": 0,
+  "ZuljinArcaniteAxes": 0,
+  "ZuljinBerserker": 3,
+  "ZuljinHeadhunter": 0,
+  "ZuljinYouWantAxe": 0
  }
 }

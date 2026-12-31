@@ -1,7 +1,8 @@
 // The state of one scoreboard portrait at one instant, as plain numbers. The stylesheet
 // turns them into rings and light. Like the map, it depends on nothing but the time.
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
-import { allDown, deathAt, doom, latest, nextDeath, warning } from '../model/moment.js';
+import { clamp, easeOut } from '../model/maths.js';
+import { allDown, countdown, deathAt, doom, latest, nextDeath, warning } from '../model/moment.js';
 import { HEROIC, OMEN, beat } from './effects.js';
 
 const RETURN_SECONDS = 1.2;
@@ -11,8 +12,6 @@ const REBIRTH_WARNING = 3;
 const WHITE = '#ffffff';
 const VIOLET = '#b46bff'; // deeper than on the map, to hold up over any face
 
-const clamp = (t) => Math.max(0, Math.min(1, t));
-const out = (t) => 1 - (1 - clamp(t)) ** 3;
 
 /**
  * How far through its `seconds` on screen something that began at `loop` is, or null when
@@ -30,7 +29,7 @@ function ageOf(began, loop, seconds, rate) {
  *   while all of them are. `heroic` is what the model holds
  *   on the heroic they took, or null.
  * @returns
- *   dead, wait: lying dead, and the seconds until they return (null when they don't)
+ *   dead, wait: lying dead, and the seconds until they return (null when nobody can say)
  *   back: how much of the wait is over; near: 0 to 1 over its last seconds
  *   tint, lit: a colour over the face, and how strong
  *   wave, waveTint: a ring thrown outwards, 0 to 1 (null for none)
@@ -54,10 +53,10 @@ export function portraitAt(hero, loop, rate, calm) {
 
   if (death) {
     state.dead = true;
-    if (Number.isFinite(death.until)) {
-      const left = death.until - loop;
+    const left = countdown(death, loop);
+    if (left !== null) {
       state.wait = Math.ceil(left / LOOPS_PER_SECOND);
-      state.back = clamp((loop - death.loop) / (death.until - death.loop));
+      state.back = clamp((loop - death.loop) / (loop + left - death.loop));
       state.near = clamp(1 - left / warning(REBIRTH_WARNING, rate));
       // One soft beat for each of the last seconds.
       if (state.near && !calm) state.swell = 0.45 * (1 - beatOf(left)) ** 2;
@@ -72,7 +71,7 @@ export function portraitAt(hero, loop, rate, calm) {
   const heroic = ageOf(latest(hero.heroics, loop)?.loop, loop, HEROIC_SECONDS, rate);
   if (heroic !== null) {
     state.heroic = clamp((1 - heroic) * 1.6);
-    state.turn = calm ? 0 : out(heroic) * 2.5;
+    state.turn = calm ? 0 : easeOut(heroic) * 2.5;
     tint(VIOLET, 0.92 * (1 - clamp(heroic * 2.6)) ** 1.5);
     if (heroic < 0.45) wave(HEROIC, heroic / 0.45);
     if (!calm) state.swell = (1 - clamp(heroic * 1.6)) ** 2;

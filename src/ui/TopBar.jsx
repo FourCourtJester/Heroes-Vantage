@@ -2,13 +2,13 @@
 import { useMemo } from 'react';
 import { useMoment, usePart, usePlayer } from '../hooks.js';
 import { BLUE, RED, SIDES } from '../model/constants.js';
-import { clockText, killsAt, levelAt, talentLead } from '../model/moment.js';
+import { clockText, levelAt, talentLead } from '../model/moment.js';
 import { player as viewer } from '../player.js';
 import { heroName, mapName, t } from '../text.js';
 import { monograms } from '../view/monogram.js';
 import { seated } from '../view/names.js';
 import { portraits } from '../view/portrait.js';
-import { Emblem, Icon } from './icons.jsx';
+import { Icon } from './icons.jsx';
 import IconButton from './IconButton.jsx';
 import Portrait from './Portrait.jsx';
 
@@ -45,26 +45,21 @@ const SIDE_PLACE = {
   red: 'sideways:right-0 sideways:flex-row-reverse sideways:bg-linear-to-l',
 };
 
-/** A team's level and kills, and the button for watching with that team's eyes. */
+/** A team's level, and the button for watching with that team's eyes. */
 function Side({ team, model }) {
   const level = useMoment((time) => levelAt(model.teams[team], time));
-  const kills = useMoment((time) => killsAt(model, team, time));
   const ahead = useMoment((time) => talentLead(model, time) === team);
   const seeing = usePlayer((s) => s.side === team);
   return (
     <div className={`${SIDES[team]} ${SIDE_PLACE[SIDES[team]]} ${ahead ? 'ahead from-gold/45' : 'from-team-deep'} flex min-w-[clamp(44px,5vw,68px)] flex-col items-center justify-center bg-linear-to-b to-transparent px-1.5 pt-2 pb-1.5 sideways:absolute sideways:top-0 sideways:h-[34px] sideways:w-(--wing) sideways:flex-row sideways:justify-start sideways:gap-2 sideways:px-2 sideways:py-0`}>
       <span className={`level font-head text-[clamp(22px,2.5vw,32px)] leading-none font-bold sideways:text-[24px] ${ahead ? 'text-gold' : ''}`} aria-label={t('teamLevel')}>{level}</span>
-      <span className="flex items-center gap-1 text-team">
-        <Emblem name="swords" className="size-[11px] fill-current" />
-        <span className="kills font-head text-[16px]/[1.2] font-semibold" aria-label={t('kills')}>{kills}</span>
-      </span>
       <IconButton
         id={`see-${team}`}
         label="fog"
         team={team}
         hotkey="V"
         aria-pressed={seeing}
-        className={`relative mt-[2px] grid h-5 w-[34px] place-items-center after:absolute after:-inset-x-1.5 after:-top-1 after:-bottom-2.5 hover:text-white sideways:m-0 sideways:size-7 sideways:after:-inset-y-[3px] ${seeing ? 'bg-team text-white' : 'text-quiet'}`}
+        className={`relative mt-1.5 grid h-5 w-[34px] place-items-center after:absolute after:-inset-x-1.5 after:-top-1 after:-bottom-2.5 hover:text-white sideways:m-0 sideways:size-7 sideways:after:-inset-y-[3px] ${seeing ? 'bg-team text-white' : 'text-quiet'}`}
         onClick={() => viewer.setSide(seeing ? null : team)}
       >
         <Icon name="eye" className="size-5 fill-current" />
@@ -96,8 +91,8 @@ export default function TopBar({ model, art, covered }) {
       id="top"
       className={`absolute top-0 left-1/2 grid w-max max-w-full -translate-x-1/2 grid-cols-[1fr_auto_1fr] items-start gap-[clamp(5px,0.75vw,14px)] px-[clamp(8px,1.2vw,22px)] pt-1 pb-1.5 upright:flex upright:w-full upright:flex-wrap upright:gap-1 upright:px-1 upright:pt-0 sideways:flex sideways:w-full sideways:justify-center sideways:p-0 ${covered ? 'sideways:invisible' : ''}`}
     >
-      {/* One sheet of glass behind it all, cut like the score. */}
-      <div className="absolute inset-0 -z-1 cut-below [background:linear-gradient(var(--color-edge),var(--color-edge))_bottom/100%_1px_no-repeat,linear-gradient(rgb(20_15_46/0.78),rgb(20_15_46/0.56))] backdrop-blur-[5px] [--cut:18px] upright:[clip-path:none] sideways:hidden" />
+      {/* One sheet of glass behind it all, from one side of the screen to the other. */}
+      <div className="absolute inset-y-0 left-1/2 -z-1 w-screen -translate-x-1/2 [background:linear-gradient(var(--color-edge),var(--color-edge))_bottom/100%_1px_no-repeat,linear-gradient(rgb(20_15_46/0.78),rgb(20_15_46/0.56))] backdrop-blur-[5px] sideways:hidden" />
       <Roster team={BLUE} model={model} heroes={heroes} art={art} part={usePart('roster')} />
       <Score model={model} />
       <Roster team={RED} model={model} heroes={heroes} art={art} />

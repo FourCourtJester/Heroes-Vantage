@@ -7,10 +7,13 @@
 import { flushSync } from 'react-dom';
 import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { aboutAt } from './model/about.js';
+import { clamp } from './model/maths.js';
 import { deathAt, whereIs } from './model/moment.js';
-import { artFor, dropPack, frontFor, keepPack, letterFrom, openPack, paintingFor } from './pack.js';
+import { linkIn, readLink } from './link.js';
+import { artFor, frontFor, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText, wantTalents, wantTips } from './text.js';
+import { ending } from './ending.js';
 import { twice } from './twice.js';
 import { Camera } from './view/camera.js';
 import { MapView } from './view/map.js';
@@ -20,6 +23,9 @@ export const RATES = [0.5, 1, 2, 4, 8, 16];
 const SKIP = 10 * LOOPS_PER_SECOND;
 const IDLE_MS = 2800;
 const LIFT_MS = 500; // as long as the cover takes to fade, in ui/Cover.jsx
+const LEAD = 2 * LOOPS_PER_SECOND;
+const TAB = { up: 19, down: 27 }; // how far the box's tab stands out above it, and above the screen's edge
+const ROOM = 48; // between the top bar and the map, which the objective line fits into, and between the map and the tab
 const LOW = '(max-height: 500px) and (min-width: 560px)'; // `sideways:` in styles.css
 
 class Player {
@@ -32,6 +38,7 @@ class Player {
     busy: false, // it is out of reach, as something is being read
     progress: null, // {stage, stages} of the replay being opened
     problem: null, // the key of what went wrong
+    link: null, // the address last asked for, if it was one
     cover: null, // {map, painting, lifting}
     pack: null, // the game's own pictures, if there are any
     front: null, // the address of the one behind the first page
@@ -48,9 +55,13 @@ class Player {
     pinned: false, // or until it is put away
     sheet: 'stats', // which of its pages is open; 'talents' is the other
     final: false, // it shows how the match ended, whatever the time
+    ended: false, // the match is over, and so is the victory
     sort: null, // {key, up}: the column it is sorted by, or null for team by team
     help: false, // the help is up
+    menu: null, // the page of the menu that is up: 'main' or 'objectives'
     boxUp: recall('box') !== 'down', // the replay box is there, not put away
+    paneUp: false, // whoever is picked has their panel open
+    page: 'overview', // which of its pages is open; 'log' is the other
     spoilers: recall('spoilers') !== 'hidden', // the timeline tells how the match goes
   };
 
@@ -66,8 +77,10 @@ class Player {
   #lastFrame = 0;
   #lastMove = 0;
   #second = twice();
+  #ending = ending();
+  #sheet = null; // what the scoreboard was like before the match ended on it
   #gliding = false; // the camera is still on its way to whoever it follows
-  #waiting = false; // for the help to close, and the match to go on
+  #waiting = false; // for the help or the menu to close, and the match to go on
   #before = null; // the view to go back to from the whole map
   #worker = null;
   #coverTurn = 0; // tells a painting that comes late that it is no longer wanted
@@ -147,9 +160,22 @@ class Player {
 
   open(file) {
     if (!file) return;
+    this.set({ link: null });
+    this.#read(() => file.arrayBuffer());
+  }
+
+  /** The replay a link leads to. */
+  openLink(text) {
+    const address = linkIn(text);
+    this.set({ link: address });
+    if (address) this.#read(() => readLink(address));
+    else this.set({ problem: 'error.link' });
+  }
+
+  #read(bytes) {
     this.#worker?.terminate();
     this.#dropCover();
-    this.set({ playing: false, landing: true, busy: true, problem: null, progress: { stage: 0 } });
+    this.set({ playing: false, landing: true, busy: true, help: false, menu: null, problem: null, progress: { stage: 0 } });
     this.#loadTips();
     const job = (this.#worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }));
     const fail = (problem) => {
@@ -158,40 +184,46 @@ class Player {
       this.set({ landing: true, busy: false, problem, progress: null });
       job.terminate();
     };
+    const match = {};
     job.onmessage = async ({ data }) => {
       if (job !== this.#worker) return;
-      if (data.error) fail(data.error);
-      else if (data.stage) {
+      if (data.error) return fail(data.error);
+      if (data.stage) {
         this.set({ progress: { stage: data.stage, stages: data.stages } });
         if (data.map) this.#showCover(data.map);
-      } else {
-        job.terminate();
-        const art = await artFor(this.state.pack, data.model);
-        if (job === this.#worker) this.#begin(data, art);
+        return;
       }
+      Object.assign(match, data);
+      if (data.model) {
+        match.art = await artFor(this.state.pack, data.model);
+        if (job !== this.#worker) return;
+        if (!match.art?.ground) return job.postMessage('paint'); // and it comes back with `ground`
+      }
+      job.terminate();
+      this.#begin(match);
     };
     job.onerror = () => fail('error.load');
-    file.arrayBuffer().then(
+    bytes().then(
       (buffer) => job.postMessage(buffer, [buffer]),
-      () => fail('error.open')
+      (error) => fail(error.key ?? 'error.open')
     );
   }
 
-  #begin({ model, bounds, ground }, art) {
-    art?.release();
+  #begin({ model, bounds, ground, art }) {
     const { map, camera } = this;
-    map.show(model, ground, art);
+    map.show(model, art, ground);
     map.picked = null;
     map.side = null;
     camera.release();
     camera.box = bounds;
     this.#before = null;
+    this.#ending.reset();
     this.time = this.seen = this.#opening(model);
     // Its panels have to be there before the map can be fitted between them.
     flushSync(() =>
       this.set({
         model, art, landing: false, busy: false, progress: null, rate: 1, playing: true, idle: false,
-        picked: null, following: false, side: null, about: null, held: false, pinned: false, final: false, help: false,
+        picked: null, paneUp: false, following: false, side: null, about: null, held: false, pinned: false, final: false, ended: false, help: false, menu: null,
       })
     );
     this.#lastMove = performance.now();
@@ -209,8 +241,7 @@ class Player {
     const turn = this.#coverTurn;
     this.set({ cover: { map, painting: null, lifting: false }, landing: false });
     const painting = await paintingFor(this.state.pack, map);
-    if (turn !== this.#coverTurn) painting?.release();
-    else if (painting) this.set({ cover: { ...this.state.cover, painting } });
+    if (painting && turn === this.#coverTurn) this.set({ cover: { ...this.state.cover, painting } });
   }
 
   /** Clears the way to the match, gently unless the viewer wants no movement. */
@@ -223,7 +254,6 @@ class Player {
   #dropCover() {
     clearTimeout(this.#lifting);
     this.#coverTurn++;
-    this.state.cover?.painting?.release();
     this.set({ cover: null });
   }
 
@@ -245,6 +275,7 @@ class Player {
         this.setPlaying(false);
       }
     }
+    this.#end(elapsed);
     if (camera.tween) {
       camera.update(now);
       this.#dirty = true;
@@ -283,9 +314,26 @@ class Player {
     this.#lastMove = performance.now();
   };
 
+  /** The match ends on the scoreboard, once the victory has been seen. Going back puts things as they were. */
+  #end(elapsed) {
+    const { model, playing, help, menu, pinned, final, sheet } = this.state;
+    const running = (playing || this.time >= model.loops) && !help && !menu;
+    const what = this.#ending.tick(this.time >= model.over, running ? elapsed : 0);
+    if (what === 'end') {
+      this.#sheet = { pinned, final, sheet };
+      this.set({ pinned: true, final: true, sheet: 'stats', ended: true });
+    } else if (what === 'back') this.set({ ...this.#sheet, ended: false });
+  }
+
   seek(loop) {
-    this.time = Math.max(0, Math.min(this.state.model.loops, loop));
+    this.time = clamp(loop, 0, this.state.model.loops);
     this.redraw();
+  }
+
+  /** Shows how something came about: that very moment, or with the match running what led up to it. */
+  relive(loop, body) {
+    this.seek(this.state.playing ? loop - LEAD : loop);
+    if (body) this.goTo(body);
   }
 
   skip(times) {
@@ -309,7 +357,7 @@ class Player {
 
   shiftRate(by) {
     const { rate } = this.state;
-    this.set({ rate: RATES[Math.max(0, Math.min(RATES.length - 1, RATES.indexOf(rate) + by))] });
+    this.set({ rate: RATES[clamp(RATES.indexOf(rate) + by, 0, RATES.length - 1)] });
   }
 
   /**
@@ -332,13 +380,37 @@ class Player {
     map.canvas.height = Math.round(height * ratio);
     // Only the box's tab is left of it when it is put away.
     const [top, bottom] = [parts.top.offsetHeight, this.state.boxUp ? parts.box.offsetHeight : 0];
+    const tab = this.state.boxUp ? bottom + TAB.up : TAB.down; // the tab's upper edge
     parts.hud.style.setProperty('--under', `${top + 10}px`);
     parts.hud.style.setProperty('--box', `${bottom}px`);
+    parts.hud.style.setProperty('--column', `${parts.top.offsetWidth}px`); // everything in the middle is as wide as the top bar
     // On a phone on its side the teams stand beside the map, and the objective beside the clock.
     if (this.low) camera.resize(width, height, { top: top + 4, bottom: bottom + 8, side: parts.roster.offsetWidth + 8 });
-    else camera.resize(width, height, { top: top + 48, bottom: bottom + 22, side: width * 0.02 }); // clear of the objective line too
+    else camera.resize(width, height, { top: top + ROOM, bottom: tab + ROOM, side: width * 0.02 });
     this.redraw();
   };
+
+  /**
+   * Opens the panel on a player's hero, or puts it away when it is open on them. The view stays
+   * where it is, unless it follows someone.
+   */
+  inspect(player) {
+    const { picked, following, paneUp, about } = this.state;
+    const theirs = player.bodies.includes(picked);
+    if (theirs && paneUp && !about?.pinned) return this.showPane(false);
+    if (!theirs && following) this.goToHero(player);
+    else this.#pick(theirs ? picked : this.#bodyOf(player));
+    this.redraw();
+    return this.showPane(true);
+  }
+
+  showPane(paneUp) {
+    this.set({ paneUp });
+  }
+
+  openPage(page) {
+    this.set({ page });
+  }
 
   /** Brings the replay box up, or puts it away until it is wanted again. */
   toggleBox() {
@@ -364,9 +436,11 @@ class Player {
   }
 
   /** Marks one hero to stand out in a crowd, or none. */
+  /** Picks a hero out, or nobody. An open panel moves along to the next hero, but never opens by itself. */
   #pick(picked) {
     this.map.picked = picked;
-    this.set({ picked });
+    const { about, paneUp } = this.state;
+    this.set({ picked, paneUp: paneUp && picked !== null, about: about?.pinned ? null : about });
   }
 
   /** Where a hero body is, or lies, or will first appear. */
@@ -381,7 +455,18 @@ class Player {
     this.#pick(body);
     const at = this.#placeOf(body);
     if (this.state.following) this.camera.release(); // to glide over to someone new
-    else if (at) this.#flyTo({ x: at.x, y: at.y, zoom: this.camera.jumpZoom() });
+    else if (at) this.camera.lookAt(at, performance.now(), this.calm.matches);
+    this.redraw();
+  }
+
+  /** On a phone whoever is picked goes beside the panel, `room` being where that is, or null without one. */
+  cover(room) {
+    const { width, height, inset } = this.camera;
+    const aside = { x: 0, y: 0 };
+    if (room && this.low) aside.x = (room.right - inset.side) / 2;
+    else if (room && room.width > width * 0.8) aside.y = (inset.top + room.top - height) / 2;
+    this.camera.shift(aside, performance.now(), this.calm.matches);
+    this.redraw();
   }
 
   /** Of a hero with several bodies, the first that is alive. */
@@ -487,20 +572,41 @@ class Player {
     this.set({ held, pinned });
   }
 
-  /** Puts away whatever is in front of the map, or else lets go of the hero picked out. */
-  /** The help covers the match, so that waits for as long as it is up. */
-  toggleHelp(help = !this.state.help) {
-    if (help === this.state.help) return;
-    this.set({ help });
-    if (help) this.#waiting = this.state.playing;
-    if (this.#waiting) this.setPlaying(!help);
+  /** The help and the menu cover the match, so that waits for as long as either is up. */
+  #cover(patch) {
+    const covered = () => this.state.help || !!this.state.menu;
+    const before = covered();
+    this.set(patch);
+    if (covered() === before) return;
+    if (!before) this.#waiting = this.state.playing;
+    if (this.#waiting) this.setPlaying(before);
   }
 
+  toggleHelp(help = !this.state.help) {
+    this.#cover({ help, menu: null });
+  }
+
+  /** Opens a page of the menu, or closes it when `menu` is null. */
+  showMenu(menu) {
+    this.#cover({ menu, help: false });
+  }
+
+  /** Puts away whatever is in front of the map, or lets go of the hero picked out, or else brings up the menu. */
   escape() {
-    const { held, pinned, about } = this.state;
+    const { held, pinned, about, picked } = this.state;
     if (held || pinned) this.showScores(false, false);
     else if (about?.pinned) this.ask(null);
-    else this.unpick();
+    else if (picked) this.unpick();
+    else this.showMenu('main');
+  }
+
+  /** Back to the first page, with the match put away. */
+  leave() {
+    this.map.picked = null;
+    this.set({
+      model: null, art: null, landing: true, playing: false, picked: null, following: false, side: null,
+      about: null, held: false, pinned: false, help: false, menu: null, problem: null,
+    });
   }
 
   // The game's own pictures
@@ -512,27 +618,6 @@ class Player {
     await letterFrom(pack);
     this.map.widths.clear(); // of labels, as measured in the lettering before
     this.layout();
-  }
-
-  /** Changes what is kept, with the first page out of reach until it is done. */
-  async #changePack(change) {
-    this.set({ problem: null, busy: true });
-    try {
-      if ((await change()) === false) this.set({ problem: 'error.pack' });
-    } catch (error) {
-      console.error(error);
-      this.set({ problem: 'error.keep' });
-    }
-    await this.#findPack();
-    this.set({ busy: false });
-  }
-
-  keepPack(files) {
-    if (files.length) this.#changePack(() => keepPack(files));
-  }
-
-  dropPack() {
-    this.#changePack(async () => void (await dropPack()));
   }
 
   // Language

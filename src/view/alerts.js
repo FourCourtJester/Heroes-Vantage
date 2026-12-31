@@ -2,6 +2,7 @@
 // and red on the right, and what the objective is doing now sits between them.
 // The plans below are functions of the time alone, so seeking back shows the same thing.
 import { LOOPS_PER_SECOND } from '../model/constants.js';
+import { easeOut } from '../model/maths.js';
 
 export const BANNER_SECONDS = 5;
 export const SLOTS = 3;
@@ -43,9 +44,9 @@ export function bannersAt(plan, loop, rate) {
   return plan
     .filter((b) => b.from <= loop && b.to > loop)
     .map((b) => {
-      const enter = Math.min(1, (loop - b.from) / (ENTER * unit));
+      const enter = easeOut((loop - b.from) / (ENTER * unit));
       const leave = Math.min(1, (b.to - loop) / (LEAVE * unit));
-      return { ...b, enter: 1 - (1 - enter) ** 3, leave };
+      return { ...b, enter, leave };
     });
 }
 

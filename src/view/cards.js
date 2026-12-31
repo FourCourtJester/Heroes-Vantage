@@ -1,9 +1,12 @@
 // Where the card of something on the map goes.
+import { clamp } from '../model/maths.js';
 
 const NEAR = 4; // between a portrait and its card
 const GAP = 10; // between a thing and its card
 const EDGE = 6;
 const NARROW = 560; // on a screen no wider than this a card hides most of the map
+
+const fit = (v, room) => clamp(v, EDGE, room - EDGE); // `room` is what the card leaves of the screen
 
 /**
  * The top left corner for a card of `size` next to `mark` {x, y, r}: above it, below it or at its
@@ -13,17 +16,16 @@ const NARROW = 560; // on a screen no wider than this a card hides most of the m
 export function placeCard({ x, y, r }, [w, h], camera, top) {
   const { width, height, inset, box } = camera;
   if (x < 0 || x > width || y < top || y > height) return null;
-  const within = (v, low, high) => Math.max(low, Math.min(v, Math.max(low, high)));
-  const across = within(x - w / 2, EDGE, width - w - EDGE);
+  const across = clamp(x - w / 2, EDGE, width - w - EDGE);
   const [ceiling, floor] = [top + EDGE, height - Math.min(inset.bottom, height / 3)];
   const foot = camera.toScreen(box.x0, box.y0)[1] + GAP;
-  if (width < NARROW && foot > y + r && foot + h <= floor) return [within((width - w) / 2, EDGE, width - w - EDGE), foot];
+  if (width < NARROW && foot > y + r && foot + h <= floor) return [clamp((width - w) / 2, EDGE, width - w - EDGE), foot];
   const above = y - r - GAP - h;
   if (above >= ceiling) return [across, above];
   const below = y + r + GAP;
   if (below + h <= floor) return [across, below];
   // Where it covers neither the thing nor, if that can be helped, the replay box.
-  const down = within(y - h / 2, ceiling, Math.min(floor, height - EDGE) - h);
+  const down = clamp(y - h / 2, ceiling, Math.min(floor, height - EDGE) - h);
   const right = x + r + GAP;
   if (right + w <= width - EDGE) return [right, down];
   const left = x - r - GAP - w;
@@ -33,11 +35,15 @@ export function placeCard({ x, y, r }, [w, h], camera, top) {
 
 /** The same for the card of a small thing on the scoreboard: under it, above it or at its side. */
 export function besideSlot({ left, right, top, bottom }, [w, h], [width, height]) {
-  const within = (v, room) => Math.max(EDGE, Math.min(v, room - EDGE));
-  const across = within((left + right - w) / 2, width - w);
+  const across = fit((left + right - w) / 2, width - w);
   if (bottom + NEAR + h <= height - EDGE) return [across, bottom + NEAR];
   if (top - NEAR - h >= EDGE) return [across, top - NEAR - h];
-  return [right + NEAR + w <= width - EDGE ? right + NEAR : Math.max(EDGE, left - NEAR - w), within(top, height - h)];
+  return [right + NEAR + w <= width - EDGE ? right + NEAR : Math.max(EDGE, left - NEAR - w), fit(top, height - h)];
+}
+
+/** The same for what a button does: on the side of it that is nearer the middle of the screen. */
+export function besideTool({ left, right, top, bottom }, [w, h], [width, height]) {
+  return [fit((left + right - w) / 2, width - w), top + bottom > height ? top - NEAR - h : bottom + NEAR];
 }
 
 /**
@@ -46,7 +52,6 @@ export function besideSlot({ left, right, top, bottom }, [w, h], [width, height]
  * edges of the screen, and it goes beside them.
  */
 export function besidePortrait({ left, right, top, bottom }, [w, h], [width, height], sideways) {
-  const within = (v, room) => Math.max(EDGE, Math.min(v, room - EDGE));
-  if (!sideways) return [within((left + right - w) / 2, width - w), bottom + NEAR];
-  return [left < width / 2 ? right + NEAR : left - NEAR - w, within(top, height - h)];
+  if (!sideways) return [fit((left + right - w) / 2, width - w), bottom + NEAR];
+  return [left < width / 2 ? right + NEAR : left - NEAR - w, fit(top, height - h)];
 }

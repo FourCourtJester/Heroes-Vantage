@@ -32,7 +32,7 @@ export function guardsOf(types) {
 }
 
 /** What kind of camp it is: as the game called it, or else by who guards it. */
-export const campKind = ({ kind, boss, guards = [] }) =>
+const campKind = ({ kind, boss, guards = [] }) =>
   kind ?? (boss ? 'camp.boss' : guards.map((g) => KEPT_BY[g.name]).find(Boolean) ?? 'xp.camps');
 
 // How long an ability can still be asked about, once its card is up.
@@ -44,6 +44,7 @@ const gone = (thing, loop) => thing.died !== null && thing.died <= loop;
  * The card of a structure, a camp, an objective or an ability somebody used, or null when it is
  * not there at `loop`:
  *   title   the key of its name
+ *   owner   the index of the player who summoned it, whose hero names it instead
  *   team    whose it is, or null
  *   health  {left, max}, where that is known
  *   lines   [{key, at?, wait?, team?, count?}], `at` and `wait` both in loops
@@ -56,7 +57,9 @@ export function aboutAt(model, thing, loop) {
   if (thing.born > loop) return null;
   if (thing.captures) return aboutCamp(model, thing, loop);
   if (!thing.path) return aboutStructure(model, thing, loop);
-  return gone(thing, loop) ? null : aboutObjective(model, thing, loop);
+  if (gone(thing, loop)) return null;
+  if (thing.player !== undefined) return { title: null, owner: thing.player, team: thing.team, health: null, lines: [], texts: [] };
+  return aboutObjective(model, thing, loop);
 }
 
 function aboutCast({ players, teams }, { by: [player], ability, heroic, loop: from }, loop) {

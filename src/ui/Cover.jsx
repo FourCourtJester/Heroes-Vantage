@@ -11,7 +11,7 @@ export default function Cover({ status }) {
   const part = progress?.stages ? progress.stage / progress.stages : 1;
   return (
     <div id="cover" className={`night fixed inset-0 z-1 flex flex-col items-center justify-end transition-opacity duration-500 ease-[ease] ${lifting ? 'pointer-events-none opacity-0' : ''}`}>
-      {painting && <img key={painting.image.src} src={painting.image.src} alt="" className="absolute inset-0 size-full animate-appear object-cover" />}
+      {painting && <img key={painting.src} src={painting.src} alt="" className="absolute inset-0 size-full animate-appear object-cover" />}
       <div className="relative grid w-full justify-items-center gap-1.5 bg-[linear-gradient(transparent,rgb(11_9_26/0.9)_70%)] px-6 pt-[90px] pb-[clamp(20px,6vh,56px)] text-center">
         <strong className="font-head text-[clamp(34px,6vw,72px)]/none font-bold text-balance uppercase [text-shadow:0_2px_12px_#000]">{mapName(map)}</strong>
         <p role="status" className="min-h-[1.45em] text-[17px] tabular-nums">{status}</p>

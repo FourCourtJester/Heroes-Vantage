@@ -2,6 +2,7 @@
 // and Nova and Zeratul slip out of it when left in peace. Both come from the players' orders.
 // Stealth that is an ability (Valeera's, for one) is left out: the replay does not name it.
 import { LOOPS_PER_SECOND, STEP } from './constants.js';
+import { clamp, dist } from './maths.js';
 import { latest, recent, trackAt } from './moment.js';
 
 const EASE = 8; // loops over which a hero shimmers in or out
@@ -62,7 +63,7 @@ export function spottedAt({ spotted = [] }, loop) {
 export function cloakAt({ cloak }, loop) {
   if (!cloak) return 0;
   const calm = loop - (latest(cloak.loud, loop)?.loop ?? -Infinity);
-  return Math.max(0, Math.min(1, (calm - latest(cloak.quiet, loop).wait) / EASE));
+  return clamp((calm - latest(cloak.quiet, loop).wait) / EASE);
 }
 
 /** What stealth leaves of a hero, 0 to 1, for an enemy or for everyone else. */
@@ -75,5 +76,5 @@ export function veil(body, loop, enemy) {
 
 function still(track, loop) {
   const [now, then] = [trackAt(track, STEP, loop), trackAt(track, STEP, loop - STILL)];
-  return !!now && !!then && Math.hypot(now.x - then.x, now.y - then.y) < 0.2;
+  return !!now && !!then && dist(now, then) < 0.2;
 }

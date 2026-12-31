@@ -2,29 +2,35 @@
 // Everything in it can be structured-cloned, so it travels from the worker as is.
 import { text } from '../decode/replay.js';
 import { BLUE, LOOPS_PER_SECOND, RED, STEP, TAG_SPAN, sideOf } from './constants.js';
-import { abilityOf, believed, heroicNumber, namesFor } from './abilities.js';
+import { believed, heroicNumber, namesFor } from './abilities.js';
 import { guardsOf } from './about.js';
 import { findFights } from './fights.js';
-import { findHeroic, spentTimes, takenHeroic } from './heroics.js';
+import { findHeroic, findKit, spentTimes, takenHeroic } from './heroics.js';
 import { followLanes, learnLanes } from './lanes.js';
+import { dist } from './maths.js';
 import { buildTrack, paceOf } from './movement.js';
 import { trail } from './misha.js';
+import { BASICS } from './cooldowns.js';
 import { deathAt, pathAt, trackAt } from './moment.js';
 import { TELLING, readObjectives, stats, waiting } from './objectives.js';
 import { coreHealth, coresTally } from './shots.js';
 import { sieges } from './siege.js';
 import { findStealth } from './stealth.js';
 import { readOrders } from './orders.js';
+import { quickenings } from './quicken.js';
 import { makeRouter } from './router.js';
 import { pairShafts, shaftEnd } from './shafts.js';
+import { addTimers } from './respawn.js';
 import { readTotals, settleKills } from './score.js';
 import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
 import { announce, campName } from './story.js';
-import { MISHA, VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind } from './units.js';
+import { MISHA, VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind, summonSize } from './units.js';
 import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
 import { nearestOpen, readWalls } from './walls.js';
 import { findDrinks } from './wells.js';
+
+const QUESTS = { WitchDoctorPlagueofToadsPandemicTalentCompletion: 'WitchDoctorPandemic' };
 
 const tagOf = (e) => e.m_unitTagIndex * TAG_SPAN + e.m_unitTagRecycle;
 
@@ -45,7 +51,7 @@ export function buildModel(replay, onProgress = () => {}, ground = null, abiliti
   return assemble(replay, ctx, input, ground && ctx.size && readWalls(ground.bytes, ctx.size), abilities);
 }
 
-export function readTracker(replay) {
+function readTracker(replay) {
   const roster = replay.details.m_playerList;
   const ctx = {
     size: null,
@@ -87,6 +93,7 @@ export function readTracker(replay) {
           heroes: [],
           deaths: [],
           talents: [],
+          quests: [],
           globes: [],
         };
         ctx.players.push(player);
@@ -132,6 +139,12 @@ export function readTracker(replay) {
       }
       case 'SStatGameEvent':
         gameStat(ctx, e);
+        break;
+      case 'SUpgradeEvent':
+        // Of all quests the game notes only this one as done.
+        if (String(e.m_upgradeTypeName) in QUESTS) {
+          ctx.byId.get(e.m_playerId)?.quests.push({ loop: e.loop, name: QUESTS[e.m_upgradeTypeName] });
+        }
         break;
       case 'SScoreResultEvent':
         ctx.score = e;
@@ -186,7 +199,7 @@ function unitBorn(ctx, e, teamOf) {
   ctx.alive.set(e.m_unitTagIndex, unit);
   // Units nobody will draw are kept only so that a reused index is not misread.
   const telling = TELLING.test(type);
-  if (hero || structure || drawn || telling || isVehicle(type) || (player && type === MISHA)) ctx.units.set(tagOf(e), unit);
+  if (hero || structure || drawn || telling || isVehicle(type) || (player && (type === MISHA || summonSize(type)))) ctx.units.set(tagOf(e), unit);
   if (telling) ctx.telling.push(unit);
   if (hero) player.heroes.push(unit);
   if (player && type.startsWith('Hero')) player.heroId ??= heroId(type);
@@ -237,7 +250,7 @@ function gameStat(ctx, e) {
 }
 
 /** Which of a player's hero units is the one on the map, and when. */
-export function bodiesOf(player) {
+function bodiesOf(player) {
   const vikings = player.heroes.filter((u) => u.type in VIKINGS);
   if (vikings.length) {
     return Object.keys(VIKINGS)
@@ -283,14 +296,14 @@ export function carryGall(players) {
   for (const gall of players.filter((p) => p.heroId === 'Gall')) {
     const cho = players.find((p) => p.heroId === 'Cho' && p.team === gall.team);
     if (!cho) continue;
-    const { fixes, track, rides } = cho.bodies[0];
-    Object.assign(gall.bodies[0], { fixes, track, rides });
+    const { fixes, track, rides, homes, hearths } = cho.bodies[0];
+    Object.assign(gall.bodies[0], { fixes, track, rides, homes, hearths });
   }
 }
 
 const whole = (unit) => ({ unit, from: unit.born, to: Infinity });
 
-export function anchorsOf(body, deaths, extra = []) {
+function anchorsOf(body, deaths, extra = []) {
   const anchors = [...extra];
   body.parts.forEach(({ unit, from, to }, n) => {
     for (let i = 0; i < unit.points.length; i += 3) {
@@ -344,6 +357,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
       team: p.team,
       ai: p.ai,
       worth: WORTH[p.heroId] ?? 1,
+      quests: p.quests, // the finished ones the game took note of
       talents: p.talents, // in the order they were picked, one for every tier
       deaths: p.deaths,
       globes: counted ? p.globes : null,
@@ -361,6 +375,8 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
           fixes: Float32Array.from(anchors.flatMap((a) => [a.loop, a.x, a.y])),
           track: new Float32Array(0), // these two are filled in once the ground is known
           rides: [],
+          homes: [],
+          hearths: [],
         };
         heroes.push({ player: index, body: n, parts: body.parts });
         walkers.push({ out, aboard, anchors, commands, deaths, hall: ctx.halls[p.team] });
@@ -437,8 +453,8 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const route = makeRouter(inferTerrain(model), walls);
   const shafts = pairShafts(ctx.ladders);
   for (const { out, aboard, ...hero } of walkers) {
-    const { track, rides } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
-    Object.assign(out, { track, rides: without(rides, aboard) });
+    const { track, rides, homes, hearths } = buildTrack({ ...hero, pace: paceOf(hero), route, walls, shafts, gates: model.gates }, loops);
+    Object.assign(out, { track, homes, hearths, rides: without(rides, aboard) });
     for (const stint of aboard) stint.track = track;
   }
   carryGall(playersOut);
@@ -454,6 +470,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
   const known = namesFor(abilities, [replay.version?.m_build, replay.build]);
   const names = ctx.players.map((p) => believed(known[p.heroId], input.get(p)));
+  units.push(...summons(all, ctx.players));
   units.push(...mishas(all, { players: ctx.players, playersOut, input, walls, loops }));
   units.sort((a, b) => a.born - b.born);
   const heroics = ctx.players.map((p, i) => {
@@ -468,10 +485,14 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   })));
   Object.assign(model, { casts, threats, abilities: used(casts) });
   for (const [i, { talents }] of ctx.players.entries()) {
+    const own = casts.filter((c) => c.by[0] === i);
+    const takedowns = playersOut.flatMap((p) => p.deaths).filter((d) => d.killers.includes(i)).map((d) => d.loop);
+    const sooner = quickenings(own, talents, takedowns.sort((a, b) => a - b), (id) => id in BASICS && !abilities.talents[id]);
+    playersOut[i].kit = findKit(own, talents, abilities.talents, sooner);
     const taken = takenHeroic(talents);
     if (!taken) continue;
-    const uses = casts.filter((c) => c.by[0] === i && (c.heroic || c.again));
-    playersOut[i].heroic = { ...taken, spent: heroics[i] === null ? null : spentTimes(taken, talents, uses) };
+    const uses = own.filter((c) => c.heroic || c.again);
+    playersOut[i].heroic = { ...taken, spent: heroics[i] === null ? null : spentTimes(taken, talents, uses, sooner(taken.name)) };
   }
   const stealth = findStealth(heroes, ctx.players.map((p, i) => ({
     team: p.team, heroId: p.heroId, bodies: playersOut[i].bodies.length, commands: input.get(p), talents: p.talents,
@@ -506,6 +527,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
   model.events = announce(model, events, ctx.records);
   const over = model.events.find((e) => e.type === 'core')?.loop ?? loops;
   model.over = over;
+  addTimers(model, replay.build);
   model.spans = spans.filter((s) => s.from < over).map((s) => ({ ...s, to: Math.min(s.to, over) }));
   // The spots worth going to while something is on there: [{x, y, from, to, team}].
   model.awake = model.spans.flatMap((s) => (s.places ?? []).map((p) => ({ ...p, from: s.from })));
@@ -522,6 +544,18 @@ function told(c, player, chase) {
   }
   if (c.kind === 'follow' && c.foe) return { does: 'join', at: chase(c) };
   return { does: ['aim', 'cast'].includes(c.kind) ? null : 'leave' };
+}
+
+/** What heroes called to their side, as units to draw. */
+function summons(all, players) {
+  return all.flatMap((u) => {
+    const size = u.player && u.type !== MISHA && summonSize(u.type);
+    if (!size) return [];
+    return [{
+      kind: 'summon', label: '', size, player: players.indexOf(u.player), team: u.team, born: u.born, died: u.died, owners: [],
+      reach: size > 1 ? reachOf(u.type) : 0, plain: false, path: u.points, ridden: [],
+    }];
+  });
 }
 
 /** Every life of Rexxar's bear, as units to draw. */
@@ -548,7 +582,7 @@ function mishas(all, { players, playersOut, input, walls, loops }) {
       open: walls ? (x, y) => nearestOpen(walls, x, y, 6) ?? { x, y } : undefined,
     });
     return [{
-      kind: 'misha', label: '', team: u.team, born: u.born, died: u.died, owners: [],
+      kind: 'misha', label: '', player: i, team: u.team, born: u.born, died: u.died, owners: [],
       reach: reachOf(u.type), plain: false, path, ridden: [],
     }];
   });
@@ -576,13 +610,13 @@ function besideMisha(all, player, commands) {
  * seconds. Zero if they had just been told to use what stands there.
  */
 function howNear({ bodies }, commands, loop, spot) {
-  const told = (c) => c.unit && c.loop <= loop && c.loop > loop - 12 * LOOPS_PER_SECOND && Math.hypot(c.x - spot.x, c.y - spot.y) < 1;
+  const told = (c) => c.unit && c.loop <= loop && c.loop > loop - 12 * LOOPS_PER_SECOND && dist(c, spot) < 1;
   if (commands.some(told)) return 0;
   return Math.min(...bodies.map(({ deaths, track }) => {
     let sum = 0;
     for (let s = 0; s < 4; s++) {
       const at = deathAt(deaths, loop - s * LOOPS_PER_SECOND) ? null : trackAt(track, STEP, loop - s * LOOPS_PER_SECOND);
-      sum += at ? Math.hypot(at.x - spot.x, at.y - spot.y) : Infinity;
+      sum += at ? dist(at, spot) : Infinity;
     }
     return sum / 4;
   }));

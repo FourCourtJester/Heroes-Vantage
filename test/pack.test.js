@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { useful, wanted } from '../src/pack.js';
 import { Catalog, wantedArt } from '../tools/extract/catalog.mjs';
+import { readGoals, readLayout } from '../tools/extract/goals.mjs';
 import { readImage, writePng } from '../tools/extract/image.mjs';
 import { idAmong, placeMinimap, readBushes, readGround, readMap } from '../tools/extract/maps.mjs';
 import { publish } from '../tools/extract/site.mjs';
@@ -170,6 +171,8 @@ test('only what the viewer shows is kept of a pack', () => {
   assert.ok(!kept.includes(undefined) && !kept.includes(null));
   const fonts = { text: 'fonts/a.otf', head: 'fonts/b.otf' };
   assert.deepEqual(useful({ ...PACK, fonts }), [...kept, 'fonts/a.otf', 'fonts/b.otf']); // PACK is from before there were any
+  const more = useful({ ...PACK, logo: 'art/logo.png', maps: { ...PACK.maps, x: { title: 'X', goals: ['art/1.png', null, 'art/3.png'] } } });
+  assert.deepEqual(more.filter((file) => !kept.includes(file)).sort(), ['art/1.png', 'art/3.png', 'art/logo.png']);
 });
 
 test('Misha shows her own face, and only in a match with Rexxar', () => {
@@ -182,12 +185,40 @@ test('Misha shows her own face, and only in a match with Rexxar', () => {
   assert.equal(inMatch({ ...pack, units: { RexxarMisha: { icon: 'focus.png' } } }, 'Rexxar'), null);
 });
 
+test('the pictures of a loading screen go with its three texts', async () => {
+  const frame = (n, icon) => `<Frame type="Frame" name="MapObjective${n}"><Frame type="Image" name="Icon"><Texture val="${icon}"/></Frame>
+    <Frame type="Label" name="Title"><Text val="@UI/MapLoadingScreen/Garden/Title${n}"/></Frame></Frame>`;
+  const layout = `<Desc>${frame(1, '@UI/Seeds')}${frame(3, 'Assets\\Textures\\terror.dds')}</Desc>`;
+  assert.deepEqual(readLayout(layout), { name: 'Garden', pictures: ['@UI/Seeds', null, 'Assets\\Textures\\terror.dds'] });
+  const files = {
+    'mods/a/gamedata/assets.txt': 'UI/Other=x.dds\r\nUI/Seeds=Assets\\Textures\\seeds.dds\r\n',
+    'mods/a/ui/loadinggardenofterror.stormlayout': layout,
+    'mods/a/ui/loadingempty.stormlayout': '<Desc/>',
+    'mods/a/textures/storm_ui_loadscreen_warhead_icon_1.dds': '',
+    'mods/a/textures/storm_ui_loadscreen_warhead_icon_2.dds': '',
+  };
+  const goals = await readGoals({ list: (like) => Object.keys(files).filter((path) => like.test(path)), read: async (path) => Buffer.from(files[path]) });
+  const garden = ['Assets\\Textures\\seeds.dds', null, 'Assets\\Textures\\terror.dds'];
+  assert.deepEqual(goals('GardenOfTerror'), garden);
+  assert.deepEqual(goals(undefined, 'Garden'), garden); // by whose texts they are
+  assert.deepEqual(goals('Warhead Junction'), ['icon_1', 'icon_2'].map((end) => `mods/a/textures/storm_ui_loadscreen_warhead_${end}.dds`).concat(null));
+  assert.equal(goals('Empty', 'Nowhere'), null);
+});
+
 test('the site gets the part of a pack it shows, under names that fit', async () => {
   const pack = mkdtempSync(join(tmpdir(), 'pack-'));
   const out = join(pack, 'site');
   const asked = {};
+  const cut = {};
+  const alpha = [0, 0, 0, 0, 9, 200, 0, 90, 0]; // three by three, with a faint middle
   const sharp = (from) => {
-    const image = { resize: (how) => ((asked[from] = how.width), image), webp: () => image, toBuffer: async () => Buffer.from(`small ${from}`) };
+    const image = {
+      ensureAlpha: () => image,
+      extractChannel: () => image,
+      raw: () => ({ toBuffer: async () => ({ data: alpha, info: { width: 3, height: 3 } }) }),
+      extract: (where) => ((cut[from] = where), image),
+      resize: (how) => ((asked[from] = how.width), image), webp: () => image, toBuffer: async () => Buffer.from(`small ${from}`),
+    };
     return image;
   };
   const put = (file, text) => {
@@ -201,26 +232,27 @@ test('the site gets the part of a pack it shows, under names that fit', async ()
       heroes: { A: { portrait: put('art/a.png', 'a'), draft: put('art/draft.png', 'draft'), talents: [['T', 1, 1]], abilities: [{ id: 'Q', icon: 'art/t.png' }, { id: 'W', icon: 'art/gone.png' }] } },
       units: { Minion: { icon: put('art/minion.png', 'minion') } },
       maps: {
-        one: { title: 'One. A map', size: { w: 1, h: 1 }, minimap: { file: put('maps/one/minimap.png', 'mini'), left: 2 }, ground: put('maps/one/ground.bin', 'walls'), preview: put('maps/one/preview.png', 'p'), loading: put('art/one.png', 'one') },
+        one: { title: 'One. A map', size: { w: 1, h: 1 }, minimap: { file: put('maps/one/minimap.png', 'mini'), left: 2 }, ground: put('maps/one/ground.bin', 'walls'), preview: put('maps/one/preview.png', 'p'), loading: put('art/one.png', 'one'), goals: [put('art/1.png', '1'), null, 'art/gone.png'] },
         two: { title: 'Two', minimap: { file: 'maps/two/minimap.png', left: 2 } },
       },
-      mapFiles: { abc: 'one' }, titles: { one: 'one' }, fonts: { text: put('fonts/m.otf', 'letters') },
+      mapFiles: { abc: 'one' }, titles: { one: 'one' }, fonts: { text: put('fonts/m.otf', 'letters') }, logo: put('art/logo.png', 'logo'),
     };
     put('manifest.json', JSON.stringify(manifest));
     put('site/old.webp', 'from the last time');
-    assert.equal((await publish({ pack, out, sharp })).files, 6);
+    assert.equal((await publish({ pack, out, sharp })).files, 8);
     const site = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
     assert.deepEqual(site, {
       version: 1, build: 5, talents: { T: 'art/t.webp' },
       heroes: { A: { portrait: 'art/a.webp', talents: [['T', 1, 1]], abilities: [{ id: 'Q', icon: 'art/t.webp' }] } },
       units: {},
-      maps: { one: { title: 'One. A map', size: { w: 1, h: 1 }, minimap: { file: 'maps/one/minimap.webp', left: 2 }, ground: 'maps/one/ground.bin', loading: 'art/one.webp' }, two: { title: 'Two' } },
-      mapFiles: { abc: 'one' }, titles: { one: 'one' }, fonts: { text: 'fonts/m.otf' },
+      maps: { one: { title: 'One. A map', size: { w: 1, h: 1 }, minimap: { file: 'maps/one/minimap.webp', left: 2 }, ground: 'maps/one/ground.bin', loading: 'art/one.webp', goals: ['art/1.webp', null, null] }, two: { title: 'Two' } },
+      mapFiles: { abc: 'one' }, titles: { one: 'one' }, fonts: { text: 'fonts/m.otf' }, logo: 'art/logo.webp',
     });
     assert.deepEqual(asked, { one: 1600 }); // only the painting
+    assert.deepEqual(Object.values(cut), [{ left: 1, top: 1, width: 2, height: 2 }]); // only what goes beside a text
     assert.equal(readFileSync(join(out, 'art/one.webp'), 'utf8'), 'small one');
     assert.equal(readFileSync(join(out, 'maps/one/ground.bin'), 'utf8'), 'walls');
-    assert.deepEqual(readdirSync(join(out, 'art')).sort(), ['a.webp', 'one.webp', 't.webp']);
+    assert.deepEqual(readdirSync(join(out, 'art')).sort(), ['1.webp', 'a.webp', 'logo.webp', 'one.webp', 't.webp']);
     assert.ok(!existsSync(join(out, 'old.webp')));
     put('manifest.json', JSON.stringify({ version: 1, heroes: {}, units: {}, maps: {} }));
     await assert.rejects(publish({ pack, out, sharp }), /no pictures/);

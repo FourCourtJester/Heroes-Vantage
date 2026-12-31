@@ -1,15 +1,17 @@
 // Draws one instant of the match onto the canvas.
 import { aboutAt, coreAt } from '../model/about.js';
 import { HERO_WARNING, LOOPS_PER_SECOND } from '../model/constants.js';
+import { clamp } from '../model/maths.js';
 import {
-  campUp, doom, heroesAt, nextDeath, pathAt, recent, ridingAt, teamAt, trackAt, warning,
+  campUp, doom, during, heroesAt, nextDeath, pathAt, recent, teamAt, trackAt, warning,
 } from '../model/moment.js';
 import { clarity, eyesAt } from '../model/sight.js';
 import { siegeAt } from '../model/siege.js';
 import { spottedAt, veil } from '../model/stealth.js';
+import { backdropOf } from './backdrop.js';
 import { nudges, placeLabels } from './crowd.js';
 import { PATHS } from './emblems.js';
-import { HEROIC, OMEN, burst, crosshair, nova, omen, streak } from './effects.js';
+import { HEROIC, OMEN, TAU, burst, circle, crosshair, nova, omen, streak } from './effects.js';
 import { abilityKey, abilityName, heroName, t } from '../text.js';
 import { Fog } from './fog.js';
 import { heroHue, monograms } from './monogram.js';
@@ -20,7 +22,6 @@ const TEAM_DEEP = ['#123a75', '#6d1626'];
 const GOLD = '#f3c65a';
 const VOID = 'rgb(11, 9, 26)';
 const FONT = '"Heroes Metronic", "Saira Condensed", sans-serif';
-const TAU = Math.PI * 2;
 const FIGHT_RATE = 4; // played faster than this, single abilities are only noise
 const CAST_LOOPS = 10;
 const HEROIC_LOOPS = 26;
@@ -31,6 +32,7 @@ const CROWD_LOOPS = 2; // between the moments a marker's place in a crowd is ave
 const AIM_UNITS = 12; // a streak shows a direction, so a far-off cursor need not be reached
 const GHOST = 0.4; // how strongly the picked hero still shows where the fog hides them
 const HEART = { hurt: '#ffcf5c', critical: '#ff6a2b' }; // what glows inside a damaged core
+const SUMMON = { 1: [0.6, 2.6, 8], 2: [1.05, 4.6, 14], 3: [1.7, 7.5, 21] }; // how wide a summoned unit is, see size()
 const SMALL = { minion: true, undead: true, catapult: true, merc: true };
 const colour = (team) => (team === null ? GOLD : TEAM[team]);
 
@@ -49,23 +51,18 @@ export class MapView {
     this.widths = new Map();
   }
 
-  show(model, ground, art) {
+  /** `ground` is only there, painted by the worker, when `art` has no picture of it. */
+  show(model, art, ground) {
     this.model = model;
     this.picked = null;
-    this.ground = document.createElement('canvas');
-    this.ground.width = ground.width;
-    this.ground.height = ground.height;
-    this.ground.getContext('2d').putImageData(new ImageData(ground.pixels, ground.width, ground.height), 0, 0);
-    this.scale = ground.scale; // dots to a map cell
-    this.corner = [0, model.size.h];
+    const { image, scale, left, top } = art?.ground ?? { image: canvasOf(ground), scale: ground.scale, left: 0, top: model.size.h };
+    this.ground = image;
+    this.backdrop = backdropOf(art?.painting, VOID);
+    this.scale = scale; // dots to a map cell
+    this.corner = [left, top];
     this.faces = art?.players.map((p) => p.bodies) ?? null;
     this.misha = art?.misha ?? null;
     this.art = art;
-    if (art?.ground) {
-      this.ground = art.ground.image;
-      this.scale = art.ground.scale;
-      this.corner = [art.ground.left, art.ground.top];
-    }
     // An objective that opens somewhere is worth a ring there too.
     const opened = model.spans.filter((s) => s.x !== undefined).map((s) => ({ ...s, loop: s.from }));
     this.news = [...model.events, ...opened].sort((a, b) => a.loop - b.loop);
@@ -88,6 +85,7 @@ export class MapView {
     ctx.fillRect(0, 0, camera.width, camera.height);
     ctx.lineJoin = 'round';
     ctx.imageSmoothingQuality = 'high';
+    if (this.backdrop) fill(ctx, this.backdrop, camera.width, camera.height);
     const [left, top] = camera.toScreen(...this.corner);
     const k = camera.zoom / this.scale;
     ctx.drawImage(this.ground, left, top, this.ground.width * k, this.ground.height * k);
@@ -99,6 +97,7 @@ export class MapView {
     this.eyes = this.side === null ? null : eyesAt(model, this.side, loop);
     if (this.eyes) this.fog.draw(ctx, camera, this.eyes, model.walls);
     this.troops(loop);
+    this.summons(loop);
     this.pings(loop);
     this.halo(this.markOf(asked));
     this.place(loop);
@@ -132,7 +131,7 @@ export class MapView {
 
   /** Screen size for something `units` wide on the map, kept within a readable range. */
   size(units, min, max) {
-    return Math.max(min, Math.min(max, units * this.camera.zoom));
+    return clamp(units * this.camera.zoom, min, max);
   }
 
   sites(loop) {
@@ -151,15 +150,13 @@ export class MapView {
       if (model.awake.some((p) => p.from <= loop && p.to > loop && Math.hypot(p.x - u.path[1], p.y - u.path[2]) < 1)) this.awake(x, y, r, loop);
       const size = u.kind === 'watch' ? r * 0.6 : r;
       this.marks.push({ x, y, r: size, thing: u });
-      ctx.beginPath();
-      ctx.arc(x, y, size, 0, TAU);
+      circle(ctx, x, y, size);
       ctx.fillStyle = team === null ? 'rgba(190, 170, 255, 0.10)' : `${TEAM[team]}30`;
       ctx.fill();
       ctx.lineWidth = 1.5;
       ctx.strokeStyle = c;
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, y, size * 0.72, 0, TAU);
+      circle(ctx, x, y, size * 0.72);
       ctx.setLineDash([size * 0.28, size * 0.285]);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -179,8 +176,7 @@ export class MapView {
       this.marks.push({ x, y, r, thing: u });
       if (open) this.awake(x, y, r, loop);
       ctx.globalAlpha = open ? 1 : 0.5;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, TAU);
+      circle(ctx, x, y, r);
       ctx.fillStyle = open ? '#4a3510' : '#1b1730';
       ctx.fill();
       ctx.lineWidth = 1.8;
@@ -202,8 +198,7 @@ export class MapView {
     glow.addColorStop(0, `rgba(255, 214, 110, ${0.4 + 0.2 * beat})`);
     glow.addColorStop(1, 'rgba(255, 214, 110, 0)');
     ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.7, 0, TAU);
+    circle(ctx, x, y, r * 1.7);
     ctx.fill();
   }
 
@@ -261,14 +256,12 @@ export class MapView {
         this.dying(s.died, loop, 3, x, y, r);
       } else if (s.kind === 'well') {
         const r = this.size(1.1, 3.4, 13);
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, TAU);
+        circle(ctx, x, y, r);
         ctx.lineWidth = 1.4;
         ctx.fillStyle = '#0c2b2e';
         ctx.fill();
         ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(x, y, r * 0.4, 0, TAU);
+        circle(ctx, x, y, r * 0.4);
         ctx.fillStyle = '#7ff0d8';
         ctx.fill();
       } else {
@@ -351,7 +344,7 @@ export class MapView {
     this.labels = []; // drawn last, clear of the heroes
     for (const u of model.units) {
       if (u.born > loop) break;
-      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || u.kind === 'misha' || (u.died !== null && u.died <= loop)) continue;
+      if (u.kind === 'site' || u.kind === 'watch' || u.kind === 'shaft' || u.kind === 'misha' || u.kind === 'summon' || (u.died !== null && u.died <= loop)) continue;
       const at = pathAt(u.path, loop);
       const [x, y] = camera.toScreen(at.x, at.y);
       if (x < -60 || y < -60 || x > camera.width + 60 || y > camera.height + 60) continue;
@@ -370,8 +363,7 @@ export class MapView {
           this.marks.push({ x, y, r, thing: u });
           if (!last) ctx.fillStyle = '#f4efff';
         }
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, TAU);
+        circle(ctx, x, y, r);
         ctx.fill();
         ctx.stroke();
       } else if (u.kind === 'catapult' || u.kind === 'merc') {
@@ -390,7 +382,7 @@ export class MapView {
         }
       } else {
         // Wide enough to show round the marker of the hero riding it.
-        const r = this.size(2.9, 14, 34) * (ridingAt(u.ridden, loop) ? 1.6 : 1);
+        const r = this.size(2.9, 14, 34) * (during(u.ridden, loop) ? 1.6 : 1);
         this.marks.push({ x, y, r, thing: u, edge: EDGES.titan });
         EDGES.titan(ctx, x, y, r);
         ctx.fillStyle = team === null ? '#4a3510' : TEAM_DEEP[team];
@@ -425,14 +417,37 @@ export class MapView {
       if (e.type === 'kill' && this.sees(1 - e.team, e.x, e.y) < 0.5) continue;
       const [x, y] = camera.toScreen(e.x, e.y);
       const reach = e.type === 'kill' ? 26 : 54;
-      ctx.beginPath();
-      ctx.arc(x, y, 8 + reach * (1 - (1 - age) ** 2), 0, TAU);
+      circle(ctx, x, y, 8 + reach * (1 - (1 - age) ** 2));
       ctx.globalAlpha = (1 - age) * 0.9;
       ctx.strokeStyle = colour(e.team);
       ctx.lineWidth = 3 * (1 - age) + 0.5;
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
+  }
+
+  /** What the heroes summoned: plain hexagons in the colour of their side. */
+  summons(loop) {
+    const { ctx, camera, model } = this;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
+    for (const u of model.units) {
+      if (u.born > loop) break;
+      if (u.kind !== 'summon' || (u.died !== null && u.died <= loop)) continue;
+      const at = pathAt(u.path, loop);
+      const [x, y] = camera.toScreen(at.x, at.y);
+      if (x < -20 || y < -20 || x > camera.width + 20 || y > camera.height + 20) continue;
+      const clear = this.sees(u.team, at.x, at.y);
+      if (!clear) continue;
+      const r = this.size(...SUMMON[u.size]);
+      this.marks.push({ x, y, r, thing: u, edge: EDGES.hero });
+      ctx.globalAlpha = clear;
+      ctx.fillStyle = doom(u.died, loop, warning(0.5, this.rate)) > 0 ? OMEN : TEAM[u.team];
+      polygon(ctx, x, y, r, 6, 0);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** Misha, moved over a little where a hero's marker would hide her. */
@@ -456,6 +471,7 @@ export class MapView {
       ctx.globalAlpha = clear;
       ctx.strokeStyle = 'rgba(8, 6, 20, 0.85)';
       ctx.fillStyle = doom(u.died, loop, warning(0.5, this.rate)) > 0 ? OMEN : colour(u.team);
+      this.marks.push({ x: x + dx, y: y + dy, r: r * 1.1, thing: u, edge: EDGES.hero });
       if (this.misha) portrait(ctx, this.misha, x + dx, y + dy, r);
       else bear(ctx, x + dx, y + dy, r);
     }
@@ -571,8 +587,7 @@ export class MapView {
       glow.addColorStop(0, `${HEROIC}b0`);
       glow.addColorStop(1, `${HEROIC}00`);
       ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(x, y, size * 1.6, 0, TAU);
+      circle(ctx, x, y, size * 1.6);
       ctx.fill();
     }
     badge(ctx, cast.heroic ? art?.heroic : art?.abilities[cast.ability], x, y, size, cast === asked ? '#fff' : cast.heroic ? HEROIC : TEAM[team], () => {
@@ -635,30 +650,17 @@ export class MapView {
     ctx.moveTo(h.sx, h.sy);
     ctx.lineTo(h.x0, h.y0);
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(h.x0, h.y0, Math.max(2, h.r * 0.13), 0, TAU);
+    circle(ctx, h.x0, h.y0, Math.max(2, h.r * 0.13));
     ctx.fill();
     ctx.globalAlpha = 1;
   }
 
+  /** The names of the great creatures. Heroes carry none: their faces tell who they are. */
   captions() {
-    const { ctx, camera } = this;
-    const names = [];
-    // In roster order, so that names do not change places as heroes cross.
-    const alive = this.heroes.filter((h) => !h.gone).sort((a, b) => a.player.index - b.player.index);
-    for (const h of alive) {
-      const always = h === this.over || h.body === this.picked;
-      if (!always && camera.zoom <= 8) continue;
-      const spots = [h.sy + h.r + 12, h.sy - h.r - 11];
-      const label = this.label(h.body.label ? t(h.body.label) : heroName(h.player), h.sx, spots, '#fff', 13);
-      Object.assign(label, { owner: h, always });
-      names.push(label);
-    }
-    const first = names.filter((n) => n.always);
-    const rest = names.filter((n) => !n.always);
-    const r = alive[0]?.r ?? 0;
-    for (const { label, y, alpha } of placeLabels([...first, ...this.labels, ...rest], alive, r)) {
-      ctx.globalAlpha = alpha * (label.owner?.clear ?? 1);
+    const { ctx } = this;
+    const alive = this.heroes.filter((h) => !h.gone);
+    for (const { label, y, alpha } of placeLabels(this.labels, alive, alive[0]?.r ?? 0)) {
+      ctx.globalAlpha = alpha;
       this.caption(label.text, label.x, y, label.fill, label.px);
     }
     ctx.globalAlpha = 1;
@@ -676,32 +678,28 @@ export class MapView {
   token(h, r, lit) {
     const { ctx } = this;
     const c = TEAM[h.player.team];
-    ctx.beginPath();
-    ctx.arc(h.sx, h.sy + r * 0.16, r * 1.1, 0, TAU);
+    hexagon(ctx, h.sx, h.sy + r * 0.16, r * 1.12);
     ctx.fillStyle = 'rgba(4, 2, 14, 0.55)';
     ctx.fill();
     const hue = heroHue(h.player.heroId ?? h.player.hero);
     const fill = ctx.createLinearGradient(0, h.sy - r, 0, h.sy + r);
     fill.addColorStop(0, `hsl(${hue} 34% 34%)`);
     fill.addColorStop(1, `hsl(${hue} 42% 13%)`);
-    ctx.beginPath();
-    ctx.arc(h.sx, h.sy, r, 0, TAU);
+    hexagon(ctx, h.sx, h.sy, r);
     ctx.fillStyle = fill;
     ctx.fill();
     const face = this.faces?.[h.player.index][h.player.bodies.indexOf(h.body)];
     if (face) {
       ctx.save();
       ctx.clip();
-      cover(ctx, face, h.sx, h.sy, r);
+      cover(ctx, face, h.sx, h.sy, r * 1.05);
       ctx.restore();
-      ctx.beginPath();
-      ctx.arc(h.sx, h.sy, r, 0, TAU);
+      hexagon(ctx, h.sx, h.sy, r);
     }
     ctx.lineWidth = Math.max(2.5, r * 0.18);
     ctx.strokeStyle = c;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(h.sx, h.sy, r * 1.1, 0, TAU);
+    hexagon(ctx, h.sx, h.sy, r * 1.12);
     ctx.lineWidth = lit ? 2.5 : 1;
     ctx.strokeStyle = lit ? '#fff' : 'rgba(6, 4, 18, 0.9)';
     ctx.stroke();
@@ -712,19 +710,24 @@ export class MapView {
       ctx.textBaseline = 'middle';
       ctx.fillText(h.body.label ? t(h.body.label).slice(0, 3) : this.names[h.player.index], h.sx, h.sy + r * 0.06, r * 1.7);
     }
-    if (h.riding) this.saddle(h.sx + r * 0.82, h.sy + r * 0.78, Math.max(6.5, r * 0.48), c);
+    if (h.hearthing || h.riding) this.badge(h.hearthing ? 'hearth' : 'mount', h.sx + r * 0.82, h.sy + r * 0.78, Math.max(6.5, r * 0.48), c);
   }
 
-  /** A horseshoe badge: this hero is mounted. */
-  saddle(x, y, r, c) {
+  /** A badge on a hero: a horseshoe while mounted, a house while their hearthstone takes them home. */
+  badge(kind, x, y, r, c) {
     const { ctx } = this;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
+    circle(ctx, x, y, r);
     ctx.fillStyle = '#120d24';
     ctx.fill();
     ctx.lineWidth = Math.max(1.2, r * 0.16);
     ctx.strokeStyle = c;
     ctx.stroke();
+    if (kind === 'hearth') {
+      ctx.fillStyle = ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 0.2;
+      emblem(ctx, 'hearth', x, y - r * 0.04, r * 0.66);
+      return;
+    }
     ctx.beginPath();
     ctx.moveTo(x - r * 0.34, y + r * 0.5);
     ctx.bezierCurveTo(x - r * 0.85, y - r * 0.75, x + r * 0.85, y - r * 0.75, x + r * 0.34, y + r * 0.5);
@@ -738,8 +741,7 @@ export class MapView {
   fallen(h, r) {
     const { ctx } = this;
     ctx.globalAlpha = (1 - h.gone) ** 0.8 * h.clear;
-    ctx.beginPath();
-    ctx.arc(h.sx, h.sy, r, 0, TAU);
+    hexagon(ctx, h.sx, h.sy, r);
     ctx.fillStyle = '#171327';
     ctx.fill();
     ctx.lineWidth = 2.5;
@@ -812,23 +814,26 @@ export class MapView {
   }
 }
 
-/** A round picture in a ring. */
 /** A round picture with a rim, or what `instead` draws where there is none. */
 function badge(ctx, image, x, y, r, colour, instead) {
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
+  circle(ctx, x, y, r);
   ctx.fillStyle = '#120d24';
   ctx.fill();
   ctx.clip();
   if (image) ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
   else instead();
   ctx.restore();
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
+  circle(ctx, x, y, r);
   ctx.lineWidth = Math.max(1.5, r * 0.16);
   ctx.strokeStyle = colour;
   ctx.stroke();
+}
+
+/** A picture over the whole screen, whatever its shape. */
+function fill(ctx, image, width, height) {
+  const k = Math.max(width / image.width, height / image.height);
+  ctx.drawImage(image, (width - image.width * k) / 2, (height - image.height * k) / 2, image.width * k, image.height * k);
 }
 
 const shapes = {};
@@ -854,6 +859,9 @@ function polygon(ctx, x, y, r, sides, turn) {
   ctx.closePath();
 }
 
+/** The outline of a hero: point up, and a little over `r` to its corners, as a circle that wide would cover more. */
+const hexagon = (ctx, x, y, r) => polygon(ctx, x, y, r * 1.1, 6, 0);
+
 /** How far to move something `r` wide at a spot for the markers of the living to leave it in sight. */
 function clearOfAll(heroes, x, y, r) {
   let [u, v] = [x, y];
@@ -870,20 +878,18 @@ function clearOfAll(heroes, x, y, r) {
   return [u - x, v - y];
 }
 
-/** A face in a ring of the colour now set to fill with. */
+/** A face in a hexagon of the colour now set to fill with. */
 function portrait(ctx, face, x, y, r) {
-  ctx.beginPath();
-  ctx.arc(x, y, r * 1.1, 0, TAU);
+  hexagon(ctx, x, y, r * 1.1);
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fill();
   ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, r * 0.9, 0, TAU);
+  hexagon(ctx, x, y, r * 0.9);
   ctx.fillStyle = '#140f26';
   ctx.fill();
   ctx.clip();
-  cover(ctx, face, x, y, r * 0.9);
+  cover(ctx, face, x, y, r);
   ctx.restore();
 }
 
@@ -962,6 +968,7 @@ const EDGES = {
   keep: (ctx, x, y, r) => battlement(ctx, x, y, r, 4),
   core: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, Math.PI / 6),
   titan: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, 0),
+  hero: (ctx, x, y, r) => polygon(ctx, x, y, r, 6, 0),
   pickup: (ctx, x, y, r) => polygon(ctx, x, y, r, 4, 0),
   skull: (ctx, x, y, r) => {
     // All white, over a dark body: what the shape leaves open stays to be seen.
@@ -973,6 +980,13 @@ const EDGES = {
   },
 };
 
+/** What the worker painted, on a canvas of its own. */
+function canvasOf({ width, height, pixels }) {
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+  return canvas;
+}
+
 /** Fills the circle with a picture, cutting off what sticks out of its longer sides. */
 function cover(ctx, image, x, y, r) {
   const k = (2 * r) / Math.min(image.width, image.height);
@@ -981,14 +995,12 @@ function cover(ctx, image, x, y, r) {
 
 function skull(ctx, x, y, r) {
   ctx.fillStyle = '#efeaff';
-  ctx.beginPath();
-  ctx.arc(x, y - r * 0.15, r * 0.85, 0, TAU);
+  circle(ctx, x, y - r * 0.15, r * 0.85);
   ctx.fill();
   ctx.fillRect(x - r * 0.45, y + r * 0.35, r * 0.9, r * 0.6);
   ctx.fillStyle = '#171327';
   for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(x + side * r * 0.36, y - r * 0.08, r * 0.24, 0, TAU);
+    circle(ctx, x + side * r * 0.36, y - r * 0.08, r * 0.24);
     ctx.fill();
   }
   ctx.fillRect(x - r * 0.06, y + r * 0.55, r * 0.12, r * 0.4);

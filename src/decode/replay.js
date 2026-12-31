@@ -5,7 +5,7 @@ import { BitPackedDecoder, VersionedDecoder } from './vendor/decoder.js';
 
 const HEADER_BUILD = 96477; // the header layout is the same in every build
 /** Newest build watched all the way through. Raise it after checking a newer replay. */
-const CHECKED_BUILD = 98348;
+const CHECKED_BUILD = 98858;
 
 export class ReplayError extends Error {
   /** @param key what to tell the viewer, as a key into the text tables */
@@ -56,7 +56,7 @@ export async function openReplay(buffer, loadJson) {
   );
   return {
     build,
-    untestedBuild: build > Math.max(CHECKED_BUILD, index.newest),
+    untestedBuild: build > Math.max(CHECKED_BUILD, index.newest) ? build : null,
     version: header.m_version,
     loops: header.m_elapsedGameLoops,
     details,

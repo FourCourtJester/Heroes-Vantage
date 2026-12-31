@@ -1,7 +1,7 @@
 // The Haunted Mines lie under the battleground, but on its map they are a second place beside
 // it, with nothing in between. Heroes come and go by shafts: a ladder at either end.
+import { dist } from './maths.js';
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const ENDS = { HoleLadderDown: 'top', HoleLadderUp: 'bottom' };
 const FASTEST = 8 / 16; // units a loop, more than any mount: no hero took the ladder at that
 

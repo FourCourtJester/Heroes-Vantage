@@ -4,6 +4,8 @@ Watch a Heroes of the Storm replay from above, in the browser, without the game.
 
 Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages, and Tab brings up the scoreboard. You can also watch through one team's fog of war. The replay is read on your own computer and is never uploaded.
 
+A link to a replay works too: paste it into the box, or anywhere on the page. Your browser fetches the file straight from the site that has it, so that site has to let other pages read its files. Files on GitHub can be read. Discord refuses, as many sites do: the page then says so and offers the file as a download, which you can drop in instead.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 20.19 or newer, or 22.12 or newer. Install the packages once, and again when an update brings new ones:
@@ -66,6 +68,8 @@ The script fills two folders. `pack/` holds everything it took and stays on your
 node tools/extract_assets.mjs --site-only
 ```
 
+To look for a picture in the game without making either folder again, add `--find` and a part of its name, such as `--find logo`. What it finds goes into `pack/found/`.
+
 The full folder looks like this:
 
 | Path | What it holds |
@@ -78,36 +82,39 @@ The full folder looks like this:
 
 To take other pictures into `pack/` as well, add part of their name, such as `--also homescreenbackground`.
 
-**To publish without them,** delete `public/pack/`, or only `public/pack/fonts/` for the typeface. The viewer then draws the ground from the match, shows heroes by their initials and sets its text in Saira. The first page of such a site offers viewers **Use the game's own pictures**, where they can choose a `pack/` folder of their own. What the viewer needs of it is kept in their browser and never uploaded.
+**To publish without them,** delete `public/pack/`, or only `public/pack/fonts/` for the typeface. The viewer then draws the ground from the match, shows heroes by their initials and sets its text in Saira.
 
 ## Controls
 
 | Action | Mouse or touch | Keyboard |
 | --- | --- | --- |
+| Open the menu, which pauses the match | Last button in the replay box | Esc, once nobody is picked out |
 | Play or pause | Play button | P or Space |
 | Skip back or forward 10 seconds | Click the timeline | B F or ← → |
 | Back to the start | Start of the timeline | Ctrl+E |
 | Slower or faster (0.5× to 16×) | Speed buttons | − + |
-| Hide or bring back the replay box | Last button in the box, or the tab on its upper edge | T |
+| Hide or bring back the replay box | Tab on its upper edge | T |
 | Hide spoilers, or show them | Question mark beside the timeline | S |
 | Go to a hero and see only what their team sees | | 1 to 9, and 0 for the tenth |
 | See everything, with nobody picked out | | E |
 | Go to a hero and pick them out | Click their marker, their portrait or their line on the scoreboard | |
+| Open a hero's panel, or close it | Magnifying glass on their portrait. While it is open, it moves along to the next hero you click | |
 | Follow a hero | Double-click their marker, their portrait or their line on the scoreboard | L or C |
 | Stop following | Drag the map | L or C again |
 | Stop following, and stop picking them out | Click empty ground | Esc or Backspace |
 | Learn about a building, camp or objective | Rest the pointer on it, or click it to keep its card up | Esc closes the card |
 | Learn what an ability does | Rest the pointer on its icon on the map, or click it to keep its card up. For a heroic, also rest on its badge in the top bar, or press and hold the badge on a touch screen | Move to a portrait to see its heroic |
-| See the scoreboard | List button | Hold Tab |
+| See the scoreboard | Scoreboard, in the menu | Hold Tab |
 | Sort the scoreboard | Click a column's icon: the most first, then the fewest, then team by team again | |
 | See the talents | Talents, on the scoreboard's lower edge | |
 | See how the match ended | Tick Overview on the scoreboard, unless spoilers are hidden | |
 | See what one team could see | Eye under that team's score | V |
 | Zoom and pan | Wheel or pinch, and drag | Page Down and Page Up zoom in and out |
-| Show the whole map | Map button | Home |
+| See the objectives again | Objectives, in the menu | |
+| Show the whole map | | Home |
 | Show the whole map, then go back | | Z |
 | Full screen | Full-screen button | Alt+Enter |
-| Change language | Globe button | |
+| Change language, or quit to open another replay | In the menu | |
 | See all of this in the viewer | Help button | H, ? or F1 |
 
 These are the game's own default keys for watching a replay, wherever a browser allows it. The differences are:
@@ -135,6 +142,10 @@ On a phone, hold it sideways for the largest map: the teams then stand on either
 
 While a replay opens, you see the name of its battleground, over the game's own loading-screen painting if you have [its pictures](#use-the-games-own-pictures).
 
+The same painting, dimmed and blurred, lies behind the map during the match.
+
+When a core falls, the winners are announced across the screen. A few seconds later, the scoreboard opens with how the match ended. Close it to look at the map, or go back in the match and it goes away by itself.
+
 The viewer starts in your browser's language if the game has it, and remembers the one you choose.
 
 Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the keyboard. From there Tab moves between them as usual. Esc also closes the scoreboard.
@@ -146,11 +157,12 @@ Because Tab opens the scoreboard, Shift+Tab is the way to the buttons from the k
 - **Haunted Mines.** Heroes change floors at the nearest ladders, and orders given for the other floor are left out. The shafts light up while the mines are open, white dots are the undead inside, and each skull lies on the map until it is taken. The replay doesn't say which team took it, only what each had in the end, so the skull score appears once the mines have closed.
 - **Misha.** Rexxar's bear is recorded as seldom as he is. In between, the viewer moves her by the game's own rules: she keeps to his heels and joins in on what he attacks, and when he sends her somewhere she waits or fights there until he calls her back or gets too far away. She can't be selected.
 - **Mounts.** A horseshoe badge marks a mounted hero. Mounting up is recorded, but getting off is not. The viewer ends a ride when the hero attacks, uses an ability, is targeted by an enemy, dies or stands still for five seconds.
+- **Hearthstones.** A house badge takes the horseshoe's place while a hero calls the hearthstone. The button press is recorded, but not whether the call went through. The sign stays until the hero is home, or until an order, a death or an attack that shows in the replay breaks it off.
 - **Abilities.** When a player uses an ability, a ring leaves their hero and a streak runs towards where they pointed. Replays record the button press and the aim, not whether it hit. Above 4× speed these are left out, except for heroics.
 - **Which ability it was.** The icon of the ability shows on the hero's marker for a moment, and a heroic's icon is larger, with a violet rim. Rest the pointer on an icon to read what the ability is called and what it does. Without the game's pictures, a badge shows the ability's key instead, a star for a heroic, or a diamond for an ability without a key. Replays give only a number for each ability, and the numbers change with every patch, so `abilities.json` lists what they mean in each version of the game. In the test replays about nineteen uses in twenty get a name. The rest are mostly parts of an ability the game doesn't show either, and an ability the viewer isn't sure of stays unnamed.
 - **What abilities do.** The descriptions are the game's own, in all 12 languages, with the numbers for the hero's level at that moment. They are the current patch's figures for the ability itself: talents that change it aren't counted, and an old replay may have been played with others.
 - **Heroic abilities.** These flash violet on the map and on the hero's portrait. In a version of the game that `abilities.json` doesn't know, the viewer works out which ability is the heroic from when it was picked, when it was first used and how often.
-- **Heroic cooldowns.** The badge on a portrait is the heroic that player took, which the replay does record. It is bright when the heroic is ready, and dark with the seconds left while it isn't. Replays don't record cooldowns, so they come from the game's current figures, with the talents that shorten a heroic or add a charge. Other things that bring one back early aren't counted, but using it again proves it was ready, so the badge then puts itself right. An old replay may have been played with other figures. Tracer's comes back as she deals damage, so hers goes dark for 30 seconds without a number. Computer players and heroes with several bodies show which heroic they took, but not whether it is ready.
+- **Cooldowns.** The badge on a portrait is the heroic that player took, which the replay does record. It is bright when the heroic is ready, and dark with the seconds left while it isn't. Replays don't record cooldowns, so they come from the game's current figures, with the talents that shorten one or add a charge. Abilities that reset or speed up others count too, and so do takedowns. What goes by hits, basic attacks or damage taken isn't in a replay, but using an ability again proves it was ready, so it then puts itself right. The basic abilities of a selected hero work the same way. An old replay may have been played with other figures. Tracer's comes back as she deals damage, so hers goes dark for 30 seconds without a number. Computer players and heroes with several bodies show which heroic they took, but not whether it is ready.
 - **Vehicles.** The Dragon Knight and the Volskaya protector stay where they stand until a hero climbs in, then the hero and the vehicle move as one.
 - **Being targeted.** Brackets in the enemy's colour close on a hero when an enemy player clicks them, to attack or with an ability. Computer players give no orders, so their heroes show neither cue.
 - **Deaths to come.** Heroes, bosses and buildings beat orange for a few seconds before they fall, because the replay already knows the moment. The hero's portrait beats too, then its rim fills up until they return. Minions and mercenaries turn orange just before they die.
@@ -175,11 +187,11 @@ Replays from a newer game version than the viewer has been checked with still op
 | `src/ui/` | The page itself, as React components |
 | `src/styles.css` | Tailwind, with this page's colours, typefaces and the few shapes it has no class for |
 | `src/pointer.js`, `src/shortcuts.js` | The mouse and touch on the map, and the keyboard |
-| `src/worker.js` | Runs `decode/` and `model/`, up to the painted ground, off the main thread |
+| `src/worker.js` | Runs `decode/` and `model/` off the main thread, and paints the ground where the game's picture of it is missing |
 | `src/decode/` | Opens the replay archive and decodes its events |
 | `src/model/` | Turns events into a timeline that can be read at any moment |
 | `src/view/` | The camera, and everything drawn on a canvas |
-| `src/pack.js` | Finds the game's pictures and walls for a match, and keeps a folder chosen on a page that came without them |
+| `src/pack.js` | Finds the game's pictures and walls for a match |
 | `src/text.js` | The words on screen, in the chosen language |
 | `text/` | Words, the names of maps, heroes and abilities, and what abilities do (`text/tips/`) and talents (`text/talents/`), for each language, as JSON |
 | `abilities.json` | What the numbers for abilities in replays stand for, in each game version |

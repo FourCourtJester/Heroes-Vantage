@@ -47,11 +47,15 @@ export function watchKeys() {
   const on = (type, listener) => addEventListener(type, listener, { signal: off.signal });
 
   on('keydown', (e) => {
-    const { model, landing, pinned, help } = player.state;
+    const { model, landing, pinned, help, menu } = player.state;
     if (!model || landing || e.target.closest?.('select')) return;
     const key = keyName(e);
-    // The help lies over everything and has the keyboard to itself. The browser closes it with Esc.
-    if (help && !HELP.includes(key)) return;
+    // The help and the menu lie over everything and have the keyboard to themselves. The browser
+    // closes them with Esc, but not with the same press that brought the menu up.
+    if ((help || menu) && !HELP.includes(key)) {
+      if (e.repeat && key === 'Escape') e.preventDefault();
+      return;
+    }
     if (key === 'Tab') {
       // Tab holds the scoreboard up, as in the game. Shift+Tab steps into the controls, and
       // from there Tab moves on as it does on any page, until the keyboard leaves them again.

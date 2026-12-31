@@ -27,7 +27,7 @@ export default function App() {
     return () => stops.forEach((stop) => stop());
   }, []);
   useEffect(() => {
-    if (model) document.title = `${mapName(model.map)} | Heroes Vantage`;
+    document.title = model ? `${mapName(model.map)} | Heroes Vantage` : 'Heroes Vantage';
   }, [model, locale]);
 
   return (

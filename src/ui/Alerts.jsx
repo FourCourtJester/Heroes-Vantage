@@ -1,7 +1,7 @@
 // What just happened and what is going on: each side's banners, which run from its own edge
-// toward the objective in the middle, and the victory at the end.
+// toward the objective in the middle. And the victory at the end.
 import { memo, useMemo, useRef } from 'react';
-import { useFrame, useMoment } from '../hooks.js';
+import { useFrame, useMoment, usePlayer } from '../hooks.js';
 import { BLUE, LOOPS_PER_SECOND, RED, SIDES } from '../model/constants.js';
 import { clockText } from '../model/moment.js';
 import { player as viewer } from '../player.js';
@@ -56,18 +56,18 @@ const NEWS = {
 };
 const SIZE = {
   full: {
-    banner: 'h-[58px] upright:h-[50px]',
+    banner: 'min-h-[58px] upright:min-h-[50px]',
     crest: 'h-[58px] w-[52px] upright:h-[38px] upright:w-[34px]',
     icon: 'size-8 upright:size-[21px]',
-    words: 'h-[50px]',
+    words: 'min-h-[50px]',
     title: 'text-[19px] upright:text-[15px]',
     sub: 'text-[14px]/[1.2] upright:text-[12px]',
   },
   minor: {
-    banner: 'h-11',
+    banner: 'min-h-11',
     crest: 'h-[42px] w-[38px]',
     icon: 'size-[22px]',
-    words: 'h-9',
+    words: 'min-h-9',
     title: 'text-[16px] upright:text-[14px]',
     sub: 'text-[13px]/[1.1]',
   },
@@ -77,13 +77,13 @@ const Banner = memo(function Banner({ event, players, ref }) {
   const side = NEWS[SIDES[event.team]];
   const size = SIZE[bannerKind(event)];
   return (
-    <div ref={ref} className={`banner ${side.banner} ${size.banner} col-start-1 flex w-[min(312px,100%)] items-center self-start drop-shadow-[0_2px_5px_rgb(6_4_18/0.7)] sideways:h-10 sideways:w-[min(210px,100%)]`}>
+    <div ref={ref} className={`banner ${side.banner} ${size.banner} col-start-1 flex w-max max-w-[min(440px,100%)] min-w-[min(312px,100%)] items-center self-start upright:w-[min(312px,100%)] upright:min-w-0 drop-shadow-[0_2px_5px_rgb(6_4_18/0.7)] sideways:min-h-10 sideways:w-[min(210px,100%)] sideways:min-w-0`}>
       <Crest
         name={event.emblem}
         className={`${size.crest} relative z-1 bg-linear-to-b from-team to-team-deep sideways:h-[34px] sideways:w-[30px]`}
         icon={`${size.icon} fill-white sideways:size-[19px]`}
       />
-      <div className={`${side.words} ${size.words} flex min-w-0 flex-1 flex-col justify-center from-team-deep to-[rgb(18_13_40/0.94)] sideways:h-[34px]`}>
+      <div className={`${side.words} ${size.words} flex min-w-0 flex-1 flex-col justify-center py-1 from-team-deep to-[rgb(18_13_40/0.94)] sideways:min-h-[34px]`}>
         <strong className={`${size.title} font-head leading-[1.02] font-bold text-balance wrap-anywhere uppercase sideways:text-[14px]`}>{headline(event, players)}</strong>
         <Details parts={event.sub} className={`${size.sub} sideways:text-[11px]/[1.1]`} />
       </div>
@@ -109,7 +109,7 @@ function News({ team, model, plans }) {
     }
   });
   return (
-    <div id={`news-${SIDES[team]}`} className={`${SIDES[team]} ${NEWS[SIDES[team]].list} grid auto-rows-[62px] gap-y-1 upright:auto-rows-[54px] sideways:auto-rows-[42px]`}>
+    <div id={`news-${SIDES[team]}`} className={`${SIDES[team]} ${NEWS[SIDES[team]].list} grid auto-rows-[minmax(62px,auto)] gap-y-1 upright:auto-rows-[minmax(54px,auto)] sideways:auto-rows-[minmax(42px,auto)]`}>
       {key && key.split(',').map((index) => {
         const event = model.events[index];
         const keep = (node) => {
@@ -171,16 +171,28 @@ function Objectives({ model }) {
   );
 }
 
-function Victory({ model }) {
+/** Who won, across the whole screen until the scoreboard takes over. */
+export function Victory({ model, covered }) {
   const last = useMemo(() => model.events.find((e) => e.type === 'core') ?? null, [model]);
   const won = useMoment((time) => !!last && time >= last.loop);
-  if (!won) return null;
+  const ended = usePlayer((s) => s.ended);
+  if (!won || ended) return null;
   return (
-    <div id="won" className="col-span-full w-[min(960px,100%)] justify-self-center">
-      <div className={`victory ${SIDES[last.team]} grid justify-items-center bg-[linear-gradient(90deg,transparent,var(--team-deep)_24%,var(--team-deep)_76%,transparent)] px-6 pt-2.5 pb-4 sideways:px-5 sideways:pt-1 sideways:pb-2`}>
-        <Crest name={last.emblem} className="h-16 w-[58px] bg-linear-to-b from-team to-team-deep sideways:h-11 sideways:w-10" icon="size-[38px] fill-white sideways:size-[26px]" />
-        <strong className="mt-1.5 text-center font-head text-[clamp(28px,4vw,48px)] leading-none font-bold text-balance uppercase">{headline(last, model.players)}</strong>
-        <Details parts={last.sub} className="text-[17px]/[1.2] sideways:text-[14px]" />
+    <div id="won" className={`victory ${SIDES[last.team]} absolute inset-0 grid place-items-center overflow-hidden ${covered ? 'invisible' : ''}`}>
+      <i className="absolute inset-0 animate-dawn bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--team)_38%,transparent),transparent_70%)]" />
+      <div className="relative grid w-full justify-items-center py-6 sideways:py-3">
+        <i className="absolute inset-0 animate-unroll bg-[linear-gradient(90deg,transparent,var(--team-deep)_26%,var(--team-deep)_74%,transparent)] opacity-90" />
+        <i className="absolute inset-x-0 top-0 h-[3px] animate-unroll bg-[linear-gradient(90deg,transparent,var(--team)_30%,#fff_50%,var(--team)_70%,transparent)]" />
+        <i className="absolute inset-x-0 bottom-0 h-[3px] animate-unroll bg-[linear-gradient(90deg,transparent,var(--team)_30%,#fff_50%,var(--team)_70%,transparent)]" />
+        <div className="relative -mt-[78px] grid place-items-center sideways:-mt-[46px]">
+          <i className="rays absolute size-[420px] animate-rays rounded-full sideways:size-[240px]" />
+          <i className="absolute size-[130px] animate-burst hexagon-rim bg-white opacity-0" />
+          <Crest name={last.emblem} className="relative h-[124px] w-[110px] animate-land bg-linear-to-b from-team to-team-deep sideways:h-[72px] sideways:w-16" icon="size-[74px] fill-white sideways:size-[42px]" />
+        </div>
+        <strong className="relative mt-3 animate-spread px-6 text-center font-head text-[clamp(38px,6.4vw,104px)] leading-none font-bold text-balance text-white uppercase [text-shadow:0_0_34px_var(--team),0_3px_10px_#000] sideways:mt-1 sideways:text-[34px]">
+          {headline(last, model.players)}
+        </strong>
+        <Details parts={last.sub} className="relative mt-2 animate-late text-[clamp(17px,1.7vw,26px)]/[1.2] sideways:mt-0.5 sideways:text-[14px]" />
       </div>
     </div>
   );
@@ -193,7 +205,6 @@ export default function Alerts({ model, covered }) {
       <News team={BLUE} model={model} plans={plans} />
       <Objectives model={model} />
       <News team={RED} model={model} plans={plans} />
-      <Victory model={model} />
     </div>
   );
 }

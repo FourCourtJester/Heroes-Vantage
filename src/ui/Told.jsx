@@ -8,6 +8,13 @@ export const PALE = 'text-[color-mix(in_srgb,var(--team)_78%,#fff)]';
 export const CARD = 'border border-edge bg-[rgb(20_14_48/0.97)] px-3 py-2 text-[14px]/[1.3] sideways:px-2.5 sideways:py-1.5 sideways:text-[13px]/[1.25] motion-reduce:animate-none';
 export const TITLE = 'font-head text-[17px]/[1.2] font-bold sideways:text-[15px]';
 
+/** Lines of a description, as text.js has them. */
+export const Lines = ({ lines }) => lines.map((parts, i) => (
+  <p key={i} className="mt-1">
+    {parts.map(({ text, lit }, j) => (lit ? <b key={j} className="font-semibold text-gold">{text}</b> : text))}
+  </p>
+));
+
 /** `ability` or `talent` is the game's id for it. Without one, it is the heroic the player took. */
 export default function Told({ player, ability, talent, level }) {
   usePlayer((s) => s.tips); // the descriptions may come in later than the match
@@ -20,11 +27,7 @@ export default function Told({ player, ability, talent, level }) {
         <span className={PALE}>{heroName(player)}</span>
         <span>{t('level')} {level}</span>
       </div>
-      {lines.map((parts, i) => (
-        <p key={i} className="mt-1">
-          {parts.map(({ text, lit }, j) => (lit ? <b key={j} className="font-semibold text-gold">{text}</b> : text))}
-        </p>
-      ))}
+      <Lines lines={lines} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 // The Dragon Knight and the Volskaya protector: units that stand still until a hero climbs in.
 import { LOOPS_PER_SECOND, STEP } from './constants.js';
+import { dist } from './maths.js';
 
 const STRIDE = 5; // how far a hero on foot gets in a second, with a little to spare
 const BESIDE = 6; // close enough to have climbed in or out
@@ -41,13 +42,13 @@ export function whoClimbed(bodies, stint) {
   const route = anchorsAboard(stint);
   if (!route.length) return -1;
   const { from, to } = stint;
-  const away = (seen, spot) => (seen ? Math.hypot(seen.x - spot.x, seen.y - spot.y) : 0);
+  const away = (seen, spot) => (seen ? dist(seen, spot) : 0);
   const could = bodies.flatMap(({ anchors, deaths }, index) => {
     if (deaths.some((d) => d.loop < to && d.until > from)) return [];
     const before = anchors.findLast((a) => a.loop <= from);
     const after = anchors.find((a) => a.loop >= to);
     const [near, far] = [away(before, route[0]), away(after, route.at(-1))];
-    const within = (dist, wait) => dist <= BESIDE + (STRIDE * wait) / LOOPS_PER_SECOND;
+    const within = (gap, wait) => gap <= BESIDE + (STRIDE * wait) / LOOPS_PER_SECOND;
     if (!before || !within(near, from - before.loop) || !within(far, (after?.loop ?? to) - to)) return [];
     // Anyone seen somewhere else meanwhile was not in it.
     const elsewhere = anchors.some((a) => {
@@ -56,9 +57,9 @@ export function whoClimbed(bodies, stint) {
       const next = route.find((r) => r.loop >= a.loop) ?? last;
       return Math.min(away(a, last), away(a, next)) > 2 * BESIDE;
     });
-    return elsewhere ? [] : [{ index, dist: near + far }];
-  }).sort((a, b) => a.dist - b.dist);
-  return could.length === 1 || could[1]?.dist - could[0]?.dist >= SURE ? could[0].index : -1;
+    return elsewhere ? [] : [{ index, gap: near + far }];
+  }).sort((a, b) => a.gap - b.gap);
+  return could.length === 1 || could[1]?.gap - could[0]?.gap >= SURE ? could[0].index : -1;
 }
 
 /** A gunner goes where the driver does. Changes the gunners' tracks, once both have one. */

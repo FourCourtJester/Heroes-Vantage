@@ -23,6 +23,7 @@ test('real replays', { skip: files.length ? false : 'set REPLAYS to a folder of 
   for (const file of files) {
     await t.test(file, async () => {
       const replay = await openReplay(read(join(folder, file)), loadJson);
+      assert.ok([null, replay.build].includes(replay.untestedBuild));
       const model = buildModel(replay, undefined, null, abilities);
       assert.equal(model.ordersLost, false);
       assert.ok(model.players.length > 0 && model.structures.length > 0);

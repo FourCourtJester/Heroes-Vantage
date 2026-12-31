@@ -242,12 +242,11 @@ test('markers glide past each other instead of trading places at once', () => {
   }
 });
 
-test('a name moves above its hero when something covers the spot below', () => {
-  const owner = { sx: 100, sy: 100 };
-  const label = { x: 100, spots: [132, 69], w: 50, h: 13, owner };
-  const alone = placeLabels([label], [owner], 20);
+test('a name moves to its other spot when a hero covers the first', () => {
+  const label = { x: 100, spots: [132, 69], w: 50, h: 13 };
+  const alone = placeLabels([label], [], 20);
   assert.deepEqual(alone.map((p) => [p.y, p.alpha]), [[132, 1]]);
-  const crowded = placeLabels([label], [owner, { sx: 100, sy: 140 }], 20);
+  const crowded = placeLabels([label], [{ sx: 100, sy: 140 }], 20);
   assert.deepEqual(crowded.map((p) => p.y), [69]);
 });
 
@@ -334,7 +333,7 @@ test('each Viking follows the orders given while he was selected, or his vehicle
 });
 
 test('Gall goes wherever his own Cho goes', () => {
-  const player = (heroId, team) => ({ heroId, team, bodies: [{ label: heroId, fixes: [heroId, team], track: [team], rides: [] }] });
+  const player = (heroId, team) => ({ heroId, team, bodies: [{ label: heroId, fixes: [heroId, team], track: [team], rides: [], homes: [], hearths: [] }] });
   const players = [player('Cho', 1), player('Gall', 0), player('Cho', 0)];
   carryGall(players);
   assert.deepEqual(players[1].bodies[0], { ...players[2].bodies[0], label: 'Gall' });

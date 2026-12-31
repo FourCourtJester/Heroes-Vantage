@@ -126,7 +126,7 @@ function boundsOf(cells, w, h) {
 }
 
 /** Maps are built symmetrical. Works out which way from the two sides' towns. */
-export function findMirror({ structures, size }) {
+function findMirror({ structures, size }) {
   const spots = (team) => structures.filter((s) => s.team === team && s.born < 100 && s.kind !== 'wall' && s.kind !== 'gate');
   const blue = spots(BLUE);
   const red = spots(RED);
