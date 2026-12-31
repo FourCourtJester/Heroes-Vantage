@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { attributes, readCatalog } from './extract/catalog.mjs';
 import { readNumbers, rounded } from './extract/numbers.mjs';
 import { openSource } from './extract/source.mjs';
-import { EARNED } from '../src/model/constants.js';
+import { ABOARD, EARNED } from '../src/model/constants.js';
 import { OWN, UNTRANSLATED } from './own_words.mjs';
 
 export const LOCALES = {
@@ -338,7 +338,7 @@ function talentButtons(catalog) {
   return [...catalog.ids('CTalent')].map((id) => ({ id, button: catalog.value('CTalent', id, 'Face') ?? id, current: current.has(id) }));
 }
 
-/** The abilities that abilities.json can tell apart, each with its button. */
+/** The abilities that abilities.json can tell apart, and those of vehicles, each with its button. */
 function abilityButtons(catalog) {
   const { heroes, talents } = JSON.parse(readFileSync(new URL('../abilities.json', import.meta.url), 'utf8'));
   const buttons = {};
@@ -349,6 +349,7 @@ function abilityButtons(catalog) {
       buttons[id] = own.get(id) ?? EARNED[id]?.button ?? (talent && (catalog.value('CTalent', talent, 'Face') ?? talent)) ?? id;
     }
   }
+  for (const [id, { button }] of Object.entries(ABOARD)) buttons[id] = button;
   return buttons;
 }
 

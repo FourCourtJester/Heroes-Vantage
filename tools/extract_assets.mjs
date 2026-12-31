@@ -80,7 +80,7 @@ export async function extract({ source, out, also = null, say = () => {} }) {
   if (!Object.keys(art.heroes).length) {
     throw new Error('No heroes were found there. Point this at the game folder, or at the folder that holds "mods".');
   }
-  const manifest = { version: VERSION, build: source.build ?? null, heroes: {}, units: {}, talents: {}, maps: {}, mapFiles: {}, titles: {}, fonts: {} };
+  const manifest = { version: VERSION, build: source.build ?? null, heroes: {}, units: {}, talents: {}, vehicles: {}, maps: {}, mapFiles: {}, titles: {}, fonts: {} };
 
   say(`Taking the pictures of ${Object.keys(art.heroes).length} heroes`);
   for (const [id, { talents, abilities, ...pictures }] of Object.entries(art.heroes)) {
@@ -98,6 +98,10 @@ export async function extract({ source, out, also = null, say = () => {} }) {
   for (const [id, { icon }] of Object.entries(art.talents)) {
     const file = await take(icon);
     if (file) manifest.talents[id] = file;
+  }
+  for (const [id, { icon }] of Object.entries(art.vehicles)) {
+    const file = await take(icon);
+    if (file) manifest.vehicles[id] = file;
   }
 
   for (const [use, reference] of Object.entries(FONTS)) {

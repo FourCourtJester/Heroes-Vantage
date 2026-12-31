@@ -28,18 +28,19 @@ const mishaOf = (units) => units.RexxarMisha?.portrait ?? null; // her icon is t
 /** The icon of a heroic, by the name the model gives it: that of a talent, or for Tracer an ability. */
 const heroicIcon = ({ talents, heroes }, name) =>
   talents?.[name] ?? heroes.Tracer?.abilities?.find((a) => a.id === name)?.icon ?? null;
-const abilityIcon = ({ talents, heroes }, heroId, id, talent) =>
-  heroes[heroId]?.abilities?.find((a) => a.id === id)?.icon ?? talents?.[talent] ?? null;
+const abilityIcon = ({ talents, heroes, vehicles }, heroId, id, talent) =>
+  heroes[heroId]?.abilities?.find((a) => a.id === id)?.icon ?? talents?.[talent] ?? vehicles?.[id] ?? null;
 const heroicsOf = ([id, { talents = [] }]) =>
   id === 'Tracer' ? ['TracerPulseBomb'] : talents.filter(([, tier]) => tier === (id === 'Varian' ? 2 : 4)).map(([name]) => name);
 
 /** Every file the viewer has a use for, which is far less than a pack holds. */
 export function useful(manifest) {
-  const { heroes, units, maps, talents = {}, fonts = {} } = manifest; // a pack made before fonts were taken has none
+  const { heroes, units, maps, talents = {}, vehicles = {}, fonts = {} } = manifest; // an older pack lacks the last ones
   const files = [
     ...Object.values(heroes).map((hero) => hero.portrait),
     ...Object.values(heroes).flatMap(({ abilities = [] }) => abilities.map((a) => a.icon)),
     ...Object.values(talents).flat(),
+    ...Object.values(vehicles),
     ...Object.entries(heroes).flatMap(heroicsOf).map((name) => heroicIcon(manifest, name)),
     ...Object.values(VIKING_UNITS).map((type) => faceOf(units[type])),
     mishaOf(units),

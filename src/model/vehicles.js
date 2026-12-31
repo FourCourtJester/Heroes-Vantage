@@ -1,11 +1,14 @@
 // The Dragon Knight and the Volskaya protector: units that stand still until a hero climbs in.
-import { LOOPS_PER_SECOND, STEP } from './constants.js';
+import { ABOARD, LOOPS_PER_SECOND, STEP } from './constants.js';
 import { dist } from './maths.js';
 
 const STRIDE = 5; // how far a hero on foot gets in a second, with a little to spare
 const BESIDE = 6; // close enough to have climbed in or out
 const SURE = 6; // how much closer the likeliest of several must be
 const VEHICLE = /^(Vehicle(Dragon|PlantHorror)|VolskayaVehicle(Gunner)?)$/;
+
+// The number of the first ability of each kind of vehicle, in the versions seen so far.
+const USUAL = { VehicleDragon: [89], VolskayaVehicle: [743, 731] };
 
 export const isVehicle = (type) => VEHICLE.test(type);
 
@@ -17,6 +20,31 @@ export function findStints(units, loops) {
       return player && to > loop ? [{ unit, player, from: loop, to }] : [];
     })
   );
+}
+
+/**
+ * What each number stands for aboard, told from how they were used: numbers move with every version
+ * of the game, but those of a vehicle stay together.
+ * @param used [{type, commands}] a vehicle and what was ordered aboard, for everyone who sat in one
+ * @returns vehicle -> Map(number -> ability), without those that can't be told
+ */
+export function namesAboard(used) {
+  const named = {};
+  for (const [kind, usual] of Object.entries(USUAL)) {
+    const orders = used.filter(({ type }) => type.startsWith(kind)).flatMap(({ type, commands }) =>
+      commands.filter((c) => c.slot === 0 && (c.kind === 'aim' || c.kind === 'cast')).map((c) => ({ type, ...c })));
+    const list = Object.entries(ABOARD).filter(([, { vehicle }]) => vehicle.startsWith(kind));
+    const fits = (o, first) => list.find(([, a]) => a.vehicle === o.type && o.link === first + a.after && a.aimed === (o.kind === 'aim'));
+    const firsts = new Set([...usual, ...orders.flatMap((o) => list.map(([, { after }]) => o.link - after))]);
+    const [best] = [...firsts].map((first) => {
+      const found = orders.map((o) => fits(o, first)?.[0]).filter(Boolean);
+      return { first, kinds: new Set(found).size, count: found.length };
+    }).sort((a, b) => b.kinds - a.kinds || b.count - a.count);
+    // One number alone could be any of them.
+    if (!best.kinds || (best.kinds < 2 && !usual.includes(best.first))) continue;
+    for (const [id, { vehicle, after }] of list) (named[vehicle] ??= new Map()).set(best.first + after, id);
+  }
+  return named;
 }
 
 /** Where the rider was while in the vehicle, which is wherever the vehicle was. */

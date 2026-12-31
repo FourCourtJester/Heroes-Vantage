@@ -23,3 +23,23 @@ export const HERO_WARNING = 3;
 export const EARNED = {
   JainaIceBlockActivate: { hero: 'Jaina', button: 'JainaImprovedIceBlockHotbar', before: 'JainaFrigidTransmission' },
 };
+
+/**
+ * What a hero can do aboard a vehicle: the game's id for it -> the vehicle, its button, whether it is
+ * aimed, the seconds until it is ready again, and how its number compares to that of the first one.
+ * The Particle Cannon counts when it is fired, not when it is made ready.
+ */
+export const ABOARD = {
+  VehicleDragonPunt: { vehicle: 'VehicleDragon', button: 'DragonKnightBullRush', aimed: true, every: 10, after: 0 },
+  VehicleDragonFireBreath: { vehicle: 'VehicleDragon', button: 'DragonKnightFireBreath', aimed: true, every: 6, after: 9 },
+  VolskayaVehicleCharge: { vehicle: 'VolskayaVehicle', button: 'VolskayaVehicleCharge', aimed: true, every: 8, after: 0 },
+  VolskayaVehicleRocketFist: { vehicle: 'VolskayaVehicle', button: 'VolskayaVehicleRocketFist', aimed: true, every: 14, after: 7 },
+  VolskayaVehicleTShield: { vehicle: 'VolskayaVehicle', button: 'VolskayaVehicleTShield', aimed: false, every: 16, after: 8 },
+  VolskayaVehicleActivateParticleCannon: {
+    vehicle: 'VolskayaVehicleGunner', button: 'VolskayaVehicleInitiateParticleCannon', aimed: true, every: 4, after: 1,
+  },
+  VolskayaVehicleTacticalStrikes: {
+    vehicle: 'VolskayaVehicleGunner', button: 'VolskayaVehicleTacticalStrikes', aimed: true, every: 0.5, after: 10,
+  },
+  VolskayaVehicleSkyLaser: { vehicle: 'VolskayaVehicleGunner', button: 'VolskayaVehicleSkyLaser', aimed: true, every: 10, after: 9 },
+};

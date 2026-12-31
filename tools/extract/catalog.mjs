@@ -1,5 +1,5 @@
 // Reads the game's own tables to learn which picture belongs to which hero, unit, talent and map.
-import { EARNED } from '../../src/model/constants.js';
+import { ABOARD, EARNED } from '../../src/model/constants.js';
 
 const KINDS = ['CHero', 'CTalent', 'CButton', 'CActorUnit', 'CMap'];
 const ENTRY = new RegExp(`<(${KINDS.join('|')})(\\s[^>]*?)?(/>|>([\\s\\S]*?)</\\1>)`, 'g');
@@ -145,6 +145,8 @@ export function wantedArt(catalog) {
     const icon = buttonIcon(catalog.value('CTalent', id, 'Face') ?? id);
     if (icon) talents[id] = { icon };
   }
+  const vehicles = {};
+  for (const [id, { button }] of Object.entries(ABOARD)) if (buttonIcon(button)) vehicles[id] = { icon: buttonIcon(button) };
   const units = {};
   for (const id of catalog.ids('CActorUnit')) {
     const found = pictures(catalog, 'CActorUnit', id, UNIT);
@@ -158,5 +160,5 @@ export function wantedArt(catalog) {
     if (isPicture(path)) maps[id] = path;
     mapNames[id] = catalog.value('CMap', id, 'DraftIntroMapName') ?? null;
   }
-  return { heroes, talents, units, maps, mapNames };
+  return { heroes, talents, vehicles, units, maps, mapNames };
 }

@@ -26,7 +26,7 @@ import { plainInFog, reachOf } from './sight.js';
 import { inferTerrain } from './terrain.js';
 import { announce, campName } from './story.js';
 import { MISHA, VIKINGS, WORTH, classifyUnit, heroId, isHero, structureKind, summonSize } from './units.js';
-import { anchorsAboard, findStints, isVehicle, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
+import { anchorsAboard, findStints, isVehicle, namesAboard, seatGunners, vehiclePath, whoClimbed, without } from './vehicles.js';
 import { nearestOpen, readWalls } from './walls.js';
 import { findDrinks } from './wells.js';
 
@@ -366,6 +366,7 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
     const seen = bodies.map((body, n) => ({ anchors: anchorsOf(body, lives[n]), deaths: lives[n] }));
     const rider = new Map(stints.filter((s) => s.player === p)
       .map((s) => [s, bodies.length === 1 ? 0 : whoClimbed(seen, s)]));
+    for (const [stint, body] of rider) stint.body = body;
     return {
       index,
       name: p.name,
@@ -484,7 +485,11 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
     const commands = input.get(p);
     if (bodies.length === 1 && commands.length) playersOut[i].drinks = findDrinks(commands, p, bodies[0].track, STEP);
   }
-  const aboardAt = (p, loop) => stints.some((s) => s.player === p && loop >= s.from && loop < s.to);
+  const isAboard = (s, loop) => loop >= s.from && loop < s.to;
+  const aboardAt = (p, loop) => stints.some((s) => s.player === p && isAboard(s, loop));
+  const vehicles = namesAboard(stints.filter((s) => s.player).map((s) => (
+    { type: s.unit.type, commands: input.get(s.player).filter((c) => isAboard(s, c.loop)) }
+  )));
   units.push(...summons(all, ctx.players));
   units.push(...mishas(all, { players: ctx.players, playersOut, input, walls, loops }));
   units.sort((a, b) => a.born - b.born);
@@ -493,14 +498,15 @@ function assemble(replay, ctx, input, walls = null, abilities = null) {
     return heroicNumber(abilities, names[i], takenHeroic(p.talents), commands) ?? findHeroic(commands, p.talents);
   });
   const used = (list) => Object.fromEntries(
-    list.filter((c) => c.ability).map((c) => [c.ability, abilities.talents[c.ability] ?? null])
+    list.filter((c) => c.ability).map((c) => [c.ability, abilities?.talents[c.ability] ?? null])
   );
   const { casts, threats } = findFights(heroes, ctx.players.map((p, i) => ({
     team: p.team, bodies: playersOut[i].bodies, commands: input.get(p), heroic: heroics[i], names: names[i],
+    seats: stints.filter((s) => s.player === p).map(({ unit, from, to, body }) => ({ from, to, body, names: vehicles[unit.type] })),
   })));
   Object.assign(model, { casts, threats, abilities: used(casts) });
   for (const [i, { talents }] of ctx.players.entries()) {
-    const own = casts.filter((c) => c.by[0] === i);
+    const own = casts.filter((c) => c.by[0] === i && !c.aboard);
     const takedowns = playersOut.flatMap((p) => p.deaths).filter((d) => d.killers.includes(i)).map((d) => d.loop);
     const sooner = quickenings(own, talents, takedowns.sort((a, b) => a - b), (id) => id in BASICS && !abilities.talents[id]);
     playersOut[i].kit = findKit(own, talents, abilities.talents, sooner);
