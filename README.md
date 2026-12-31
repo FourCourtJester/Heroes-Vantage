@@ -223,6 +223,10 @@ Replays from a newer game version than the viewer has been checked with still op
 
 The page is made with [React](https://react.dev), [Tailwind](https://tailwindcss.com) and [Vite](https://vite.dev). Everything on screen depends only on the current match time, so seeking backwards works the same as playing.
 
+### Design skills for Claude
+
+Two design skills live in `.claude/skills` and apply to this repository only: `frontend-design` (from [anthropics/skills](https://github.com/anthropics/skills) at `719bc4d`) and `web-design-guidelines` (from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) at `18e8440`). Delete a folder to turn one off. They disagree on headings: this project uses **sentence case**, except for words taken from the game, which stay as the game writes them. The look of the game comes before the advice of either.
+
 ### Tests
 
 ```bash
