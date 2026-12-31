@@ -4,6 +4,8 @@ Watch a Heroes of the Storm replay from above, in the browser, without the game.
 
 Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages, and Tab brings up the scoreboard. You can also watch through one team's fog of war. The replay is read on your own computer and is never uploaded.
 
+A link to a replay works too: paste it into the box, or anywhere on the page. Your browser fetches the file straight from the site that has it, so that site has to let other pages read its files. Files on GitHub can be read. Where a site refuses, the page says so, and you can download the file and drop it in instead.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 20.19 or newer, or 22.12 or newer. Install the packages once, and again when an update brings new ones:
@@ -65,6 +67,8 @@ The script fills two folders. `pack/` holds everything it took and stays on your
 ```bash
 node tools/extract_assets.mjs --site-only
 ```
+
+To look for a picture in the game without making either folder again, add `--find` and a part of its name, such as `--find logo`. What it finds goes into `pack/found/`.
 
 The full folder looks like this:
 

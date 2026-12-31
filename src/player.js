@@ -9,6 +9,7 @@ import { BLUE, LOOPS_PER_SECOND, RED } from './model/constants.js';
 import { aboutAt } from './model/about.js';
 import { clamp } from './model/maths.js';
 import { deathAt, whereIs } from './model/moment.js';
+import { linkIn, readLink } from './link.js';
 import { artFor, frontFor, letterFrom, openPack, paintingFor } from './pack.js';
 import { recall, remember } from './store.js';
 import { chooseLocale, locale, startText, wantTalents, wantTips } from './text.js';
@@ -151,7 +152,17 @@ class Player {
   // Opening a replay
 
   open(file) {
-    if (!file) return;
+    if (file) this.#read(() => file.arrayBuffer());
+  }
+
+  /** The replay a link leads to. */
+  openLink(text) {
+    const address = linkIn(text);
+    if (address) this.#read(() => readLink(address));
+    else this.set({ problem: 'error.link' });
+  }
+
+  #read(bytes) {
     this.#worker?.terminate();
     this.#dropCover();
     this.set({ playing: false, landing: true, busy: true, problem: null, progress: { stage: 0 } });
@@ -182,9 +193,9 @@ class Player {
       this.#begin(match);
     };
     job.onerror = () => fail('error.load');
-    file.arrayBuffer().then(
+    bytes().then(
       (buffer) => job.postMessage(buffer, [buffer]),
-      () => fail('error.open')
+      (error) => fail(error.key ?? 'error.open')
     );
   }
 

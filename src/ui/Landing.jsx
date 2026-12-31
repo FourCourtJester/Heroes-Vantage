@@ -1,6 +1,7 @@
 // The way in: a replay to choose, and what the viewer may want settled before it starts.
 import { useEffect, useState } from 'react';
 import { usePart, usePlayer } from '../hooks.js';
+import { linkIn } from '../link.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
 import { SupportIcon } from './icons.jsx';
@@ -19,7 +20,7 @@ const SUPPORT = [
 const BROKEN = 'Part of this page did not load. Check your connection and reload the page.';
 const SMALL = 'mt-2 text-[15px] text-quiet';
 
-/** A replay can be dropped at any time, a match running or not. */
+/** A replay can be dropped or pasted at any time, a match running or not, and a link to one pasted. */
 function useDrop() {
   const [over, setOver] = useState(false);
   useEffect(() => {
@@ -37,6 +38,12 @@ function useDrop() {
       setOver(false);
       viewer.open(e.dataTransfer.files[0]);
     });
+    on('paste', (e) => {
+      const [file] = e.clipboardData.files;
+      const text = e.clipboardData.getData('text/plain');
+      if (file) viewer.open(file);
+      else if (!e.target.closest?.('input') && linkIn(text)) viewer.openLink(text);
+    });
     return () => off.abort();
   }, []);
   return over;
@@ -52,6 +59,30 @@ function Support() {
         </a>
       ))}
     </p>
+  );
+}
+
+function LinkForm({ away }) {
+  return (
+    <form
+      id="link"
+      className={`mt-3 flex sideways:mt-2 ${away}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        viewer.openLink(new FormData(e.target).get('address'));
+      }}
+    >
+      <input
+        name="address"
+        type="url"
+        required
+        autoComplete="off"
+        placeholder={t('link')}
+        aria-label={t('link')}
+        className="min-w-0 flex-1 border border-r-0 border-edge bg-void/60 px-4 py-2 text-[16px] text-text placeholder:text-quiet"
+      />
+      <button type="submit" className="border border-edge bg-accent/40 px-5 font-head text-[17px] font-bold hover:bg-accent">{t('link.open')}</button>
+    </form>
   );
 }
 
@@ -73,6 +104,7 @@ export default function Landing({ status }) {
         </div>
       )}
       <div className="relative m-auto w-[min(640px,100%)] text-center">
+        <img src="./favicon.svg" alt="" className="mx-auto mb-3 h-[clamp(84px,15vh,136px)] drop-shadow-[0_0_28px_rgb(124_92_255/0.55)] sideways:hidden" />
         <h1 className="font-head text-[clamp(32px,11vw,84px)]/[0.95] font-bold whitespace-nowrap sideways:text-[44px]">Heroes Vantage</h1>
         <p className="mx-auto mt-3 mb-8 max-w-[24em] text-[20px] text-balance sideways:mt-1 sideways:mb-3 sideways:max-w-none sideways:text-[17px]">{t('lead')}</p>
         <label
@@ -95,6 +127,7 @@ export default function Landing({ status }) {
             viewer.open(file);
           }}
         />
+        <LinkForm away={away} />
         <label className="mt-[18px] inline-flex cursor-pointer items-start gap-2.5 text-left text-[15px] text-quiet sideways:mt-2.5">
           <input id="spoilers-first" type="checkbox" className="mt-[2px] size-[18px] flex-none accent-accent" checked={!spoilers} onChange={() => viewer.toggleSpoilers()} />
           <span><b className="font-bold text-text">{t('spoilers')}</b> {t('spoilers.about')}</span>
