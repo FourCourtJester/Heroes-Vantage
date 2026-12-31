@@ -148,10 +148,6 @@ export const OWN = {
     'Quellcode und Danksagungen', 'Source and credits', 'Código y créditos', 'Código y créditos', 'Code source et crédits',
     'Codice e riconoscimenti', '소스 코드 및 출처', 'Kod źródłowy i autorzy', 'Código e créditos', 'Исходный код и авторы', '源代码与致谢', '原始碼與致謝',
   ],
-  another: [
-    'Anderes Replay öffnen', 'Open another replay', 'Abrir otra repetición', 'Abrir otra repetición', 'Ouvrir un autre replay',
-    'Apri un altro replay', '다른 리플레이 열기', 'Otwórz inną powtórkę', 'Abrir outro replay', 'Открыть другой повтор', '打开其他录像', '開啟其他戰鬥錄影',
-  ],
   wholeMap: [
     'Ganze Karte zeigen', 'Show the whole map', 'Mostrar todo el mapa', 'Mostrar todo el mapa', 'Afficher toute la carte',
     'Mostra tutta la mappa', '전체 지도 보기', 'Pokaż całą mapę', 'Mostrar o mapa inteiro', 'Показать всю карту', '显示整张地图', '顯示整張地圖',
@@ -250,6 +246,7 @@ export const OWN = {
     '此页面的部分内容未能加载。请检查网络连接后重试。',
     '此頁面有部分內容未能載入。請檢查網路連線後再試一次。',
   ],
+  'link.download': ['Herunterladen', 'Download', 'Descargar', 'Descargar', 'Télécharger', 'Scarica', '다운로드', 'Pobierz', 'Baixar', 'Скачать', '下载', '下載'],
   'error.link': [
     'Dieser Link konnte hier nicht gelesen werden. Viele Seiten erlauben nur den Download: Lade die Datei herunter und ziehe sie auf diese Seite.',
     'That link could not be read here. Many sites only allow downloads: download the file, then drop it on this page.',

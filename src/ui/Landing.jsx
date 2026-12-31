@@ -4,7 +4,7 @@ import { usePart, usePlayer } from '../hooks.js';
 import { linkIn } from '../link.js';
 import { player as viewer } from '../player.js';
 import { t } from '../text.js';
-import { SupportIcon } from './icons.jsx';
+import { Icon, SupportIcon } from './icons.jsx';
 import LanguagePicker from './LanguagePicker.jsx';
 
 /** Phones may gray out every file whose ending they don't know, so there any file can be chosen. */
@@ -62,7 +62,7 @@ function Support() {
   );
 }
 
-function LinkForm({ away }) {
+function LinkForm({ away, failed }) {
   return (
     <form
       id="link"
@@ -79,17 +79,42 @@ function LinkForm({ away }) {
         autoComplete="off"
         placeholder={t('link')}
         aria-label={t('link')}
-        className="min-w-0 flex-1 border border-r-0 border-edge bg-void/60 px-4 py-2 text-[16px] text-text placeholder:text-quiet"
+        aria-invalid={failed}
+        aria-describedby="problem"
+        className="min-w-0 flex-1 border border-r-0 border-edge aria-invalid:border-alarm bg-void/60 px-4 py-2 text-[16px] text-text placeholder:text-quiet"
       />
-      <button type="submit" className="border border-edge bg-accent/40 px-5 font-head text-[17px] font-bold hover:bg-accent">{t('link.open')}</button>
+      <button type="submit" className={`border bg-accent/40 px-5 font-head text-[17px] font-bold hover:bg-accent ${failed ? 'border-alarm' : 'border-edge'}`}>{t('link.open')}</button>
     </form>
   );
 }
 
+/**
+ * What went wrong, right below where it was asked for: grown out of the link's own box if that was it.
+ * A `file` this page may not read can still be downloaded, as Discord's can.
+ */
+function Problem({ words, joined, file }) {
+  return (
+    <p
+      id="problem"
+      role="alert"
+      className={words ? `flex items-center gap-3 border border-alarm max-sm:flex-wrap bg-[#4a1022] px-4 py-3 text-left text-[17px]/[1.35] font-bold text-text ${joined ? 'border-t-0' : 'mt-3'}` : ''}
+    >
+      {words && (
+        <>
+          <Icon name="warning" className="size-[26px] flex-none fill-alarm" />
+          <span className="min-w-0 flex-1">{words}</span>
+        </>
+      )}
+      {file && <a href={file} target="_blank" rel="noopener noreferrer" className="flex-none bg-alarm text-center max-sm:w-full px-4 py-2 font-head text-void no-underline hover:bg-text">{t('link.download')}</a>}
+    </p>
+  );
+}
+
 export default function Landing({ status }) {
-  const { broken, busy, front, landing, locale, problem, spoilers } = usePlayer((s) => s);
+  const { broken, busy, front, landing, link, locale, problem, spoilers } = usePlayer((s) => s);
   const over = useDrop();
   const away = busy ? 'pointer-events-none opacity-40' : '';
+  const ofLink = !broken && (problem === 'error.link' || problem === 'error.gone');
   const ready = locale || broken; // nothing is legible until the words are in
   return (
     <main
@@ -126,13 +151,13 @@ export default function Landing({ status }) {
             viewer.open(file);
           }}
         />
-        <LinkForm away={away} />
-        <label className="mt-[18px] inline-flex cursor-pointer items-start gap-2.5 text-left text-[15px] text-quiet sideways:mt-2.5">
+        <LinkForm away={away} failed={ofLink} />
+        <Problem words={broken ? BROKEN : problem && t(problem)} joined={ofLink} file={problem === 'error.link' && link} />
+        <label className="mt-6 flex cursor-pointer items-start gap-2.5 border border-edge bg-void/60 px-4 py-3 text-left text-[15px] text-quiet sideways:mt-2.5 sideways:py-2">
           <input id="spoilers-first" type="checkbox" className="mt-[2px] size-[18px] flex-none accent-accent" checked={!spoilers} onChange={() => viewer.toggleSpoilers()} />
           <span><b className="font-bold text-text">{t('spoilers')}</b> {t('spoilers.about')}</span>
         </label>
         <p id="status" role="status" className="mt-4 min-h-[1.45em] text-[18px] sideways:mt-1.5">{status}</p>
-        <p id="problem" role="alert" className="text-[#ffb3ba] not-empty:mb-4">{broken ? BROKEN : problem && t(problem)}</p>
         <p className={SMALL}>{t('private')}</p>
         <p className={SMALL}>
           {t('where')}

@@ -38,6 +38,7 @@ class Player {
     busy: false, // it is out of reach, as something is being read
     progress: null, // {stage, stages} of the replay being opened
     problem: null, // the key of what went wrong
+    link: null, // the address last asked for, if it was one
     cover: null, // {map, painting, lifting}
     pack: null, // the game's own pictures, if there are any
     front: null, // the address of the one behind the first page
@@ -158,12 +159,15 @@ class Player {
   // Opening a replay
 
   open(file) {
-    if (file) this.#read(() => file.arrayBuffer());
+    if (!file) return;
+    this.set({ link: null });
+    this.#read(() => file.arrayBuffer());
   }
 
   /** The replay a link leads to. */
   openLink(text) {
     const address = linkIn(text);
+    this.set({ link: address });
     if (address) this.#read(() => readLink(address));
     else this.set({ problem: 'error.link' });
   }

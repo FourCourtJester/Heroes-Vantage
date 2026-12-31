@@ -33,7 +33,6 @@ const List = ({ map }) => (
       {t('language')}
       <LanguagePicker className="min-w-0 border border-edge bg-solid px-1.5 py-1 text-[16px] font-normal" />
     </label>
-    <Item id="menu-open" say="another" stay act={() => viewer.parts.file.click()} />
     <Item id="menu-leave" say="menu.leave" stay act={() => viewer.leave()} />
   </div>
 );

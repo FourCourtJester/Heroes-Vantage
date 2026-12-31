@@ -4,7 +4,7 @@ Watch a Heroes of the Storm replay from above, in the browser, without the game.
 
 Choose a `.StormReplay` file and the match plays on a full-screen battleground: heroes, minions, mercenaries, objectives and buildings, with the score and clock above and the replay controls below. Banners announce objectives, camps, buildings and levels 10 and 20, in any of the game's 12 languages, and Tab brings up the scoreboard. You can also watch through one team's fog of war. The replay is read on your own computer and is never uploaded.
 
-A link to a replay works too: paste it into the box, or anywhere on the page. Your browser fetches the file straight from the site that has it, so that site has to let other pages read its files. Files on GitHub can be read. Where a site refuses, the page says so, and you can download the file and drop it in instead.
+A link to a replay works too: paste it into the box, or anywhere on the page. Your browser fetches the file straight from the site that has it, so that site has to let other pages read its files. Files on GitHub can be read. Discord refuses, as many sites do: the page then says so and offers the file as a download, which you can drop in instead.
 
 ## Run it
 
@@ -114,7 +114,7 @@ To take other pictures into `pack/` as well, add part of their name, such as `--
 | Show the whole map | | Home |
 | Show the whole map, then go back | | Z |
 | Full screen | Full-screen button | Alt+Enter |
-| Open another replay, change language, or quit | In the menu | |
+| Change language, or quit to open another replay | In the menu | |
 | See all of this in the viewer | Help button | H, ? or F1 |
 
 These are the game's own default keys for watching a replay, wherever a browser allows it. The differences are:

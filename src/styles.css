@@ -19,6 +19,7 @@
   --color-accent: #6a4df0;
   --color-hover: rgb(156 134 255 / 0.22);
   --color-gold: #f3c65a;
+  --color-alarm: #ff5c6c;
   --font-sans: 'Heroes Metronic', 'Saira Semi Condensed', sans-serif;
   --font-head: 'Heroes Metronic', 'Saira Condensed', sans-serif;
   --font-tight: 'Saira Condensed', sans-serif; /* where there is no room for Metronic */
